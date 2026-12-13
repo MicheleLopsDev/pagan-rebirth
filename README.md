@@ -1,0 +1,116 @@
+# Pagan Rebirth
+
+Porting open source in Kotlin del motore di **Ultima VIII: Pagan** (Origin Systems, 1994), per giocare con i propri file originali prima su PC e poi su Android, con una buona giocabilità, prestazioni fluide e la traduzione in italiano.
+
+*An open source Kotlin port of an Ultima VIII: Pagan engine, to play your own copy of the original game on PC and later on Android, with an Italian translation. No game files included.*
+
+> **Stato del progetto:** solo documentazione. Nessuna riga di codice è ancora stata scritta.
+> A che punto siamo: [Stato del progetto](docs/00-stato.md). La documentazione completa è nella cartella [`docs/`](docs/README.md).
+
+---
+
+## Cos'è
+
+Ultima VIII non è un programma che si può "tradurre" da solo: il mondo, i personaggi, i dialoghi e le missioni sono **dati e script** (shape, mappe, animazioni, suoni e il bytecode *Usecode*) letti dal programma originale `U8.EXE`.
+
+Pagan Rebirth parte dal fork [open-ultima8-italian](https://github.com/MicheleLopsDev/open-ultima8-italian), un motore nuovo scritto in **Rust** che fa già girare quasi tutto il gioco con i dati originali, e lo porta in **Kotlin**, con l'approccio degli altri progetti *Rebirth*:
+
+- **nessuna emulazione** del PC o di MS-DOS: si reimplementa il motore, non il processore;
+- **mondo, script, grafica e suoni sono quelli originali**, presi dai file del giocatore e mai modificati;
+- **le risorse si estraggono una volta** in formati semplici da leggere in Kotlin (PNG, WAV, MIDI, JSON, testo UTF-8), sul computer o sul telefono di chi gioca;
+- **traduzione in italiano**, con pacchetti amatoriali separati dall'app: i testi del gioco si traducono dentro il motore, per indirizzo, come in [AGI Rebirth](https://github.com/MicheleLopsDev/agi-rebirth) e [Z-Machine Rebirth](https://github.com/MicheleLopsDev/zmachine-rebirth);
+- **salvataggi compatibili** con il formato originale, come nel fork in Rust;
+- **prima il PC, poi Android**, con comandi pensati per il telefono.
+
+## Le fasi
+
+| Fase | Cosa | Documento |
+| --- | --- | --- |
+| 1 | **Estrazione delle risorse**: tutti i file originali di Pagan trasformati in formati nativi o semplici da leggere in Kotlin, con un catalogo e le impronte SHA-256 | [Fase 1: estrazione delle risorse](docs/05-fase-1-estrazione-risorse.md) |
+| 2 | **Porting del motore** da Rust a Kotlin, crate per crate, verificato con i test del fork | [Fase 2: porting da Rust a Kotlin](docs/06-fase-2-porting-rust-kotlin.md) |
+| 3 | Traduzione italiana dentro il motore e pacchetti da scaricare | Da scrivere |
+| 4 | Android: cartella del gioco, comandi touch, prestazioni sul telefono | Da scrivere |
+| 5 | Rifiniture e versioni di prova su GitHub | Da scrivere |
+
+Ogni fase parte da un documento di analisi; il codice arriva dopo. Prima delle fasi c'è la [valutazione di fattibilità](docs/04-fattibilita-tutto-kotlin.md): **tutto si può fare in Kotlin**, senza codice nativo.
+
+## Cosa NON contiene
+
+Questo progetto **non include nessun file del gioco**: né shape, né mappe, né script, né suoni, né musica, né filmati, né `U8.EXE`. Contiene solo il codice del motore, scritto o portato da codice libero, gli strumenti e i documenti. Anche le risorse estratte nella fase 1 restano sul dispositivo di chi gioca e non vanno mai nel repository.
+
+Per giocare devi procurarti il gioco originale e indicare all'app la cartella con i suoi file (le cartelle `STATIC`, `USECODE`, `SOUND`, `GAMEDAT` e il file `U8.EXE`, da cui si legge la tabella delle armi).
+
+"Ultima" è un marchio di Electronic Arts. "Ultima VIII: Pagan" è stato creato da Origin Systems. Pagan Rebirth è un progetto amatoriale indipendente, non affiliato né approvato da Electronic Arts. Dettagli in [Licenze e marchi](docs/03-licenze-e-marchi.md) e in [NOTICE](NOTICE.md).
+
+> **Esclusione di responsabilità.** Pagan Rebirth non distribuisce file del gioco e non si assume alcuna responsabilità sui file che ti procuri, né sulla loro provenienza, liceità o sicurezza. Il controllo SHA-256 serve solo a garantire che il motore e le traduzioni lavorino sulla versione attesa: non è una garanzia legale né un controllo antivirus.
+
+## Dove trovare il gioco originale
+
+Il modo consigliato è comprare la versione commerciale: **Ultima 8 Gold Edition** si trova su [GOG](https://www.gog.com/en/game/ultima_8_gold_edition), con la versione MS-DOS originale. Va bene anche il CD originale.
+
+## Giochi supportati
+
+| Gioco | Versione | Lingue |
+| --- | --- | --- |
+| Ultima VIII: Pagan | Da stabilire nella fase 1 (copia del maintainer, poi GOG) | Inglese; italiano in programma |
+
+## Piattaforme
+
+| Piattaforma | Stato |
+| --- | --- |
+| Windows a 64 bit | Prima piattaforma, in programma |
+| Android | Dopo il PC, in programma |
+| macOS, Linux | Non previsti come prodotto; si potranno avviare dal sorgente |
+
+## Tecnologie previste
+
+- **Kotlin Multiplatform**, con il motore in un modulo di Kotlin puro
+- **Compose Multiplatform** per l'interfaccia (Jetpack Compose su Android, Compose Desktop su PC)
+- **Gradle Kotlin DSL** e *version catalog* (`gradle/libs.versions.toml`), con le stesse versioni degli altri progetti Rebirth, aggiornate all'inizio della fase 2
+- Progetto pensato per **Android Studio**
+- **Codice semplice e massima compatibilità**: poche dipendenze, meccanismi standard quando bastano
+
+## Struttura prevista
+
+Gli stessi moduli degli altri progetti Rebirth:
+
+| Modulo | Ruolo |
+| --- | --- |
+| `:engine-u8` | Motore in Kotlin puro: formati, mondo, regole, macchina virtuale Usecode, disegno isometrico in un framebuffer |
+| `:content-pack` | Riconoscimento della copia del gioco, catalogo delle risorse estratte, pacchetti di traduzione |
+| `:shared-ui` | Interfaccia Compose comune: schermata di gioco, finestre (*gump*), impostazioni |
+| `:desktop` | App per PC |
+| `:app` | App Android |
+| `:tools-extractor` | Strumenti per il PC: verifica dei file, estrazione delle risorse, testi da tradurre, pacchetti |
+
+Dettagli in [Fase 2: porting da Rust a Kotlin](docs/06-fase-2-porting-rust-kotlin.md).
+
+## Documentazione
+
+| Documento | Contenuto |
+| --- | --- |
+| [Stato del progetto](docs/00-stato.md) | A che punto siamo, prossimi passi, decisioni aperte |
+| [Decisioni](docs/01-decisioni.md) | Le scelte già prese e quelle ancora aperte |
+| [Stile del codice](docs/02-stile-del-codice.md) | Come scriviamo il codice e i commenti |
+| [Licenze e marchi](docs/03-licenze-e-marchi.md) | Cosa è libero, cosa no, e cosa ne consegue |
+| [Fattibilità: tutto in Kotlin?](docs/04-fattibilita-tutto-kotlin.md) | Cosa si porta, cosa si riscrive, le tre parti senza equivalente pronto |
+| [Fase 1: estrazione delle risorse](docs/05-fase-1-estrazione-risorse.md) | Ogni file originale, il formato di arrivo, il catalogo, la verifica |
+| [Fase 2: porting da Rust a Kotlin](docs/06-fase-2-porting-rust-kotlin.md) | Dai crate Rust ai moduli Kotlin, ordine, rischi, verifica |
+
+## Contribuire
+
+Il codice vuole essere **un esempio per chi inizia a programmare in Kotlin**: semplice da seguire, con poche astrazioni e pochi commenti, solo dove spiegano un perché o segnalano qualcosa che merita attenzione. Vedi [Stile del codice](docs/02-stile-del-codice.md).
+
+Le proposte sono benvenute tramite *issue*. Prima di proporre codice, leggi [Decisioni](docs/01-decisioni.md).
+
+Il progetto è portato avanti da una sola persona, a costo zero: ogni risorsa (icone, suoni, caratteri) deve essere gratuita e libera.
+
+## Licenza
+
+**GPL-3.0-or-later**, come il fork in Rust da cui deriva, ScummVM e gli altri progetti Rebirth. Vedi [LICENSE](LICENSE), [NOTICE](NOTICE.md) e [Licenze e marchi](docs/03-licenze-e-marchi.md).
+
+## Ringraziamenti
+
+- Origin Systems, per aver creato Ultima VIII: Pagan.
+- **fswolf** e i collaboratori di **Open Ultima8**, il motore in Rust da cui parte il fork [open-ultima8-italian](https://github.com/MicheleLopsDev/open-ultima8-italian) e quindi questo porting.
+- I progetti **Pentagram** e **ScummVM**, che hanno documentato i formati dei file e il motore originale.

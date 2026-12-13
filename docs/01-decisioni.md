@@ -1,0 +1,29 @@
+# Decisioni
+
+Ogni scelta con data e motivo, le più recenti in cima. Una scelta superata resta, segnata come superata.
+
+## Scelte prese
+
+| Data | Scelta | Motivo |
+| --- | --- | --- |
+| 2026-12-13 | Prima di scegliere lo strumento di estrazione si valuta se si può fare **tutto in Kotlin** (vedi [Fattibilità](04-fattibilita-tutto-kotlin.md)) | Scelta del maintainer |
+| 2026-12-13 | Le risorse estratte restano sul dispositivo di chi gioca e non vanno mai nel repository; salvataggi e `GAMEDAT` restano nel formato originale | Sono dati del gioco commerciale; compatibilità con l'originale e con il fork |
+| 2026-12-13 | Licenza **GPL-3.0-or-later**, con [NOTICE](../NOTICE.md) che riconosce Open Ultima8 | Il progetto è un porting di codice GPL-3.0-or-later: deve restare GPL |
+| 2026-12-13 | Due fasi iniziali: **1. estrazione delle risorse** in formati semplici da leggere in Kotlin, **2. porting** del codice Rust in Kotlin; poi traduzione italiana e Android | Richiesta del maintainer |
+| 2026-12-13 | **Prima il PC, poi Android** | Richiesta del maintainer, come negli altri progetti Rebirth |
+| 2026-12-13 | Si parte dal fork [open-ultima8-italian](https://github.com/MicheleLopsDev/open-ultima8-italian) (Rust, versione 0.8.11) | Richiesta del maintainer: il fork gioca già quasi tutto il gioco ed è ben testato |
+| 2026-12-13 | Stessa struttura di cartelle, moduli, documenti e regole degli altri progetti Rebirth (`engine-u8`, `content-pack`, `shared-ui`, `app`, `tools-extractor`, `desktop`, `games`); pacchetto base proposto `io.github.michelelopsdev.paganrebirth` | Stesso modo di lavorare: si ritrova tutto dove ci si aspetta |
+| 2026-12-13 | Nessun file del gioco nel repository, nei test o nei pacchetti | Il gioco è commerciale (vedi [Licenze e marchi](03-licenze-e-marchi.md)) |
+
+## Scelte aperte
+
+| Domanda | Opzioni | Consigliata |
+| --- | --- | --- |
+| Con quale strumento si estraggono le risorse? | Estrattore nuovo in Kotlin; oppure estendere `u8tool` in Rust | **Kotlin**, con `u8tool` come riferimento (vedi [Fattibilità](04-fattibilita-tutto-kotlin.md#7-conclusione-e-proposta)) |
+| Shape estratte | Un PNG per fotogramma; un atlante per shape; PNG in uno zip | **Un atlante per shape** ([Fase 1](05-fase-1-estrazione-risorse.md#62-shape-un-png-per-fotogramma-o-un-atlante-per-shape)) |
+| Mappe estratte | JSON; binario nostro | **JSON** ([Fase 1](05-fase-1-estrazione-risorse.md#63-mappe-json-o-binario-semplice)) |
+| Dove avviene l'estrazione per chi gioca | Nell'app; solo sul PC | **Nell'app** ([Fase 1](05-fase-1-estrazione-risorse.md#64-dove-avviene-lestrazione-per-chi-gioca)) |
+| Musica su Android | Sintetizzatore in Kotlin; lettore MIDI di sistema; musica convertita in audio | **Sintetizzatore in Kotlin**, dopo il PC ([Fattibilità](04-fattibilita-tutto-kotlin.md#51-musica-su-android)) |
+| Upscaler | Solo su CPU; anche shader SkSL/AGSL | **Solo su CPU** ([Fattibilità](04-fattibilita-tutto-kotlin.md#52-upscaler-sulla-scheda-video)) |
+| Gamepad sul PC | Niente all'inizio; libreria nativa | **Niente all'inizio** ([Fattibilità](04-fattibilita-tutto-kotlin.md#53-gamepad-sul-pc)) |
+| Quale copia del gioco è supportata | Copia del maintainer; GOG Gold Edition | **La copia del maintainer**, dalle impronte dei singoli file, poi GOG |

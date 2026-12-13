@@ -1,0 +1,26 @@
+# Documentazione di Pagan Rebirth
+
+Per sapere a che punto siamo: **[Stato del progetto](00-stato.md)**.
+
+Ogni aspetto del progetto ha il suo documento. Leggere nell'ordine:
+
+1. [Decisioni](01-decisioni.md): scelte prese e scelte aperte.
+2. [Stile del codice](02-stile-del-codice.md): codice da esempio per chi inizia con Kotlin, pochi commenti, e come si porta il Rust.
+3. [Licenze e marchi](03-licenze-e-marchi.md): cosa è libero, cosa no, e le regole che ne derivano.
+4. [Fattibilità: si può fare tutto in Kotlin?](04-fattibilita-tutto-kotlin.md): quanto codice c'è, cosa si porta, cosa si riscrive, le tre parti senza equivalente pronto.
+5. [Fase 1: estrazione delle risorse](05-fase-1-estrazione-risorse.md): ogni file originale, il formato di arrivo, il catalogo, i comandi, la verifica.
+6. [Fase 2: porting da Rust a Kotlin](06-fase-2-porting-rust-kotlin.md): dai crate ai moduli, ordine, rischi, verifica.
+
+## Flusso di lavoro
+
+Lo stesso degli altri progetti Rebirth (vedi le [regole generali di AGI Rebirth](https://github.com/MicheleLopsDev/agi-rebirth/blob/main/docs/04-regole-generali-e-traduzioni.md)):
+
+- Prima i documenti di analisi, poi il codice.
+- Un documento separato per ogni aspetto del progetto, numerato (`NN-nome.md`).
+- [Stato del progetto](00-stato.md) aggiornato a ogni passo: fatto, in corso, prossimi passi, decisioni aperte.
+- [Decisioni](01-decisioni.md): ogni scelta con data e motivo, le più recenti in cima. Una scelta superata resta, segnata come superata.
+- Quando ci sono più modi di fare una cosa importante, l'assistente propone poche opzioni con quella consigliata; la scelta la fa il maintainer.
+- Prima di ogni sessione di sviluppo l'assistente presenta la lista di classi e risorse da implementare. Il maintainer sceglie quelle che vuole scrivere: per quelle riceve una traccia (cosa fa, ingressi e uscite, casi limite, casi di test) e poi una revisione. Il resto lo implementa l'assistente.
+- Le sessioni si dividono in blocchi brevi: un obiettivo e un punto di controllo per blocco; alla fine l'assistente si ferma, manda un resoconto breve e aspetta il via.
+- I commit vengono preparati dall'assistente; push, release e pubblicazioni solo con l'ok scritto del maintainer.
+- Un passo è "fatto" solo dopo la prova sul dispositivo vero (PC o telefono del maintainer).

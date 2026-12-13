@@ -1,0 +1,54 @@
+# Gradle e build
+.gradle/
+build/
+.kotlin/
+gradle/gradle-daemon-jvm.properties
+
+# Android Studio / IntelliJ
+.idea/
+*.iml
+local.properties
+captures/
+.externalNativeBuild/
+.cxx/
+
+# Sistema operativo
+.DS_Store
+Thumbs.db
+
+# Chiavi di firma: non vanno mai nel repository
+*.jks
+*.keystore
+keystore.properties
+
+# File di Ultima VIII originali: il progetto non li distribuisce
+*.FLX
+*.flx
+*.SKF
+*.skf
+*.DAT
+*.dat
+*.PAL
+*.pal
+*.SHP
+*.shp
+*.exe
+*.EXE
+STATIC/
+USECODE/
+SOUND/
+GAMEDAT/
+SAVEGAME/
+U8SAVE.*
+
+# SoundFont: si usa quello di chi gioca
+*.sf2
+*.SF2
+
+# Cartella dei giochi: resta solo sul tuo computer, tranne il suo LEGGIMI
+games/*
+!games/LEGGIMI.md
+
+# Risorse estratte e catalogo locale (contengono grafica, audio e testo del gioco commerciale)
+extracted/
+catalog-local/
