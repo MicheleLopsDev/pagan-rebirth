@@ -99,6 +99,7 @@ Dettagli in [Fase 2: porting da Rust a Kotlin](docs/06-fase-2-porting-rust-kotli
 | [Analisi dei formati originali](docs/07-analisi-dei-formati.md) | Com'è fatto ogni file del gioco e il formato di uscita leggibile in Kotlin |
 | [La copia del maintainer](docs/08-la-copia-del-maintainer.md) | Il CD, gli archivi ARJ, le impronte SHA-256 |
 | [La patch ufficiale 2.12](docs/09-la-patch-2-12.md) | Le 14 modifiche della patch, nei dati e nel motore |
+| [Stima dei tempi](docs/10-stima-dei-tempi.md) | Giorni per fase, misurati sui progetti precedenti |
 
 ## Contribuire
 
