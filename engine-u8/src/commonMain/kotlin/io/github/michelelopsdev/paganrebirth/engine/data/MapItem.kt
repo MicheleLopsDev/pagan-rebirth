@@ -57,3 +57,18 @@ data class MapItem(
         )
     }
 }
+
+/** Le flag di un oggetto (campo flags del record), come item_flag del motore del fork. */
+object ItemFlag {
+    const val DISPOSABLE = 0x0002
+    const val OWNED = 0x0004
+    const val CONTAINED = 0x0008
+    const val INVISIBLE = 0x0010
+    /** Disegnato specchiato; l'ingombro scambia x e y. */
+    const val FLIPPED = 0x0020
+    const val IN_NPC_LIST = 0x0040
+    const val FAST_ONLY = 0x0080
+    const val GUMP_OPEN = 0x0100
+    const val EQUIPPED = 0x0200
+    const val ETHEREAL = 0x0800
+}

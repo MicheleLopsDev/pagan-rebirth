@@ -137,7 +137,7 @@ Esempio di `maps/003.json`, con il primo record vero della mappa 3 (i campi a ze
 | --- | --- | --- |
 | 1c-1 | `MapItem`, `Globs`, `MapReader`, `SaveGame` con i loro test | Test verdi, anche i numeri delle mappe vere. **Fatto** (vedi sotto) |
 | 1c-2 | `AnimDat`, `WeaponOverlays`, `WorldJson`, `WorldExtractor`, `--extract-only maps/anim/overlay` | Il maintainer apre `games/u8/estratto/maps/`. **Fatto** (vedi sotto) |
-| 1c-3 | `DrawOrder` e `RoofCover` con i test del fork | Test dell'ordine verdi |
+| 1c-3 | `DrawOrder` e `RoofCover` con i test del fork | Test dell'ordine verdi. **Fatto** (vedi sotto) |
 | 1c-4 | `MapRenderer`, `--map`, configurazione **disegna mappa** in Android Studio | Il maintainer guarda una mappa intera in un PNG |
 
 Alla fine di ogni blocco l'assistente si ferma, manda un resoconto breve e aspetta il via.
@@ -184,3 +184,37 @@ Alla fine di ogni blocco l'assistente si ferma, manda un resoconto breve e aspet
   - `anim.json`: 9,9 MB.
   - `weapon-overlay.json`: 940 KB.
   - Tutti i test passano: 62 in `engine-u8`, 25 in `content-pack`, 7 in `tools-extractor`, senza avvisi del compilatore.
+
+## Blocco 1c-3: fatto, da provare in Android Studio
+
+- **File in `:engine-u8`, pacchetto nuovo `engine/render/`**:
+  - `ScreenRect.kt`: `ScreenRect` e `Projection` (proiezione isometrica, rettangolo dello sprite di un oggetto, anche con tutti i fotogrammi per le cose animate).
+  - `SortBox.kt`: la scatola di un oggetto nel mondo e sullo schermo, e la scatola del gioco originale in quarti.
+  - `DrawOrder.kt`:
+    - `original`: la regola del DOS.
+    - `before`: prima la regola del DOS, poi quella di ScummVM.
+    - `below`: la regola di ScummVM, riga per riga dal fork.
+    - `order`: l'ordine stabile di partenza, la griglia da 64 pixel e la visita in profondità senza ricorsione, così una mappa intera non esaurisce lo stack.
+  - `RoofCover.kt`: cosa nasconde il tetto da fuori, con lo spaccato (`maxZ`) e i tetti accesi o spenti.
+  - `MapScene.kt`:
+    - mette insieme gli oggetti di una mappa con le loro proprietà, i rettangoli e le scatole;
+    - `drawOrder(vista, maxZ)` dà ciò che si vede, in ordine;
+    - `bounds()` dà la misura della mappa vista da fuori.
+    - Per ora fa da `World` del fork, con solo ciò che serve a disegnare.
+  - `MapItem.kt`: si aggiungono le costanti `ItemFlag` (`FLIPPED`, `INVISIBLE`, ...).
+- **Test**:
+  - `DrawOrderTest` 6 (in `commonTest`):
+    - il pavimento sta sotto chi ci sta sopra, e il tappeto sopra il pavimento;
+    - il pavimento va per primo nell'ordine;
+    - 400 oggetti a caso compaiono tutti una volta sola;
+    - il tetto nasconde ciò che sta sotto, ma non ciò che sta accanto né se stesso;
+    - lo spaccato toglie il tetto.
+  - `RealDrawOrderTest` 5 (in `jvmTest`): sono **i casi che il fork ha controllato sul gioco DOS**, presi da `u8render/tests/order.rs`. Tutti passano al primo colpo:
+    - il pentacolo di Gorgrond sopra il suo pavimento;
+    - le 7 coppie in cui decide la regola originale (acqua e roccia, muro e rampicanti, ringhiera e palo...);
+    - il diario posato fuori dalla griglia nella cella della prigione;
+    - il fuoco nascosto dal tetto, da fuori;
+    - i due arazzi affiancati, con lo spaccato della stanza.
+  - Non sono portati i casi che hanno bisogno dei personaggi o del motore: l'Avatar non visto, l'uomo al piano di sopra, la camminata. Arriveranno con la fase 2.
+- **Una nota**: un tappeto (OVER) accanto a un personaggio gli va sopra anche quando si sovrappongono. È la regola del fork e del DOS, non un errore.
+- **Provato**: `gradlew :engine-u8:jvmTest` passa, 73 test su 73, senza avvisi del compilatore. I test sulle mappe vere girano in meno di un secondo.
