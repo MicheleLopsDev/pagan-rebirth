@@ -161,7 +161,7 @@ Esempio di `shapes/0001.json` (l'Avatar, 1.550 fotogrammi; qui i primi due e uno
 | Blocco | Cosa | Punto di controllo |
 | --- | --- | --- |
 | 1b-1 | `Palette`, `XForm`, `TypeFlags` con i loro test | Test senza file del gioco verdi; test sui file veri verdi. **Fatto** (vedi sotto) |
-| 1b-2 | `ShapeFrame`, `ShapeReader`, `ShapeFormatException` con i loro test | Test verdi, anche i 21.450 fotogrammi veri |
+| 1b-2 | `ShapeFrame`, `ShapeReader`, `ShapeFormatException` con i loro test | Test verdi, anche i 21.450 fotogrammi veri. **Fatto** (vedi sotto) |
 | 1b-3 | `AtlasPacker`, `GraphicsJson`, `ExtractOutput`, `GraphicsExtractor` | Test senza file del gioco verdi |
 | 1b-4 | `FolderOutput`, `--extract-only`, configurazione **estrai grafica** in Android Studio | Il maintainer apre `games/u8/estratto/shapes/` e guarda le shape |
 
@@ -178,3 +178,21 @@ Alla fine di ogni blocco l'assistente si ferma, manda un resoconto breve e aspet
   - `TestFlex.kt`: `flexOf`, spostata qui da `FlexArchiveTest` perché ora serve a più test.
   - `jvmTest`, `RealGraphicsFilesTest` 3: la palette vera comincia col nero; **i colori traslucidi letti dal file sono identici ai valori scritti nel fork**, il che conferma il lettore; `TYPEFLAG.DAT` ha 2.048 shape, 66 traslucide, e l'Avatar (shape 1) è 2 x 2 x 5 celle.
 - **Provato**: `gradlew :engine-u8:jvmTest` passa, 33 test su 33 sui file veri del CD inglese, senza avvisi del compilatore.
+
+## Blocco 1b-2: fatto, da provare in Android Studio
+
+- **File** (in `engine-u8/src/commonMain/kotlin/.../engine/data/`):
+  - `ShapeFrame.kt`: larghezza, altezza, punto di aggancio, `index(x, y)`, `isOpaque(x, y)`, `hit`, `left(flip)`, `toArgb(palette, xform)`. In più `drawArgb`, che scrive i pixel direttamente in un array più grande: l'atlante del blocco 1b-3 si riempie senza creare un array per ogni fotogramma.
+  - `ShapeReader.kt`: `read(byte)` dà l'elenco dei fotogrammi; `frameAt(byte, inizio)` servirà ai filmati (blocco 1e).
+  - `ShapeFormatException.kt`.
+  - Le regole sono quelle del fork, riga per riga:
+    - un fotogramma con posizione 0, larghezza o altezza non positive, o compressione diversa da 0 e 1, è vuoto, ma conserva il punto di aggancio;
+    - una tabella o una riga che escono dai dati sono un errore.
+- **Test**:
+  - `commonTest`, `ShapeReaderTest` 9: fotogramma senza compressione, con riempimento, vuoti, riga e tabella fuori dai dati, 500 shape di byte a caso, ARGB con e senza traslucenza, `hit` e specchio, `drawArgb` in un atlante.
+  - `jvmTest`, `RealShapeFilesTest` 3:
+    - si decodificano senza errori 855 shape con 21.450 fotogrammi, 73 finestre con 186, 16 caratteri con 3.172;
+    - i puntatori del mouse sono 42;
+    - l'Avatar ha 1.550 fotogrammi e il primo è 24 x 50 con aggancio (14, 53).
+  - Ho controllato che il test sui file veri giri davvero: con un numero sbagliato apposta fallisce.
+- **Provato**: `gradlew :engine-u8:jvmTest` passa, 45 test su 45, senza avvisi del compilatore. Decodificare tutte le shape del gioco richiede circa un decimo di secondo sul PC del container.
