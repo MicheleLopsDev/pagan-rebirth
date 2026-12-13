@@ -1,0 +1,168 @@
+# Sessione 2: palette, shape e proprietà delle shape
+
+*Scritto il 13 dicembre 2026.* Seconda sessione di sviluppo: il blocco 1b della [fase 1](05-fase-1-estrazione-risorse.md#8-piano-a-blocchi). Si leggono palette, colori traslucidi, shape, finestre, puntatori, caratteri e `TYPEFLAG.DAT`, e si scrivono in PNG e JSON. Il codice arriva dopo il via del maintainer su questo documento e sulle scelte del punto 3.
+
+Come nella [sessione 1](11-sessione-1-scheletro-e-flex.md), l'assistente scrive tutte le classi, a blocchi brevi; alla fine di ogni blocco si ferma, manda un resoconto e aspetta il via.
+
+## 1. Cosa deve succedere
+
+1. `--extract-only graphics` scrive in `games/u8/estratto/` (fuori da git) palette, colori traslucidi, proprietà delle shape, shape, finestre, puntatori e caratteri.
+2. Il maintainer apre la cartella e **guarda le shape**: l'Avatar, i muri, le finestre dello zaino, i caratteri. È il punto di controllo del blocco 1b ("Le shape si guardano in una cartella").
+3. L'estrattore stampa quanta memoria occuperebbero tutte le shape decodificate, come chiesto in [Analisi dei formati, punto 7.1](07-analisi-dei-formati.md#71-come-si-salvano-i-pixel-delle-shape).
+4. Il codice che legge e decodifica è Kotlin comune: lo stesso servirà al motore (fase 2) e all'estrazione su Android.
+
+## 2. I numeri dei file veri
+
+Letti sul CD inglese del maintainer con uno script di prova (non nel repository), con le stesse regole del fork.
+
+| File | Shape piene | Fotogrammi | Fotogramma più grande | Pixel in tutto | RGBA decodificato |
+| --- | --- | --- | --- | --- | --- |
+| `STATIC/U8SHAPES.FLX` | 855 (66 traslucide) | 21.450 | 210 x 176 | 24,9 milioni | **95 MB** |
+| `STATIC/U8GUMPS.FLX` | 73 | 186 | 307 x 173 | 0,43 milioni | 1,6 MB |
+| `STATIC/U8FONTS.FLX` | 16 | 3.172 | 23 x 14 | 0,11 milioni | 0,4 MB |
+| `STATIC/U8MOUSE.SHP` | 1 | 42 | | | |
+
+- **Nessuna shape rotta**: tutti i fotogrammi dei tre Flex si decodificano senza uscire dai dati.
+- La shape con più fotogrammi è la 1, l'Avatar, con 1.550. In un atlante largo 1.024 pixel diventa un'immagine di circa 1.024 x 2.474, cioè **10 MB in RGBA**: si carica senza problemi anche su un telefono.
+- I 95 MB dicono che le shape **non si caricano tutte insieme**: si caricano quando servono, con una cache a limite di memoria, come già deciso.
+- **Caratteri e lettere accentate**: i caratteri 0, 1, 4-9, 14 e 15 hanno tutti i 256 simboli, quindi anche à, è, é, ì, ò, ù. I caratteri 2, 3, 10, 11, 12 e 13 ne hanno meno di 128: niente lettere accentate. La lettera È non esiste nella code page 437. Serve alla fase 3 (traduzione); l'estrattore lo scrive in `fonts/fonts.json`.
+
+## 3. Scelte da fare
+
+### 3.1 Shape: atlante per shape o un PNG per fotogramma
+
+La scelta aperta di [Fase 1, punto 6.2](05-fase-1-estrazione-risorse.md#62-shape-un-png-per-fotogramma-o-un-atlante-per-shape), ora con i numeri veri.
+
+| Opzione | File per le shape | Pro | Contro |
+| --- | --- | --- | --- |
+| **A. Un atlante per shape**, con un JSON dei rettangoli | 855 PNG + 855 JSON | Pochi file; una shape si carica con una sola lettura; formato usato dai motori di gioco | Per guardare un fotogramma bisogna aprire l'atlante; circa un quarto dell'atlante è spazio vuoto (solo sul disco: il PNG lo comprime quasi a zero) |
+| B. Un PNG per fotogramma | 21.450 PNG | Ogni fotogramma si guarda da solo | Copiare e aprire ventimila file piccoli è lento, soprattutto su Android; il motore deve aprire 1.550 file per l'Avatar |
+
+**Consigliata: A.** Il controllo a occhio resta facile, perché un atlante mostra tutti i fotogrammi di una shape uno accanto all'altro.
+
+### 3.2 Dove stanno le informazioni dei fotogrammi
+
+| Opzione | Pro | Contro |
+| --- | --- | --- |
+| **A. Un JSON accanto a ogni atlante** (`shapes/0001.json`) | Il motore legge solo le shape che usa; un atlante e il suo JSON viaggiano insieme | 855 file JSON |
+| B. Un solo `shapes.json` con tutti i 21.450 fotogrammi | Un file solo | Circa 2 MB da leggere tutti all'avvio, anche sul telefono |
+
+**Consigliata: A**, per la stessa regola delle shape caricate quando servono.
+
+### 3.3 Chi scrive i PNG
+
+Kotlin comune non ha un codificatore PNG. Decodifica, traslucenza e atlante restano in Kotlin comune; cambia solo l'ultimo passo.
+
+| Opzione | Pro | Contro |
+| --- | --- | --- |
+| **A. Il PNG lo scrive la piattaforma**: `ImageIO` di Java nell'estrattore per il PC; su Android, quando servirà, `Bitmap.compress` | Poche righe, librerie già incluse in Java e in Android, PNG compressi bene | Due versioni di una funzione di poche righe |
+| B. Un codificatore PNG scritto da noi in Kotlin comune | Una sola versione | Bisogna scrivere anche la compressione (deflate): codice in più da mantenere, e PNG più grandi se la compressione è semplice |
+
+**Consigliata: A.** Il codice comune consegna i pixel a un'interfaccia `ExtractOutput`; la versione per il PC li scrive con `ImageIO`.
+
+### 3.4 Già confermato: PNG RGBA
+
+La scelta del PNG RGBA andava confermata guardando il disegno del fork. Confermata:
+
+- tutte le shape si disegnano dall'immagine RGBA di `Frame::to_rgba` (`u8render/src/sprite.rs`, riga 113; `u8view/src/art.rs` e `mouse.rs` per finestre e puntatori);
+- la traslucenza si applica solo alle shape con il flag `TRANSL` di `TYPEFLAG.DAT` (66 shape), con gli indici 8-14 trasformati nei colori di `XFORMPAL.DAT`;
+- l'Avatar "non visto" ricolora lo sfondo **sotto** la parte opaca della shape (`painter.rs`, riga 628): basta sapere quali pixel sono opachi, cioè quelli con alfa diverso da zero;
+- dissolvenze, temporali e lampi agiscono sull'immagine finale (`fade.rs`), non sugli indici.
+
+Quindi nessuna parte del disegno ha bisogno dell'indice della palette dopo l'estrazione.
+
+## 4. Classi
+
+| # | Classe | Modulo | Cosa fa | Riuso | Difficoltà |
+| --- | --- | --- | --- | --- | --- |
+| 1 | `Palette` | `:engine-u8` | Legge `U8PAL.PAL`: 4 byte di intestazione, 256 colori RGB a 6 bit. Tiene i colori come `Int` ARGB (`0xAARRGGBB`), il formato di `Bitmap` su Android e di `BufferedImage` sul PC | Porting di `palette.rs` | Facile |
+| 2 | `XForm` | `:engine-u8` | Legge `XFORMPAL.DAT`: i 7 colori RGBA degli indici 8-14 e la tabella di 256 voci dell'Avatar non visto; i valori del fork se il file manca; `unseen(palette, colore)` | Porting di `palette.rs` | Facile |
+| 3 | `ShapeFrame` | `:engine-u8` | Un fotogramma: larghezza, altezza, `xoff`, `yoff`, indici della palette e pixel opachi; `left(flip)`, `hit(x, y)`, `toArgb(palette, xform)` | Porting di `shape.rs` | Facile |
+| 4 | `ShapeReader` | `:engine-u8` | Decodifica una shape (elenco di fotogrammi, RLE con e senza riempimento); `frameAt` per i fotogrammi dei filmati, che servirà nel blocco 1e | Porting di `shape.rs` | Media |
+| 5 | `ShapeFormatException` | `:engine-u8` | Errore per una shape rotta (tabella o righe che escono dai dati) | Da `Error::Bad` | Facile |
+| 6 | `TypeFlags`, `ShapeInfo` | `:engine-u8` | Legge `TYPEFLAG.DAT`: per ogni shape flag, famiglia, ingombro, peso, volume, dove si indossa, animazione, e gli 8 byte grezzi. Costanti dei flag e delle famiglie | Porting di `typeflag.rs` | Facile |
+| 7 | `AtlasPacker` | `:content-pack` | Mette i fotogrammi di una shape in righe, in un atlante largo al massimo 1.024 pixel; restituisce la posizione di ogni fotogramma e la misura dell'atlante | Nuova | Facile |
+| 8 | `GraphicsJson` | `:content-pack` | Le classi `@Serializable` dei JSON del punto 5 | Nuova | Facile |
+| 9 | `ExtractOutput` | `:content-pack` | Interfaccia: `writePng(percorso, larghezza, altezza, pixel ARGB)`, `writeText(percorso, testo)` | Nuova | Facile |
+| 10 | `GraphicsExtractor` | `:content-pack` | Da un `GameFiles` scrive tutto il punto 5 su un `ExtractOutput`; restituisce un resoconto (numeri di file, fotogrammi, shape rotte, memoria in RGBA) | Nuova, guardando `u8tool/src/export.rs` | Media |
+| 11 | `FolderOutput` | `:tools-extractor` | `ExtractOutput` su una cartella del PC; i PNG con `ImageIO` | Nuova | Facile |
+| 12 | `Main` | `:tools-extractor` | `--extract-only <tipo> [cartella] [uscita]`, con tipo `palette`, `typeflag`, `shapes`, `gumps`, `cursors`, `fonts` oppure `graphics` (tutto) | Si allarga | Facile |
+
+Tutte le classi dell'`:engine-u8` stanno nel pacchetto `engine.data`, come `FlexArchive`; quelle del `:content-pack` in `content.graphics`.
+
+## 5. Uscite
+
+Tutto in `games/u8/estratto/` (già escluso da git), oppure nella cartella indicata.
+
+| File | Contenuto |
+| --- | --- |
+| `palette.json` | 256 colori `"#RRGGBB"` |
+| `palette.png` | La palette in 16 x 16 quadretti da 8 pixel, per guardarla |
+| `xform.json` | I 7 colori traslucidi `"#RRGGBBAA"` e la tabella di 256 voci |
+| `typeflag.json` | Per ogni shape: i campi con nome e gli 8 byte grezzi in esadecimale |
+| `shapes/NNNN.png` e `shapes/NNNN.json` | Un atlante e i suoi rettangoli per ogni shape piena di `U8SHAPES.FLX` (`NNNN` = numero della shape, 4 cifre) |
+| `gumps/NNN.png` e `gumps/NNN.json` | Lo stesso per `U8GUMPS.FLX` |
+| `cursors.png` e `cursors.json` | I 42 puntatori di `U8MOUSE.SHP` |
+| `fonts/NN.png` e `fonts/NN.json` | Un atlante per carattere; il fotogramma N è il simbolo del byte N |
+| `fonts/fonts.json` | Per ogni carattere: altezza e lettere accentate italiane che mancano |
+
+Esempio di `shapes/0001.json` (l'Avatar, 1.550 fotogrammi; qui i primi due e uno vuoto):
+
+```json
+{
+  "shape": 1,
+  "atlasWidth": 1024,
+  "atlasHeight": 2474,
+  "translucent": false,
+  "frames": [
+    { "width": 24, "height": 50, "xoff": 14, "yoff": 53 },
+    { "x": 24, "width": 19, "height": 51, "xoff": 13, "yoff": 53 },
+    { }
+  ]
+}
+```
+
+- Un fotogramma vuoto resta nell'elenco (`{ }`, larghezza 0), così la posizione nell'elenco è sempre il numero del fotogramma.
+- I campi con valore 0 non si scrivono (`encodeDefaults = false`), così il JSON resta piccolo.
+- Le shape traslucide hanno già i pixel semitrasparenti; `translucent` serve al motore per l'ordine di disegno.
+- Le shape specchiate non si salvano: il motore specchia il fotogramma al momento del disegno, come il fork.
+
+## 6. Test
+
+| Test | Modulo | File del gioco? |
+| --- | --- | --- |
+| La conversione a 8 bit porta 0 a 0, 63 a 255 e 32 a 130 | `:engine-u8` | No |
+| Una palette costruita nel test dà i colori attesi; una più corta di 772 byte lancia un errore | `:engine-u8` | No |
+| Senza `XFORMPAL.DAT` `XForm` usa i valori del fork | `:engine-u8` | No |
+| Una shape costruita nel test con un fotogramma senza compressione e uno con riempimento dà i pixel attesi | `:engine-u8` | No |
+| Un fotogramma con larghezza 0 o compressione 2 è vuoto, non un errore | `:engine-u8` | No |
+| Una riga che esce dai dati lancia `ShapeFormatException` | `:engine-u8` | No |
+| Byte a caso non fanno mai cadere il lettore di shape (solo `ShapeFormatException`) | `:engine-u8` | No |
+| `TYPEFLAG` costruito nel test: flag, famiglia, ingombro e byte grezzi | `:engine-u8` | No |
+| `toArgb` con traslucenza: l'indice 8 diventa il primo colore di `XForm`, solo se la shape è traslucida | `:engine-u8` | No |
+| `AtlasPacker`: i rettangoli non si sovrappongono e stanno dentro l'atlante; un fotogramma più largo di 1.024 allarga l'atlante | `:content-pack` | No |
+| `GraphicsExtractor` su un gioco finto scrive i file attesi in un `ExtractOutput` di prova | `:content-pack` | No |
+| I file veri: 855 shape piene, 21.450 fotogrammi, nessuna shape rotta; 73 finestre con 186 fotogrammi; 16 caratteri; 42 puntatori; i flag di tre shape note (pavimento 4 x 4 x 0, Avatar 2 x 2 x 5, colonna 1 x 1 x 5, dal commento di `typeflag.rs`) | `:engine-u8` | Sì |
+| La palette vera: il colore 0 è nero, nessun canale supera 63 | `:engine-u8` | Sì |
+
+**Confronto con `u8tool`**: `u8tool shape` scrive un PNG per fotogramma (`shape0001_00.png`...). Se il maintainer lo lancia sul PC per due o tre shape (Avatar, una traslucida, un muro), si confrontano i pixel con quelli dei nostri atlanti. Il confronto automatico (`--compare`) è nel blocco 1f.
+
+## 7. Casi limite
+
+- **Shape rotta**: come nel fork diventa una shape vuota; si annota nel resoconto e l'estrazione continua. Sul CD non ce ne sono.
+- **Fotogramma vuoto** (posizione 0, larghezza o altezza 0, compressione diversa da 0 e 1): resta nel JSON con larghezza 0.
+- **Fotogramma più largo dell'atlante**: l'atlante si allarga a quella misura (oggi non succede: il più largo è 307 pixel).
+- **`XFORMPAL.DAT` mancante**: si usano i valori del fork, con un avviso.
+- **Shape senza voce in `TYPEFLAG.DAT`** (ci sono 2.048 righe per 2.048 voci, quindi non succede sul CD): proprietà a zero, come nel fork.
+- **Cartella d'uscita già piena**: i file si sovrascrivono; i file in più di un'estrazione precedente restano. Il catalogo (blocco 1f) dirà quali sono validi.
+
+## 8. Blocchi
+
+| Blocco | Cosa | Punto di controllo |
+| --- | --- | --- |
+| 1b-1 | `Palette`, `XForm`, `TypeFlags` con i loro test | Test senza file del gioco verdi; test sui file veri verdi |
+| 1b-2 | `ShapeFrame`, `ShapeReader`, `ShapeFormatException` con i loro test | Test verdi, anche i 21.450 fotogrammi veri |
+| 1b-3 | `AtlasPacker`, `GraphicsJson`, `ExtractOutput`, `GraphicsExtractor` | Test senza file del gioco verdi |
+| 1b-4 | `FolderOutput`, `--extract-only`, configurazione **estrai grafica** in Android Studio | Il maintainer apre `games/u8/estratto/shapes/` e guarda le shape |
+
+Alla fine di ogni blocco l'assistente si ferma, manda un resoconto breve e aspetta il via.

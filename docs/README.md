@@ -15,6 +15,7 @@ Ogni aspetto del progetto ha il suo documento. Leggere nell'ordine:
 9. [La patch ufficiale 2.12](09-la-patch-2-12.md): cosa cambia, cosa c'è già nei dati, cosa deve fare il motore.
 10. [Stima dei tempi](10-stima-dei-tempi.md): giorni per fase, misurati sui progetti Rebirth precedenti.
 11. [Sessione 1: scheletro, riconoscimento della 2.12 e archivi Flex](11-sessione-1-scheletro-e-flex.md): moduli, versioni, classi, test e blocchi della prima sessione di sviluppo.
+12. [Sessione 2: palette, shape e proprietà delle shape](12-sessione-2-palette-e-shape.md): numeri dei file veri, scelte su atlanti e PNG, classi, uscite, test e blocchi del blocco 1b.
 
 ## Flusso di lavoro
 
