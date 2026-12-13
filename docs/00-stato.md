@@ -30,6 +30,7 @@
 | 2026-12-13 | Sessione 4, blocco 1d-1: `GameText`, `Credits`, `Usecode`, `Opcodes`, `UsecodeStrings`; sul CD 516 classi lette senza errori, 11.312 testi | [Sessione 4](14-sessione-4-usecode-e-testi.md#blocco-1d-1-fatto) |
 | 2026-12-13 | Sessione 4, blocco 1d-2: `Disassembler`, `TextCatalog`, `TextExtractor`, `--extract-only usecode`, `--strings`, configurazione **conta testi**; da tradurre 6.046 testi diversi, 95.042 parole | [Sessione 4](14-sessione-4-usecode-e-testi.md#blocco-1d-2-fatto) |
 | 2026-12-13 | Sessione 4, blocchi 1d-3 e 1d-4: foglio di traduzione CSV (`--export-csv`, `--import-csv`), prova completa con testi e foglio, configurazioni **esporta foglio** e **controlla foglio**. Fine della sessione 4 | [Sessione 4](14-sessione-4-usecode-e-testi.md#blocco-1d-3-fatto) |
+| 2026-12-13 | Documento della sessione 5 (suoni, parlato, musica): 132 effetti, 172 battute di parlato, 33 brani (circa 68 minuti); filmati e tabella delle armi spostati alla sessione 6 | [Sessione 5](15-sessione-5-suoni-parlato-musica.md) |
 | 2026-12-13 | Lista di classi e risorse della sessione 1 (scheletro, riconoscimento della 2.12, archivi Flex), in quattro blocchi | [Sessione 1](11-sessione-1-scheletro-e-flex.md) |
 | 2026-12-13 | Stima dei tempi: circa 19-32 giorni di lavoro, 4-7 settimane in calendario | [Stima dei tempi](10-stima-dei-tempi.md) |
 | 2026-12-13 | La patch 2.12: i dati del CD sono già aggiornati; le modifiche nel programma diventano requisiti del motore | [La patch 2.12](09-la-patch-2-12.md) |
@@ -47,7 +48,7 @@
 1. Il maintainer sposta i file `E*.FLX` da `ENGSPCH\SOUND` a `ENGLISH\SOUND`.
 2. Scelte della fase 1 ancora aperte: dove avviene l'estrazione (consigliato: nell'app); per la sessione 3 vedi sotto.
 3. Il maintainer conferma il formato del foglio di traduzione ([Sessione 4, punto 3](14-sessione-4-usecode-e-testi.md#3-scelte-da-fare)) e lancia **prova completa**: il foglio è in `games/u8/traduzione.csv`.
-4. Documento della sessione 5 (blocco 1e: suoni, parlato, musica, filmati).
+4. Sessione 5 (suoni, parlato, musica): blocchi 1e-1..1e-3 e una sola prova a fine sessione.
 
 ## Decisioni aperte
 

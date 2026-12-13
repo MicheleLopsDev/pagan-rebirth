@@ -1,0 +1,110 @@
+# Sessione 5: suoni, parlato e musica
+
+*Scritto il 13 dicembre 2026.* Quinta sessione di sviluppo: la parte audio del blocco 1e della [fase 1](05-fase-1-estrazione-risorse.md#8-piano-a-blocchi). Si decodificano gli effetti sonori e il parlato (compressione **Sonarc**) in WAV, e la musica (**XMIDI**) in MIDI standard. Alla fine si ascolta tutto con un lettore qualsiasi.
+
+Filmati (`EINTRO.SKF`, `ENDGAME.SKF`) e tabella delle armi in `U8.EXE`, che il piano metteva nel blocco 1e, passano alla sessione 6 con il catalogo (blocco 1f): non sono audio e così questa sessione resta corta.
+
+Come nelle sessioni precedenti, l'assistente scrive tutte le classi, a blocchi brevi, e all'inizio di ogni blocco spiega cosa farà. Il maintainer fa **una sola prova a fine sessione**, con **prova completa**.
+
+## 1. Cosa deve succedere
+
+1. `--extract-only audio` scrive in `games/u8/estratto/`:
+   - gli effetti sonori in `sounds/`;
+   - il parlato in `speech/`;
+   - la musica in `music/`.
+2. I WAV si ascoltano con qualsiasi lettore. I MIDI suonano con il lettore di Windows o con un SoundFont General MIDI, con gli strumenti già convertiti da Roland MT-32 a General MIDI.
+3. Il porting delle due decodifiche è quello del fork (che le ha prese da Pentagram/ScummVM), e servirà uguale al motore nella fase 2.
+
+## 2. I numeri dei file veri
+
+Letti sul CD del maintainer con uno script di prova (non nel repository).
+
+| Cosa | Numero |
+| --- | --- |
+| `SOUND/SOUND.FLX` | 256 voci, **132 effetti**, 206 secondi in tutto, il più lungo 11 secondi |
+| Frequenze degli effetti | da 5.000 a 11.111 Hz, 8 bit mono |
+| Nomi degli effetti (voce 0) | 220 nomi da 8 lettere (`ARMHIT1A`, `TELEPORT`, ...) |
+| Parlato `SOUND/E<shape>.FLX` | **9 file** (CD del parlato, cartella `ENGSPCH`), **172 battute**, 634 secondi (10 minuti e mezzo), 11.111 Hz |
+| Chi parla | shape 44, 80, 109, 129, 289, 385, 433, 597, 666: i Titani, le statue, il Guardiano |
+| `SOUND/MUSIC.FLX` | 261 voci, **33 brani** XMIDI, circa **68 minuti** a 120 tick al secondo |
+| Brano più lungo | `water`, 5 minuti e 16 secondi |
+| Indice della musica (voce 0) | i 33 brani, poi una tabella di passaggi da un brano all'altro (`docks.xmi tenebrae.xmi !1 ...`) che il fork non usa |
+
+### 2.1 Il parlato e la traduzione
+
+Ogni file del parlato ha nella voce 0 il **testo delle battute**, una frase per voce audio. Solo 66 frasi su 172 sono uguali a un testo dello script. Le altre sono pezzi di testi più lunghi: lo script dice una frase intera e il gioco la divide nelle battute registrate.
+
+Quindi:
+
+- **sullo schermo** si vede il testo dello script, che è già nel foglio di traduzione;
+- **la voce** resta in inglese;
+- nella fase 3 il motore deve trovare la battuta registrata **dal testo inglese originale**, non da quello tradotto. È un requisito per il motore, non un lavoro di traduzione in più.
+
+`speech.json` scrive accanto a ogni battuta se il suo testo è nello script, così il motore della fase 3 ha già l'elenco.
+
+## 3. Scelte (lasciate all'assistente: facilità e velocità)
+
+| Domanda | Scelta | Perché |
+| --- | --- | --- |
+| Formato dei suoni | **WAV PCM 8 bit mono alla frequenza originale** | Nessuna perdita, nessun ricampionamento; Java e Android li suonano direttamente; 10 MB in tutto |
+| Formato della musica | **MIDI standard (tipo 0)**, strumenti convertiti in General MIDI, tempo fisso di 120 tick al secondo | Si ascolta ovunque; il motore lo rilegge con poche righe; la tabella MT-32 → GM è quella del fork |
+| La musica in audio (OGG o WAV con un SoundFont) | **No, per ora** | Servirebbe un sintetizzatore e un SoundFont; è la scelta aperta "Musica su Android" di [Decisioni](01-decisioni.md#scelte-aperte), da fare con il motore |
+| Il WAV si scrive | in Kotlin comune, a mano: 44 byte di intestazione e i campioni | Va uguale su PC e Android, senza librerie |
+
+## 4. Classi e risorse
+
+| N. | Classe | Modulo | Cosa fa | Dal fork | Difficoltà |
+| --- | --- | --- | --- | --- | --- |
+| 1 | `Sonarc` | `:engine-u8` | Decodifica un campione: blocchi con controllo `0xACED`, residui a lunghezza variabile, predizione lineare | `sound.rs` | Media: è il punto delicato della sessione |
+| 2 | `Sample` | `:engine-u8` | Frequenza e campioni PCM a 8 bit senza segno; durata | `sound.rs` | Facile |
+| 3 | `SoundArchive` | `:engine-u8` | Nomi degli effetti (`SOUND.FLX`), frasi del parlato (`E*.FLX`) | `names`, `phrases` | Facile |
+| 4 | `XMidi` | `:engine-u8` | Indice dei brani, lettura di un brano XMIDI in eventi MIDI con il tempo, note spente ricostruite | `music.rs` | Media |
+| 5 | `MidiFile` | `:engine-u8` | Scrive gli eventi in un file MIDI standard tipo 0, con la conversione MT-32 → General MIDI | Nuovo (il fork suona direttamente) | Facile |
+| 6 | `WavFile` | `:content-pack` | I byte di un WAV PCM 8 bit mono | Nuovo | Facile |
+| 7 | `AudioJson` | `:content-pack` | Le classi di `sounds.json`, `speech.json` e `music.json` | Nuovo | Facile |
+| 8 | `AudioExtractor` | `:content-pack` | Scrive suoni, parlato e musica con i loro JSON; le parti si estraggono anche una alla volta (`sounds`, `speech`, `music`) | Nuovo | Facile |
+| 9 | `Main` | `:tools-extractor` | `--extract-only audio` (o `sounds`, `speech`, `music`); `--full-check` aggiunge l'audio al riepilogo; configurazione **estrai audio** | Si allarga | Facile |
+
+## 5. Formati di uscita
+
+| File | Contenuto |
+| --- | --- |
+| `sounds/NNN.wav` | Un effetto per file, con il numero del gioco (`001.wav` = `ARMHIT1A`) |
+| `sounds.json` | Numero, nome, frequenza, durata in secondi di ogni effetto |
+| `speech/<shape>/NNN.wav` | Una battuta per file (`speech/44/001.wav`) |
+| `speech.json` | Per ogni battuta: shape di chi parla, numero, frase inglese, durata, se la frase è nello script |
+| `music/<nome>.mid` | Un brano per file (`music/tenebrae.mid`) |
+| `music.json` | Nome, voce di `MUSIC.FLX`, durata, numero di note, e le righe grezze della tabella dei passaggi tra brani |
+
+Il testo inglese del parlato resta solo nella cartella dell'estrazione, come i testi dello script.
+
+## 6. Test
+
+| Test | Modulo | File del gioco? |
+| --- | --- | --- |
+| `Sonarc`: un blocco costruito nel test si decodifica; un blocco con il controllo sbagliato si rifiuta; byte a caso non fanno cadere niente | `:engine-u8` | No |
+| `XMidi`: pause come somme di byte, nota con durata che diventa nota accesa e nota spenta, fine traccia; byte a caso | `:engine-u8` | No |
+| `MidiFile`: intestazione, tempo, numeri a lunghezza variabile, strumenti convertiti tranne il canale 10 (percussioni) | `:engine-u8` | No |
+| `WavFile`: intestazione di 44 byte con i valori giusti | `:content-pack` | No |
+| I file veri: 132 effetti tutti decodificati, ogni blocco passa il controllo `0xACED`, la lunghezza è quella dell'intestazione | `:engine-u8` | Sì |
+| I file veri: 172 battute del parlato (se ci sono i file `E*.FLX`), 33 brani con le loro durate | `:engine-u8` | Sì |
+
+La prova vera è **l'ascolto**: un effetto, una battuta di un Titano e il brano `tenebrae`.
+
+## 7. Casi limite
+
+- **Parlato mancante**: se i file `E*.FLX` non sono in `SOUND`, l'estrazione lo dice e va avanti con il resto, come `--verify`.
+- **Blocco con il controllo sbagliato**: il campione si ferma lì e si segnala; sul CD non succede.
+- **Voce di `SOUND.FLX` vuota** (123 su 256): non c'è un effetto con quel numero, si salta.
+- **Brano con eventi sconosciuti**: si ferma e si segnala, come nel fork.
+- **Note accese nello stesso istante in cui una si spegne**: prima la nota spenta, come nel fork, così una nota ribattuta non si interrompe subito.
+
+## 8. Blocchi
+
+| Blocco | Cosa | Si vede |
+| --- | --- | --- |
+| 1e-1 | `Sample`, `Sonarc`, `SoundArchive`, `WavFile` con i loro test | Test verdi, anche i 132 effetti veri |
+| 1e-2 | `XMidi`, `MidiFile` con i loro test | Test verdi, i 33 brani veri |
+| 1e-3 | `AudioJson`, `AudioExtractor`, `--extract-only audio`, configurazione **estrai audio**, `--full-check` con l'audio, documenti | **Prova completa** a fine sessione, poi l'ascolto |
+
+Alla fine di ogni blocco l'assistente manda un resoconto breve e prosegue; la prova del maintainer è una sola, alla fine.
