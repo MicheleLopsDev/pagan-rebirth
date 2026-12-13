@@ -21,7 +21,7 @@ Letti sul CD inglese del maintainer con uno script di prova (non nel repository)
 | Cosa | Numero |
 | --- | --- |
 | Classi con codice in `EUSECODE.FLX` | 516, tutte lette dall'inizio alla fine senza errori |
-| Classi che contengono testo | 330 |
+| Classi che contengono testo | 402 |
 | Testi nel codice (istruzione *push string*) | **11.312** |
 | ...diversi tra loro | **6.048** |
 | Parole, contando le ripetizioni | 114.545 |
@@ -172,3 +172,23 @@ Il **testo inglese** resta solo nella cartella dell'estrazione e nel foglio sul 
 | 1d-4 | `--full-check` con i testi, configurazioni **conta testi** ed **esporta foglio**, documenti | **Prova completa** a fine sessione |
 
 Alla fine di ogni blocco l'assistente manda un resoconto breve e prosegue; la prova del maintainer è una sola, alla fine.
+
+## Blocco 1d-1: fatto
+
+- **File in `:engine-u8`**:
+  - `engine/data/GameText.kt`: `decode`, `encode`, `byteOf`, `canEncode` per la code page 437 del gioco.
+  - `engine/data/Credits.kt`: `Credits.decode` per crediti e citazioni, e `key(i)`, il valore di cifratura di ogni byte.
+  - Pacchetto nuovo `engine/usecode/`:
+    - `Usecode.kt`: `Usecode(flex)` con `globals` (`UsecodeGlobal`), `classCount`, `classBytes`, `className`, `event`, e i nomi degli eventi in `EVENTS`.
+    - `Opcodes.kt`: `operandLength(codice, posizione)` e `name(istruzione)`. Un testo che esce dalla classe è trattato come un'istruzione tagliata.
+    - `UsecodeStrings.kt`: `UsecodeStrings.scan(usecode)` dà i testi (`UsecodeString`: classe, posizione, lunghezza, testo) e i problemi trovati.
+- **Test**:
+  - `commonTest`:
+    - `GameTextTest` 3: lettere italiane e tedesche; tutti i 256 byte vanno e tornano; `€` e `“` non esistono nel gioco.
+    - `CreditsTest` 2.
+    - `UsecodeTest` 5: globali, nomi ed eventi; testi con la loro posizione; istruzione sconosciuta; testo tagliato; 300 file di byte a caso.
+  - `jvmTest`, `RealUsecodeFilesTest` 2:
+    - 516 classi senza problemi, 11.312 testi, 6.048 diversi, in 402 classi;
+    - il testo dell'esempio al punto 5 è alla posizione indicata;
+    - crediti di 161 righe e citazioni di 105.
+- **Provato**: `gradlew :engine-u8:jvmTest` passa, 85 test su 85, senza avvisi del compilatore.
