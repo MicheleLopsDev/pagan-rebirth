@@ -33,10 +33,10 @@ Le modifiche nei **dati** arrivano da sole: il motore esegue gli script e legge 
 | 2 | Birthplace of Moriens | Dati (mappa e script) | Sì | Niente: è nei file |
 | 3 | Incantesimi del fuoco più facili, risposte di Bane e Vardion | Dati (script) | Sì, li eseguono gli script | Niente |
 | 4 | Dialoghi corretti (Argentrock e altri) | Dati (script) | Sì | Niente |
-| 5a, 5b | F7 salvataggio rapido, F8 caricamento | Programma | Sì | Portare |
-| 5c | **B** usa il sacco a pelo | Programma | **No**: nel fork B chiude pagine e dialoghi | Da aggiungere |
-| 5d | **R** usa l'oggetto del richiamo | Programma | **No** | Da aggiungere |
-| 5e | **K** usa il portachiavi sulla porta indicata | Programma | Sì | Portare |
+| 5a, 5b | F7 salvataggio rapido, F8 caricamento | Programma | **Sì, verificato nel codice**: `u8view/src/input.rs` (F7 → `QuickSave`, F8 → `QuickLoad`) | Portare |
+| 5c | **B** usa il sacco a pelo | Programma | **No, verificato**: nessun tasto B sulla tastiera (la B del README del fork è il pulsante del controller) | Da aggiungere |
+| 5d | **R** usa l'oggetto del richiamo | Programma | **No, verificato**: nessun tasto R | Da aggiungere |
+| 5e | **K** usa il portachiavi sulla porta indicata | Programma | **Sì, verificato nel codice** (vedi punto 3.1) | Portare, con i suoi test |
 | 6 | Armatura del fantasma più forte, Bonecrusher, libro ad Argentrock | Dati (mappa, script) e forse tabella delle armi | Da verificare | Controllare nel blocco 1c che ci siano; il nome "Bonecrusher" non compare come testo negli script |
 | 7 | Piattaforme fluttuanti ferme | Dati (script) o programma | Da verificare | Controllare |
 | 8 | Reagenti che si impilano | Programma | Sì (pile fino a 666) | Portare |
@@ -46,6 +46,19 @@ Le modifiche nei **dati** arrivano da sole: il motore esegue gli script e legge 
 | 12 | L'Avatar non cade più in combattimento per un colpo forte | Programma | Da verificare | Controllare nel codice di combattimento del fork |
 | 13 | Il Respiro del Vento preso prima della trama del fuoco non blocca più il gioco | Dati (script) | Sì | Niente |
 | 14 | Indicazioni per il pentacolo etereo | Dati (script) | Sì | Niente |
+
+### 3.1 Il tasto K nel fork
+
+Il maintainer ha chiesto di controllare il portachiavi. Nel codice del fork:
+
+- `u8view/src/input.rs`: il tasto K diventa il comando `Keyring`;
+- `u8view/src/commands.rs`: `Keyring` chiama `use_carried(79)`, dove 79 è la shape del portachiavi;
+- `u8view/src/controls.rs`, `use_carried`: cerca il primo portachiavi che l'Avatar porta, anche dentro le borse dello zaino, e lo **usa come con un doppio clic**; non fa niente se uno script tiene fermo l'Avatar, come `WORLD.C` dell'originale;
+- lo script del portachiavi (dati del gioco) chiede poi su cosa usarlo: compare il **puntatore a mirino** e si indica la porta, come dice la patch. Il mirino arriva solo fin dove arrivava lo schermo 320x200 dell'originale attorno all'Avatar.
+
+Ci sono due test, che girano solo con i file del gioco: `k_uses_the_keyring` (senza portachiavi non succede niente; con il portachiavi in una borsa dentro lo zaino compare il mirino) e `targeting_reaches_only_the_originals_screen`. Si portano in Kotlin insieme al codice.
+
+Il salvataggio rapido (F7/F8) è nello stesso file dei tasti; B e R mancano: le due funzioni si aggiungono con lo stesso meccanismo (`use_carried` con la shape del sacco a pelo e quella dell'oggetto del richiamo, da trovare nella fase 2).
 
 "Da verificare" vuol dire che il README del fork non ne parla: si controlla nel codice del fork quando si porta quella parte, e si scrive qui il risultato.
 
@@ -60,7 +73,7 @@ Le modifiche nei **dati** arrivano da sole: il motore esegue gli script e legge 
 ### Per il motore (fase 2)
 
 - Le modifiche nel programma (righe "Programma" della tabella) sono **requisiti**: ognuna ha un test che la prova.
-- **Tasti B e R**: si aggiungono come nella 2.12. Il tasto per chiudere pagine e dialoghi, che nel fork è B, resta Backspace (o un altro da decidere nella fase 2).
+- **Tasti B e R**: si aggiungono come nella 2.12, con lo stesso meccanismo del tasto K. Sulla tastiera non sono occupati; sul controller la B resta "chiudi".
 - Le righe "da verificare" diventano punti della lista di classi del blocco in cui si porta quella parte.
 
 ## Fonti
