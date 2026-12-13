@@ -94,7 +94,8 @@ La prova vera è **l'ascolto**: un effetto, una battuta di un Titano e il brano 
 ## 7. Casi limite
 
 - **Parlato mancante**: se i file `E*.FLX` non sono in `SOUND`, l'estrazione lo dice e va avanti con il resto, come `--verify`.
-- **Blocco con il controllo sbagliato**: il campione si ferma lì e si segnala; sul CD non succede.
+- **Blocco con il controllo sbagliato**: il campione si rifiuta e si segnala, come nel fork; sul CD non succede.
+- **Campioni lunghi** (oltre 32.767 campioni): cominciano con un blocco finto di 0x20 byte e 0x100 byte da saltare. Vedi il blocco 1e-1.
 - **Voce di `SOUND.FLX` vuota** (123 su 256): non c'è un effetto con quel numero, si salta.
 - **Brano con eventi sconosciuti**: si ferma e si segnala, come nel fork.
 - **Note accese nello stesso istante in cui una si spegne**: prima la nota spenta, come nel fork, così una nota ribattuta non si interrompe subito.
@@ -108,3 +109,28 @@ La prova vera è **l'ascolto**: un effetto, una battuta di un Titano e il brano 
 | 1e-3 | `AudioJson`, `AudioExtractor`, `--extract-only audio`, configurazione **estrai audio**, `--full-check` con l'audio, documenti | **Prova completa** a fine sessione, poi l'ascolto |
 
 Alla fine di ogni blocco l'assistente manda un resoconto breve e prosegue; la prova del maintainer è una sola, alla fine.
+
+## Blocco 1e-1: fatto
+
+- **Un errore del fork, trovato e corretto.** Il fork non decodifica **7 battute del parlato su 172**: quelle lunghe, oltre 32.767 campioni (E129 n. 7, E385 n. 22, E433 n. 5, E666 n. 16 e 23, E80 n. 12 e 27).
+  - In questi campioni il primo blocco è finto: dice 0x20 byte, e prima del primo blocco vero ci sono 0x100 byte da saltare.
+  - `SonarcAudioSample` di ScummVM lo fa. Il fork no: il controllo `0xACED` fallisce e la battuta si perde.
+  - Il porting in Kotlin salta quei byte come ScummVM. Ora tutte le 172 battute si decodificano.
+  - La stessa correzione va fatta nel fork Rust (`u8data/src/sound.rs`, funzione `decode`), se lo si vuole tenere allineato.
+- **File in `:engine-u8`**, pacchetto nuovo `engine/audio/`:
+  - `Sample.kt`: frequenza, campioni PCM a 8 bit senza segno, durata.
+  - `Sonarc.kt`: `length` (dall'intestazione), `decode`, `checksum`.
+  - `SoundArchive.kt`: `names` (nomi degli effetti) e `phrases` (frasi del parlato).
+- **File in `:content-pack`**: `content/audio/WavFile.kt`, i byte di un WAV PCM 8 bit mono.
+- **Come si è controllato che la decodifica è giusta**:
+  1. Il codice del fork è stato compilato a parte in Rust sul container, con la correzione dei campioni lunghi.
+  2. Con quel codice si sono decodificati tutti i 304 campioni del CD (132 effetti e 172 battute).
+  3. Le impronte SHA-256 dei campioni decodificati in Kotlin sono **identiche** a quelle del fork, byte per byte.
+  4. Le due impronte sono nel test, così ogni modifica futura che cambiasse anche un solo campione si vede subito.
+- **Test**:
+  - `SonarcTest` 5 (in `commonTest`): un blocco di silenzio costruito nel test; un controllo sbagliato; un campione lungo con il blocco finto; nomi e frasi; byte a caso e blocchi validi con dati a caso.
+  - `RealSoundFilesTest` 2 (in `jvmTest`):
+    - 132 effetti, 2.196.467 campioni, con l'impronta del fork;
+    - 172 battute e 172 frasi, 7.046.348 campioni, con l'impronta del fork. Le battute servono nella cartella `SOUND` del gioco: senza, il test non fa nulla.
+  - `WavFileTest` 1 (in `:content-pack`).
+- **Provato**: tutti i test passano (93 in `engine-u8`, 40 in `content-pack`), senza avvisi del compilatore.
