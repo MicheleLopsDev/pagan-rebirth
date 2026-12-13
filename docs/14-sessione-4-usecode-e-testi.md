@@ -169,7 +169,7 @@ Il **testo inglese** resta solo nella cartella dell'estrazione e nel foglio sul 
 | 1d-1 | `GameText`, `Usecode`, `Opcodes`, `UsecodeStrings`, `Credits` con i loro test | Test verdi, anche i numeri veri |
 | 1d-2 | `Disassembler`, `TextJson`, `TextExtractor`, `--extract-only usecode` e `--strings` | Il conteggio dei testi stampato per tipo e per personaggio |
 | 1d-3 | `TranslationSheet`, `--export-csv`, `--import-csv` | Il foglio si apre in LibreOffice o Excel |
-| 1d-4 | `--full-check` con i testi, configurazioni **conta testi** ed **esporta foglio**, documenti | **Prova completa** a fine sessione |
+| 1d-4 | `--full-check` con i testi, configurazioni **conta testi**, **esporta foglio** e **controlla foglio**, documenti | **Prova completa** a fine sessione |
 
 Alla fine di ogni blocco l'assistente manda un resoconto breve e prosegue; la prova del maintainer è una sola, alla fine.
 
@@ -223,3 +223,39 @@ Alla fine di ogni blocco l'assistente manda un resoconto breve e prosegue; la pr
     - si scrivono tutti i file, con il codice intatto;
     - le parole si contano anche con gli accenti.
 - **Provato**: tutti i test passano (86 in `engine-u8`, 32 in `content-pack`, 9 in `tools-extractor`), senza avvisi del compilatore.
+
+## Blocco 1d-3: fatto
+
+Scritto con l'opzione consigliata del punto 3 (CSV, una riga per testo diverso); il maintainer deve ancora confermarla.
+
+- **File in `:content-pack`** (`content/text/`):
+  - `Csv.kt`: scrive e legge il CSV come LibreOffice ed Excel. Gestisce le virgolette, i separatori e gli a capo dentro le celle. Mette tra virgolette le celle con spazi all'inizio o alla fine, perché quegli spazi contano. Riconosce il separatore (virgola, punto e virgola, tabulazione) e il BOM.
+  - `TranslationSheet.kt`:
+    - `SheetRow`, una riga del foglio con la colonna `indirizzo`: vuota per la riga generale, `classe:posizione` per un'eccezione.
+    - `export(catalogo, foglio precedente)`: riesportare tiene le traduzioni, le note e le eccezioni.
+    - `parse` rilegge il foglio.
+    - `check` controlla il foglio e dà un `SheetCheck`.
+      - Errori: testo inglese che non è nel gioco, riga doppia, indirizzo sbagliato, lettere che il gioco non sa scrivere, testi mancanti.
+      - Avvisi: `*` o `~` in numero diverso; spazi all'inizio o alla fine diversi dall'inglese, che servono ai frammenti.
+- **Estrattore** (`SheetCommand.kt`):
+  - `--export-csv [foglio]` scrive `games/u8/traduzione.csv`, in UTF-8 con BOM così Excel riconosce gli accenti. Se il foglio c'è già, tiene le traduzioni.
+  - `--import-csv [foglio]` stampa quanto è tradotto (testi, parole, percentuale), gli errori e gli avvisi. Un foglio salvato in una codifica diversa da UTF-8 dà un messaggio che spiega come risalvarlo.
+- **Il foglio vero**: 6.046 righe, 690 KB.
+  - Colonne: `id`, `tipo`, `classe`, `indirizzo`, `volte`, `frammento`, `inglese`, `italiano`, `note`.
+  - L'ordine è quello del file: prima gli oggetti, poi i personaggi uno dopo l'altro, poi i libri.
+- **Test**:
+  - `CsvTest` 3: andata e ritorno; punto e virgola; a capo di Linux e di Windows.
+  - `TranslationSheetTest` 4: una riga per testo; riesportare tiene traduzioni ed eccezioni; errori e avvisi; un file che non è il foglio.
+  - `RealSheetTest` 1 (in `:tools-extractor`): il foglio vero si scrive, si rilegge senza errori (6.046 righe, 95.042 parole) e si riscrive identico.
+
+## Blocco 1d-4: fatto, da provare con "prova completa"
+
+- `--full-check` ha due passi in più:
+  - 5: estrazione dello script e dei testi;
+  - 6: scrittura o aggiornamento del foglio di traduzione (senza perdere le traduzioni), poi il suo controllo.
+- Il riepilogo ha sei righe `[OK]`/`[KO]`.
+- **Configurazioni nuove**:
+  - **esporta foglio** (`--export-csv`);
+  - **controlla foglio** (`--import-csv`), da lanciare dopo aver tradotto un pezzo per vedere errori e percentuale.
+- **Provato sul CD inglese**: prova completa riuscita, sei righe `[OK]`.
+- Tutti i test passano (86 in `engine-u8`, 39 in `content-pack`, 10 in `tools-extractor`), senza avvisi del compilatore. **Fine della sessione 4.**

@@ -31,4 +31,5 @@ Ogni scelta con data e motivo, le più recenti in cima. Una scelta superata rest
 | Musica su Android | Sintetizzatore in Kotlin; lettore MIDI di sistema; musica convertita in audio | **Sintetizzatore in Kotlin**, dopo il PC ([Fattibilità](04-fattibilita-tutto-kotlin.md#51-musica-su-android)) |
 | Upscaler | Solo su CPU; anche shader SkSL/AGSL | **Solo su CPU** ([Fattibilità](04-fattibilita-tutto-kotlin.md#52-upscaler-sulla-scheda-video)) |
 | Gamepad sul PC | Niente all'inizio; libreria nativa | **Niente all'inizio** ([Fattibilità](04-fattibilita-tutto-kotlin.md#53-gamepad-sul-pc)) |
+| Foglio di traduzione | CSV, una riga per testo diverso (con eccezioni per indirizzo); CSV, una riga per indirizzo; JSON | **CSV, una riga per testo diverso**, già scritto così nel blocco 1d-3 in attesa della conferma ([Sessione 4](14-sessione-4-usecode-e-testi.md#3-scelte-da-fare)) |
 | Quale copia del gioco è supportata | Copia del maintainer (CD in tre lingue, inglese scompattato); GOG Gold Edition | **La copia del maintainer**, dalle [impronte dei singoli file](08-la-copia-del-maintainer.md#6-impronte-sha-256), poi GOG |

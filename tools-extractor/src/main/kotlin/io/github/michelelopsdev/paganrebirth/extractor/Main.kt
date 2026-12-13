@@ -14,6 +14,11 @@ private const val USAGE = """uso: tools-extractor <comando>
                         gumps, cursors, fonts), world (maps, anim, overlay) oppure usecode
                         (script, testi, crediti)
   --strings [cartella]  conta i testi da tradurre: per tipo, per personaggio o libro, ripetizioni
+  --export-csv [foglio] [cartella]
+                        scrive il foglio di traduzione (senza foglio: games/u8/traduzione.csv);
+                        se c'è già, tiene le traduzioni
+  --import-csv [foglio] [cartella]
+                        rilegge il foglio e lo controlla: quanto è tradotto, errori, avvisi
   --map <numero> [png] [cartella]
                         disegna una mappa intera in un PNG (senza png: games/u8/map-NNN.png)
   --full-check [cartella] [uscita]
@@ -35,6 +40,15 @@ fun main(args: Array<String>) {
             extractCommand(type, gameFolder(args.getOrNull(2)), File(args.getOrNull(3) ?: DEFAULT_OUTPUT))
         }
         "--strings" -> stringsCommand(gameFolder(argument))
+        "--export-csv" -> {
+            val sheet = argument?.let(::File) ?: DEFAULT_SHEET
+            if (!exportCsvCommand(gameFolder(args.getOrNull(2)), sheet)) exitProcess(1)
+        }
+        "--import-csv" -> {
+            val sheet = argument?.let(::File) ?: DEFAULT_SHEET
+            val check = importCsvCommand(gameFolder(args.getOrNull(2)), sheet)
+            if (check == null || check.errors.isNotEmpty()) exitProcess(1)
+        }
         "--map" -> {
             val map = argument?.toIntOrNull() ?: fail("--map vuole il numero della mappa, per esempio --map 3")
             val png = args.getOrNull(2)?.let(::File) ?: defaultMapFile(map)

@@ -32,23 +32,30 @@ fun mapCommand(map: Int, gameFolder: File, png: File): MapDrawing.Image? {
 }
 
 /**
- * --full-check: la prova completa in un colpo (docs/13-sessione-3-mappe.md): verifica della copia,
- * estrazione di grafica e mondo in [outputFolder], disegno della mappa [map]; alla fine un riepilogo.
- * Restituisce true se tutto è andato bene.
+ * --full-check: la prova completa in un colpo (docs/13 e docs/14): verifica della copia,
+ * estrazione di grafica, mondo e testi in [outputFolder], disegno della mappa [map], foglio di traduzione
+ * (scritto o aggiornato senza perdere le traduzioni); alla fine un riepilogo. Restituisce true se tutto è andato bene.
  */
 fun fullCheckCommand(gameFolder: File, outputFolder: File, map: Int = FULL_CHECK_MAP): Boolean {
-    println("== 1/4 Verifica della copia ==")
+    println("== 1/6 Verifica della copia ==")
     val recognized = verifyCommand(gameFolder)
     println()
-    println("== 2/4 Estrazione della grafica ==")
+    println("== 2/6 Estrazione della grafica ==")
     val graphics = extractCommand("graphics", gameFolder, outputFolder).graphics!!
     println()
-    println("== 3/4 Estrazione del mondo ==")
+    println("== 3/6 Estrazione del mondo ==")
     val world = extractCommand("world", gameFolder, outputFolder).world!!
     println()
-    println("== 4/4 Disegno della mappa $map ==")
+    println("== 4/6 Disegno della mappa $map ==")
     val png = defaultMapFile(map)
     val image = mapCommand(map, gameFolder, png)
+    println()
+    println("== 5/6 Estrazione dello script e dei testi ==")
+    val texts = extractCommand(USECODE_TYPE, gameFolder, outputFolder).texts!!
+    println()
+    println("== 6/6 Foglio di traduzione ==")
+    val sheetOk = exportCsvCommand(gameFolder, DEFAULT_SHEET)
+    val sheet = if (sheetOk) importCsvCommand(gameFolder, DEFAULT_SHEET) else null
 
     val graphicsOk = graphics.brokenShapes.isEmpty() && graphics.warnings.isEmpty()
     val lines = listOf(
@@ -57,6 +64,11 @@ fun fullCheckCommand(gameFolder: File, outputFolder: File, map: Int = FULL_CHECK
             "${graphics.brokenShapes.size} shape rotte, ${graphics.warnings.size} avvisi",
         (world.maps > 0) to "Mondo: ${world.filesWritten} file, ${world.maps} mappe, ${world.records} record, ${world.globs} glob",
         (image != null) to (image?.let { "Mappa $map: ${it.width} x ${it.height} pixel in ${png.absolutePath}" } ?: "Mappa $map: non disegnata"),
+        texts.stats.problems.isEmpty() to "Testi: ${texts.stats.unique.texts} diversi da tradurre, ${texts.stats.unique.words} parole " +
+            "(${texts.stats.problems.size} classi con problemi)",
+        (sheet != null && sheet.errors.isEmpty()) to (sheet?.let {
+            "Foglio: ${DEFAULT_SHEET.absolutePath}, tradotti ${it.translated} testi su ${it.rows}, ${it.errors.size} errori"
+        } ?: "Foglio: non scritto"),
     )
     println()
     println("== Riepilogo ==")

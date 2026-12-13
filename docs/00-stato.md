@@ -4,7 +4,7 @@
 
 ## In breve
 
-**Tutto si fa in Kotlin**, anche l'estrattore della fase 1. Le sessioni 1-3 della fase 1 sono fatte: l'estrattore riconosce la copia 2.12, estrae grafica (PNG e JSON) e mondo (mappe, glob, animazioni in JSON) e disegna una mappa intera con l'ordine di disegno del fork. La prova del maintainer si fa una volta a fine sessione con la configurazione **prova completa**. In corso: la sessione 4 (usecode e testi da tradurre).
+**Tutto si fa in Kotlin**, anche l'estrattore della fase 1. Le sessioni 1-3 della fase 1 sono fatte: l'estrattore riconosce la copia 2.12, estrae grafica (PNG e JSON) e mondo (mappe, glob, animazioni in JSON) e disegna una mappa intera con l'ordine di disegno del fork. La prova del maintainer si fa una volta a fine sessione con la configurazione **prova completa**. Sessione 4 fatta: lo script si legge tutto e il foglio di traduzione (6.046 testi, circa 95.000 parole) si esporta e si ricontrolla.
 
 ## Fatto
 
@@ -29,6 +29,7 @@
 | 2026-12-13 | Prova completa della sessione 3 riuscita sul PC del maintainer. Documento della sessione 4 (blocco 1d: usecode e testi): 11.312 testi, 6.048 diversi, circa 95.000 parole da tradurre; due scelte sul foglio di traduzione | [Sessione 4](14-sessione-4-usecode-e-testi.md) |
 | 2026-12-13 | Sessione 4, blocco 1d-1: `GameText`, `Credits`, `Usecode`, `Opcodes`, `UsecodeStrings`; sul CD 516 classi lette senza errori, 11.312 testi | [Sessione 4](14-sessione-4-usecode-e-testi.md#blocco-1d-1-fatto) |
 | 2026-12-13 | Sessione 4, blocco 1d-2: `Disassembler`, `TextCatalog`, `TextExtractor`, `--extract-only usecode`, `--strings`, configurazione **conta testi**; da tradurre 6.046 testi diversi, 95.042 parole | [Sessione 4](14-sessione-4-usecode-e-testi.md#blocco-1d-2-fatto) |
+| 2026-12-13 | Sessione 4, blocchi 1d-3 e 1d-4: foglio di traduzione CSV (`--export-csv`, `--import-csv`), prova completa con testi e foglio, configurazioni **esporta foglio** e **controlla foglio**. Fine della sessione 4 | [Sessione 4](14-sessione-4-usecode-e-testi.md#blocco-1d-3-fatto) |
 | 2026-12-13 | Lista di classi e risorse della sessione 1 (scheletro, riconoscimento della 2.12, archivi Flex), in quattro blocchi | [Sessione 1](11-sessione-1-scheletro-e-flex.md) |
 | 2026-12-13 | Stima dei tempi: circa 19-32 giorni di lavoro, 4-7 settimane in calendario | [Stima dei tempi](10-stima-dei-tempi.md) |
 | 2026-12-13 | La patch 2.12: i dati del CD sono già aggiornati; le modifiche nel programma diventano requisiti del motore | [La patch 2.12](09-la-patch-2-12.md) |
@@ -45,7 +46,8 @@
 
 1. Il maintainer sposta i file `E*.FLX` da `ENGSPCH\SOUND` a `ENGLISH\SOUND`.
 2. Scelte della fase 1 ancora aperte: dove avviene l'estrazione (consigliato: nell'app); per la sessione 3 vedi sotto.
-3. Il maintainer sceglie il formato del foglio di traduzione ([Sessione 4, punto 3](14-sessione-4-usecode-e-testi.md#3-scelte-da-fare)); poi i blocchi 1d-1..1d-4 e una sola prova a fine sessione.
+3. Il maintainer conferma il formato del foglio di traduzione ([Sessione 4, punto 3](14-sessione-4-usecode-e-testi.md#3-scelte-da-fare)) e lancia **prova completa**: il foglio è in `games/u8/traduzione.csv`.
+4. Documento della sessione 5 (blocco 1e: suoni, parlato, musica, filmati).
 
 ## Decisioni aperte
 
