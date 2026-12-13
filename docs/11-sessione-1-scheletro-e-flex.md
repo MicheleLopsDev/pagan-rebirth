@@ -48,7 +48,7 @@ Controllate il 13 dicembre 2026 su Maven Central, sulle note di rilascio di Andr
 | Android Gradle Plugin | 9.2.1 | 9.5.0 (ottobre 2026) | No (fase 4) |
 | JDK | 21 (Temurin) | 21 | Sì |
 
-Scelta aperta: partire dalle **ultime versioni** o da quelle **già collaudate** negli altri progetti (vedi [Decisioni](01-decisioni.md#scelte-aperte)). In questa sessione cambiano solo Kotlin, serialization e Gradle, quindi il rischio è basso in entrambi i casi.
+**Scelta del maintainer (13 dicembre 2026): le versioni già collaudate negli altri progetti Rebirth** (seconda colonna). Il catalogo si copia da AGI Rebirth, tenendo solo le voci che servono a questi tre moduli.
 
 ## 4. Classi
 

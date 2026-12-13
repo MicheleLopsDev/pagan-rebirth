@@ -28,7 +28,7 @@ Il progetto è all'inizio: c'è solo la documentazione. **Tutto si fa in Kotlin*
 
 1. Il maintainer sposta i file `E*.FLX` da `ENGSPCH\SOUND` a `ENGLISH\SOUND`.
 2. Scelte della fase 1: shape (consigliato: un atlante per shape), pixel (consigliato: PNG RGBA), mappe (consigliato: JSON), dove avviene l'estrazione (consigliato: nell'app).
-3. Il maintainer sceglie le versioni e le classi della [sessione 1](11-sessione-1-scheletro-e-flex.md) che vuole scrivere; poi il blocco 1a-1.
+3. Il maintainer sceglie le classi della [sessione 1](11-sessione-1-scheletro-e-flex.md) che vuole scrivere; poi il blocco 1a-1.
 
 ## Decisioni aperte
 
