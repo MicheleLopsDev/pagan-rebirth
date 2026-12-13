@@ -27,4 +27,5 @@ Ogni scelta con data e motivo, le più recenti in cima. Una scelta superata rest
 | Musica su Android | Sintetizzatore in Kotlin; lettore MIDI di sistema; musica convertita in audio | **Sintetizzatore in Kotlin**, dopo il PC ([Fattibilità](04-fattibilita-tutto-kotlin.md#51-musica-su-android)) |
 | Upscaler | Solo su CPU; anche shader SkSL/AGSL | **Solo su CPU** ([Fattibilità](04-fattibilita-tutto-kotlin.md#52-upscaler-sulla-scheda-video)) |
 | Gamepad sul PC | Niente all'inizio; libreria nativa | **Niente all'inizio** ([Fattibilità](04-fattibilita-tutto-kotlin.md#53-gamepad-sul-pc)) |
-| Quale copia del gioco è supportata | Copia del maintainer; GOG Gold Edition | **La copia del maintainer**, dalle impronte dei singoli file, poi GOG |
+| Quale copia del gioco è supportata | Copia del maintainer (CD in tre lingue, inglese scompattato); GOG Gold Edition | **La copia del maintainer**, dalle [impronte dei singoli file](08-la-copia-del-maintainer.md#6-impronte-sha-256), poi GOG |
+| Dal CD ai file del gioco | Scompattare una volta con 7-Zip; lettore ARJ in Kotlin | **7-Zip** adesso, ARJ in Kotlin solo se servirà ([La copia del maintainer](08-la-copia-del-maintainer.md#8-scelta-da-fare-dal-cd-ai-file-del-gioco)) |

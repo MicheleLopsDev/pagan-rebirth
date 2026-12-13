@@ -20,26 +20,26 @@ Le risorse estratte **non escono mai dal dispositivo** di chi gioca e la loro ca
 
 ## 3. I file originali e il formato di arrivo
 
-Nomi dei file presi dal codice del fork; quelli segnati "da confermare" si controllano sulla copia del maintainer con `u8tool U8 info`. La struttura di ogni formato è descritta in [Analisi dei formati](07-analisi-dei-formati.md).
+Nomi dei file presi dal codice del fork e confermati sul CD del maintainer ([La copia del maintainer](08-la-copia-del-maintainer.md)). La struttura di ogni formato è descritta in [Analisi dei formati](07-analisi-dei-formati.md).
 
 | File originale | Cosa contiene | Formato di arrivo | Note |
 | --- | --- | --- | --- |
 | `STATIC/U8PAL.PAL` | Palette a 256 colori (6 bit per canale) | `palette.json` (256 colori RGB a 8 bit) + `palette.png` (striscia 16x16) | Il primo file da estrarre: serve a tutti gli altri |
 | `STATIC/XFORMPAL.DAT` | Colori traslucidi degli effetti | `xform.json` | |
 | `STATIC/U8SHAPES.FLX` | Tutte le shape del mondo: oggetti, personaggi, fotogrammi | Un PNG per fotogramma, con trasparenza (`shapes/0123/04.png`), + `shapes.json` con dimensioni e punto di aggancio | Migliaia di file: vedi la scelta 6.2 |
-| `STATIC/U8GUMPS.FLX` (da confermare) | Finestre dell'interfaccia: zaino, paperdoll, libri, menu | PNG per fotogramma + `gumps.json` | |
-| `STATIC/U8FONTS.FLX` (da confermare) | Caratteri del gioco, CP437 | PNG per carattere + `fonts.json` (larghezze, altezze) | Servono per sapere quali lettere accentate mancano |
-| `STATIC/U8MOUSE.SHP` (da confermare) | Puntatori del mouse | PNG + JSON | |
+| `STATIC/U8GUMPS.FLX` | Finestre dell'interfaccia: zaino, paperdoll, libri, menu | PNG per fotogramma + `gumps.json` | |
+| `STATIC/U8FONTS.FLX` | Caratteri del gioco, CP437 | PNG per carattere + `fonts.json` (larghezze, altezze) | Servono per sapere quali lettere accentate mancano |
+| `STATIC/U8MOUSE.SHP` | Puntatori del mouse | PNG + JSON | |
 | `STATIC/TYPEFLAG.DAT` | Proprietà di ogni shape: solido, superficie, dimensioni, peso | `typeflag.json` | |
 | `STATIC/ANIM.DAT` | Animazioni degli attori (azioni, fotogrammi, spostamenti) | `anim.json` | |
 | `STATIC/WPNOVLAY.DAT` | Armi disegnate in mano | `weapon-overlay.json` | |
 | `STATIC/FIXED.DAT`, `STATIC/GLOB.FLX` | Oggetti fissi delle mappe e gruppi di oggetti | `maps/NNN.json` (oggetti con posizione, shape, fotogramma, qualità) | Vedi la scelta 6.3 per il formato |
 | `USECODE/EUSECODE.FLX` | Script del gioco (bytecode) e tutti i testi | Copia binaria per voce (`usecode/NNNN.bin`) + `usecode-strings.json` (testi per indirizzo) + `usecode/NNNN.txt` (disassemblato) | I testi sono la base della traduzione |
-| `SOUND/MUSIC.FLX` (da confermare) | Musica XMIDI | `music/NN.mid` (MIDI standard, tipo 0 o 1) | Si suona con un SoundFont |
-| `SOUND/SOUND.FLX` (da confermare) | Effetti sonori Sonarc | `sounds/NNN.wav` (PCM) | |
+| `SOUND/MUSIC.FLX` | Musica XMIDI | `music/NN.mid` (MIDI standard, tipo 0 o 1) | Si suona con un SoundFont |
+| `SOUND/SOUND.FLX` | Effetti sonori Sonarc | `sounds/NNN.wav` (PCM) | |
 | `SOUND/E*.FLX` | Parlato di Titani e statue | `speech/NN/MMM.wav` | |
 | `STATIC/EINTRO.SKF`, `STATIC/ENDGAME.SKF` | Filmati di apertura e finale | `films/intro/NNNN.png` + `films/intro.json` (tempi, sottotitoli, suoni) | |
-| `STATIC/ECREDITS.DAT`, `STATIC/QUOTES.DAT` (da confermare) | Crediti e citazioni | `credits.txt`, `quotes.txt` in UTF-8 | Testo del gioco: solo in locale |
+| `STATIC/ECREDITS.DAT`, `STATIC/QUOTES.DAT` | Crediti e citazioni | `credits.txt`, `quotes.txt` in UTF-8 | Testo del gioco: solo in locale |
 | `U8.EXE` | Tabella delle armi compilata nel programma | `weapons.json` | Si cerca la firma come nel fork; il programma non si esegue |
 | `GAMEDAT/*`, `SAVEGAME/*` | Stato iniziale e salvataggi | **Non si convertono** | Regola 2; per controllo si possono stampare in JSON con un comando apposito |
 

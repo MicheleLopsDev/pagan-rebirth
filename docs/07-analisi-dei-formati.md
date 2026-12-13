@@ -2,7 +2,7 @@
 
 *Scritto il 13 dicembre 2026.* Com'è fatto ogni file di Ultima VIII: Pagan e in quale formato lo scrive l'estrattore in Kotlin della [fase 1](05-fase-1-estrazione-risorse.md). Le strutture vengono dai lettori del fork in Rust (`crates/u8data/src`), che a loro volta riprendono Pentagram e ScummVM. Ogni sezione dice da quale file Rust viene, così il porting parte già con il riferimento giusto.
 
-> I numeri e i nomi dei file vanno ancora confermati sulla copia del maintainer (il CD), con `--hashes` e confrontando l'output con `u8tool`. Le risorse estratte restano in `games/u8/estratto/` e non vanno mai nel repository.
+> Nomi, percorsi e numero di voci sono stati controllati sul CD del maintainer: vedi [La copia del maintainer](08-la-copia-del-maintainer.md#4-confronto-con-lanalisi-dei-formati). Il contenuto delle voci si confronterà con l'output di `u8tool` nella fase 1. Le risorse estratte restano in `games/u8/estratto/` e non vanno mai nel repository.
 
 ## 1. Convenzioni comuni
 
@@ -164,7 +164,7 @@ Gli script Usecode leggono anche singoli bit: si conservano gli 8 byte grezzi.
 
 ## 6. Audio e filmati
 
-### 6.1 Effetti sonori: `SOUND/SOUND.FLX` (percorso da confermare)
+### 6.1 Effetti sonori: `SOUND/SOUND.FLX`
 
 *Da `sound.rs`.* Voce 0: i nomi degli effetti (8 caratteri ciascuno). Le altre voci sono campioni compressi **Sonarc**: `u32` numero di campioni, `u16` frequenza, dati da `0x20` divisi in blocchi; ogni blocco ha una somma di controllo (le parole in XOR danno `0xACED`), un modo di codifica, un ordine e i coefficienti di una predizione lineare, poi i residui a lunghezza variabile. Il risultato è PCM a 8 bit senza segno, mono.
 
@@ -176,7 +176,7 @@ Stesso formato Sonarc, un file per personaggio parlante (Titani, statue), una vo
 
 **Uscita**: `speech/<shape>/NNN.wav` più `speech.json`.
 
-### 6.3 Musica: `SOUND/MUSIC.FLX` (percorso da confermare)
+### 6.3 Musica: `SOUND/MUSIC.FLX`
 
 *Da `music.rs`.* Voce 0: indice testuale dei brani (`tenebrae.xmi 8 51 1`: il codice ASCII del secondo campo è il numero della voce). Le altre voci sono file **XMIDI** (Miles AIL): come il MIDI standard ma con le pause scritte come somme di byte sotto `0x80` e le note che portano la loro durata invece di un "nota spenta"; tempo fisso a 120 tick al secondo. La musica è scritta per il Roland MT-32: il fork ha la tabella che converte gli strumenti in General MIDI.
 
@@ -219,7 +219,11 @@ Il motore dell'originale lavora con **indici della palette**: le shape traslucid
 - nel ciclo di gioco **nessun oggetto nuovo** per fotogramma;
 - l'estrattore stampa quanta memoria occupano le shape decodificate, così il numero si conosce prima di arrivare sul telefono.
 
-### 7.2 Già decise in altri documenti
+### 7.2 File non descritti
+
+Sul CD ci sono anche `STATIC/GUMPAGE.DAT` (416 byte) e `USECODE/UNKCOFF.DAT` (1.024 byte), che il fork non legge. L'estrattore li copia così come sono; si studiano solo se il porting ne avrà bisogno.
+
+### 7.3 Già decise in altri documenti
 
 Shape in atlante o per fotogramma, mappe in JSON o binario, estrazione nell'app o solo sul PC: vedi [Fase 1, punto 6](05-fase-1-estrazione-risorse.md#6-scelte-da-fare) e [Decisioni](01-decisioni.md#scelte-aperte).
 
