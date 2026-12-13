@@ -19,6 +19,7 @@ Il progetto è all'inizio: c'è solo la documentazione. **Tutto si fa in Kotlin*
 | 2026-12-13 | Documento della sessione 2 (blocco 1b: palette, shape, `TYPEFLAG.DAT`): numeri dei file veri (21.450 fotogrammi, 95 MB in RGBA), PNG RGBA confermato sul codice del fork, tre scelte per il maintainer | [Sessione 2](12-sessione-2-palette-e-shape.md) |
 | 2026-12-13 | Scelte della sessione 2 lasciate all'assistente: atlante per shape con JSON accanto, PNG scritti dalla piattaforma. Blocco 1b-1: `Palette`, `XForm`, `TypeFlags`; i colori traslucidi del file coincidono con quelli del fork | [Sessione 2](12-sessione-2-palette-e-shape.md#blocco-1b-1-fatto-da-provare-in-android-studio) |
 | 2026-12-13 | Sessione 2, blocco 1b-2: `ShapeFrame`, `ShapeReader`; i 21.450 fotogrammi delle shape, le finestre, i caratteri e i puntatori si decodificano senza errori | [Sessione 2](12-sessione-2-palette-e-shape.md#blocco-1b-2-fatto-da-provare-in-android-studio) |
+| 2026-12-13 | Sessione 2, blocco 1b-3: `AtlasPacker`, JSON della grafica, `ExtractOutput`, `GraphicsExtractor` in Kotlin comune; 22 test verdi | [Sessione 2](12-sessione-2-palette-e-shape.md#blocco-1b-3-fatto-da-provare-in-android-studio) |
 | 2026-12-13 | Lista di classi e risorse della sessione 1 (scheletro, riconoscimento della 2.12, archivi Flex), in quattro blocchi | [Sessione 1](11-sessione-1-scheletro-e-flex.md) |
 | 2026-12-13 | Stima dei tempi: circa 19-32 giorni di lavoro, 4-7 settimane in calendario | [Stima dei tempi](10-stima-dei-tempi.md) |
 | 2026-12-13 | La patch 2.12: i dati del CD sono già aggiornati; le modifiche nel programma diventano requisiti del motore | [La patch 2.12](09-la-patch-2-12.md) |
@@ -35,7 +36,7 @@ Il progetto è all'inizio: c'è solo la documentazione. **Tutto si fa in Kotlin*
 
 1. Il maintainer sposta i file `E*.FLX` da `ENGSPCH\SOUND` a `ENGLISH\SOUND`.
 2. Scelte della fase 1 ancora aperte: mappe (consigliato: JSON), dove avviene l'estrazione (consigliato: nell'app).
-3. Il maintainer prova il blocco 1b-2 (configurazione **test**); poi il blocco 1b-3 (`AtlasPacker`, `GraphicsJson`, `ExtractOutput`, `GraphicsExtractor`).
+3. Il maintainer prova il blocco 1b-3 (configurazione **test**); poi il blocco 1b-4 (`FolderOutput`, `--extract-only`, configurazione **estrai grafica**).
 
 ## Decisioni aperte
 

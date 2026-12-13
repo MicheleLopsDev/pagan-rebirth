@@ -116,12 +116,13 @@ Esempio di `shapes/0001.json` (l'Avatar, 1.550 fotogrammi; qui i primi due e uno
   "translucent": false,
   "frames": [
     { "width": 24, "height": 50, "xoff": 14, "yoff": 53 },
-    { "x": 24, "width": 19, "height": 51, "xoff": 13, "yoff": 53 },
+    { "x": 25, "width": 19, "height": 51, "xoff": 13, "yoff": 53 },
     { }
   ]
 }
 ```
 
+- Tra un fotogramma e l'altro dell'atlante resta un pixel trasparente: se il motore ridimensiona con un filtro, i bordi di due fotogrammi vicini non si mescolano.
 - Un fotogramma vuoto resta nell'elenco (`{ }`, larghezza 0), così la posizione nell'elenco è sempre il numero del fotogramma.
 - I campi con valore 0 non si scrivono (`encodeDefaults = false`), così il JSON resta piccolo.
 - Le shape traslucide hanno già i pixel semitrasparenti; `translucent` serve al motore per l'ordine di disegno.
@@ -162,7 +163,7 @@ Esempio di `shapes/0001.json` (l'Avatar, 1.550 fotogrammi; qui i primi due e uno
 | --- | --- | --- |
 | 1b-1 | `Palette`, `XForm`, `TypeFlags` con i loro test | Test senza file del gioco verdi; test sui file veri verdi. **Fatto** (vedi sotto) |
 | 1b-2 | `ShapeFrame`, `ShapeReader`, `ShapeFormatException` con i loro test | Test verdi, anche i 21.450 fotogrammi veri. **Fatto** (vedi sotto) |
-| 1b-3 | `AtlasPacker`, `GraphicsJson`, `ExtractOutput`, `GraphicsExtractor` | Test senza file del gioco verdi |
+| 1b-3 | `AtlasPacker`, `GraphicsJson`, `ExtractOutput`, `GraphicsExtractor` | Test senza file del gioco verdi. **Fatto** (vedi sotto) |
 | 1b-4 | `FolderOutput`, `--extract-only`, configurazione **estrai grafica** in Android Studio | Il maintainer apre `games/u8/estratto/shapes/` e guarda le shape |
 
 Alla fine di ogni blocco l'assistente si ferma, manda un resoconto breve e aspetta il via.
@@ -196,3 +197,26 @@ Alla fine di ogni blocco l'assistente si ferma, manda un resoconto breve e aspet
     - l'Avatar ha 1.550 fotogrammi e il primo è 24 x 50 con aggancio (14, 53).
   - Ho controllato che il test sui file veri giri davvero: con un numero sbagliato apposta fallisce.
 - **Provato**: `gradlew :engine-u8:jvmTest` passa, 45 test su 45, senza avvisi del compilatore. Decodificare tutte le shape del gioco richiede circa un decimo di secondo sul PC del container.
+
+## Blocco 1b-3: fatto, da provare in Android Studio
+
+- **File** (in `content-pack/src/commonMain/kotlin/.../content/graphics/`, Kotlin comune):
+  - `AtlasPacker.kt`: `AtlasPacker.pack(fotogrammi)` dà un `AtlasLayout` con larghezza, altezza e posizione di ogni fotogramma (null se vuoto). Righe larghe al massimo 1.024 pixel, un pixel trasparente tra i fotogrammi.
+  - `GraphicsJson.kt`: il `Json` comune (leggibile, senza i campi a zero) e le classi `PaletteJson`, `XFormJson`, `TypeFlagJson`, `ShapeInfoJson`, `ShapeSheetJson`, `FrameJson`, `FontsJson`, `FontInfoJson`.
+  - `ExtractOutput.kt`: l'interfaccia con `writePng` e `writeText`.
+  - `GraphicsExtractor.kt`:
+    - `GraphicsExtractor(file, uscita).extract(parti)` scrive tutto il punto 5, oppure solo le parti chieste (`GraphicsKind`: palette, typeflag, shapes, gumps, cursors, fonts).
+    - Restituisce un `GraphicsReport` con file scritti, fotogrammi, byte in RGBA, shape rotte e avvisi.
+    - Palette, `TYPEFLAG.DAT` e `XForm` si leggono una volta sola e solo se servono.
+    - Ogni atlante si riempie con `drawArgb`, senza un array per fotogramma.
+- **Test** (`commonTest`, senza file del gioco):
+  - `AtlasPackerTest` 5: fila, a capo, fotogramma più largo del massimo, fotogrammi vuoti, 300 rettangoli a caso che non si sovrappongono.
+  - `GraphicsExtractorTest` 6: su un gioco finto con una shape rotta e senza `XFORMPAL.DAT`:
+    - si scrivono i 15 file attesi; la shape rotta finisce nel resoconto e l'estrazione continua;
+    - il JSON di una shape si rilegge con i rettangoli giusti;
+    - la shape traslucida ha i colori di `XForm`, le finestre no;
+    - il carattere dice quali lettere accentate mancano;
+    - palette e typeflag sono in JSON;
+    - si estrae anche una parte sola.
+  - `FakeGame.kt`: costruisce Flex, shape e fotogrammi finti, più un'uscita in memoria.
+- **Provato**: `gradlew :content-pack:jvmTest` passa, 22 test su 22, senza avvisi del compilatore. La prova sui file veri, con i PNG da guardare, è il blocco 1b-4.
