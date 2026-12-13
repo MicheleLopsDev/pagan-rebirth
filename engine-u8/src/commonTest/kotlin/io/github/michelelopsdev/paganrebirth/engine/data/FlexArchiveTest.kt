@@ -8,26 +8,6 @@ import kotlin.test.assertFailsWith
 import kotlin.test.assertNull
 
 class FlexArchiveTest {
-    /** Un Flex come lo scrive il gioco; una voce null resta vuota (posizione e lunghezza zero). */
-    private fun flexOf(vararg entries: ByteArray?): ByteArray {
-        val header = ByteArray(FlexArchive.HEADER_SIZE) { 0x1A }
-        header.writeUInt32(FlexArchive.COUNT_OFFSET, entries.size)
-        val index = ByteArray(entries.size * FlexArchive.INDEX_ENTRY_SIZE)
-        var offset = header.size + index.size
-        entries.forEachIndexed { i, entry ->
-            if (entry != null && entry.isNotEmpty()) {
-                index.writeUInt32(i * 8, offset)
-                index.writeUInt32(i * 8 + 4, entry.size)
-                offset += entry.size
-            }
-        }
-        return header + index + entries.filterNotNull().fold(ByteArray(0)) { all, entry -> all + entry }
-    }
-
-    private fun ByteArray.writeUInt32(offset: Int, value: Int) {
-        for (i in 0..3) this[offset + i] = (value shr (8 * i)).toByte()
-    }
-
     @Test
     fun `le voci piene si leggono e quella vuota è null`() {
         val flex = FlexArchive(flexOf(byteArrayOf(1, 2, 3), null, byteArrayOf(9)))

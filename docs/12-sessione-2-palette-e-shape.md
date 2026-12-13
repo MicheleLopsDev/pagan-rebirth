@@ -1,6 +1,6 @@
 # Sessione 2: palette, shape e proprietà delle shape
 
-*Scritto il 13 dicembre 2026.* Seconda sessione di sviluppo: il blocco 1b della [fase 1](05-fase-1-estrazione-risorse.md#8-piano-a-blocchi). Si leggono palette, colori traslucidi, shape, finestre, puntatori, caratteri e `TYPEFLAG.DAT`, e si scrivono in PNG e JSON. Il codice arriva dopo il via del maintainer su questo documento e sulle scelte del punto 3.
+*Scritto il 13 dicembre 2026.* Seconda sessione di sviluppo: il blocco 1b della [fase 1](05-fase-1-estrazione-risorse.md#8-piano-a-blocchi). Si leggono palette, colori traslucidi, shape, finestre, puntatori, caratteri e `TYPEFLAG.DAT`, e si scrivono in PNG e JSON. Il maintainer ha dato il via il 13 dicembre 2026 e ha lasciato le scelte del punto 3 all'assistente ("lo scopo è rendere più facile e veloce il programma, non risparmiare spazio"): si seguono le tre consigliate.
 
 Come nella [sessione 1](11-sessione-1-scheletro-e-flex.md), l'assistente scrive tutte le classi, a blocchi brevi; alla fine di ogni blocco si ferma, manda un resoconto e aspetta il via.
 
@@ -160,9 +160,21 @@ Esempio di `shapes/0001.json` (l'Avatar, 1.550 fotogrammi; qui i primi due e uno
 
 | Blocco | Cosa | Punto di controllo |
 | --- | --- | --- |
-| 1b-1 | `Palette`, `XForm`, `TypeFlags` con i loro test | Test senza file del gioco verdi; test sui file veri verdi |
+| 1b-1 | `Palette`, `XForm`, `TypeFlags` con i loro test | Test senza file del gioco verdi; test sui file veri verdi. **Fatto** (vedi sotto) |
 | 1b-2 | `ShapeFrame`, `ShapeReader`, `ShapeFormatException` con i loro test | Test verdi, anche i 21.450 fotogrammi veri |
 | 1b-3 | `AtlasPacker`, `GraphicsJson`, `ExtractOutput`, `GraphicsExtractor` | Test senza file del gioco verdi |
 | 1b-4 | `FolderOutput`, `--extract-only`, configurazione **estrai grafica** in Android Studio | Il maintainer apre `games/u8/estratto/shapes/` e guarda le shape |
 
 Alla fine di ogni blocco l'assistente si ferma, manda un resoconto breve e aspetta il via.
+
+## Blocco 1b-1: fatto, da provare in Android Studio
+
+- **File** (in `engine-u8/src/commonMain/kotlin/.../engine/data/`):
+  - `Palette.kt`: `Palette.parse`, `palette[indice]` dà un `Int` ARGB; `sixBitTo8` e `argb` per gli altri lettori.
+  - `XForm.kt`: `XForm.parse(flex)` (null se manca la voce 1), `XForm.DEFAULT` con i valori del fork, `blendColor(indice)` per gli indici 8-14, `unseenIndex` e `unseen(palette, colore)` per l'Avatar non visto.
+  - `TypeFlags.kt`: `TypeFlags`, `ShapeInfo`, `Footprint`, le costanti `ShapeFlag` e `ShapeFamily`. Si legge come nel codice del fork: il tipo dell'animazione sta nei 4 bit bassi del byte 4, i dati in quelli alti (il commento in cima a `typeflag.rs` dice il contrario, ma vale il codice).
+- **Test**:
+  - `commonTest`: `PaletteTest` 3, `XFormTest` 4, `TypeFlagsTest` 4.
+  - `TestFlex.kt`: `flexOf`, spostata qui da `FlexArchiveTest` perché ora serve a più test.
+  - `jvmTest`, `RealGraphicsFilesTest` 3: la palette vera comincia col nero; **i colori traslucidi letti dal file sono identici ai valori scritti nel fork**, il che conferma il lettore; `TYPEFLAG.DAT` ha 2.048 shape, 66 traslucide, e l'Avatar (shape 1) è 2 x 2 x 5 celle.
+- **Provato**: `gradlew :engine-u8:jvmTest` passa, 33 test su 33 sui file veri del CD inglese, senza avvisi del compilatore.

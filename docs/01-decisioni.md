@@ -6,6 +6,7 @@ Ogni scelta con data e motivo, le più recenti in cima. Una scelta superata rest
 
 | Data | Scelta | Motivo |
 | --- | --- | --- |
+| 2026-12-13 | **Shape in un atlante PNG per shape, con un JSON dei rettangoli accanto** (`shapes/NNNN.png` e `.json`); **i PNG li scrive la piattaforma** (`ImageIO` sul PC, `Bitmap` su Android), mentre decodifica e atlanti sono Kotlin comune (vedi [Sessione 2](12-sessione-2-palette-e-shape.md#3-scelte-da-fare)) | Il maintainer: lo scopo è un programma più facile e veloce, non risparmiare spazio; scelte lasciate all'assistente, che ha preso le consigliate |
 | 2026-12-13 | **Versioni come negli altri progetti Rebirth**: Kotlin 2.4.21, kotlinx-serialization 1.12.0, Gradle 9.4.1, JDK 21; Compose Multiplatform 1.11.1, AGP 9.2.1 e kotlinx-coroutines 1.11.0 quando serviranno (vedi [Sessione 1](11-sessione-1-scheletro-e-flex.md#3-versioni)) | Scelta del maintainer: versioni già collaudate in AGI Rebirth e Open Mutant Rebirth |
 | 2026-12-13 | Nella sessione 1 si creano solo `:engine-u8`, `:content-pack` e `:tools-extractor`; interfaccia e Android arrivano quando c'è qualcosa da mostrare (proposta dell'assistente, si può cambiare) | Niente dipendenze da Compose e dal plugin Android finché non servono |
 | 2026-12-13 | **Si supporta la versione 2.12**, con il materiale della patch ufficiale: i dati del CD sono già aggiornati; le modifiche che stanno nel programma (salto mirato, tasti F7, F8, B, R, K, reagenti che si impilano, niente cadute in combattimento...) sono requisiti del motore. Le copie non aggiornate si rifiutano; la patch RTPatch non si applica (vedi [La patch 2.12](09-la-patch-2-12.md)) | Richiesta del maintainer: supportare il materiale della patch che migliora il gioco |
@@ -25,9 +26,6 @@ Ogni scelta con data e motivo, le più recenti in cima. Una scelta superata rest
 
 | Domanda | Opzioni | Consigliata |
 | --- | --- | --- |
-| Shape estratte | Un PNG per fotogramma; un atlante per shape; PNG in uno zip | **Un atlante per shape** ([Sessione 2](12-sessione-2-palette-e-shape.md#31-shape-atlante-per-shape-o-un-png-per-fotogramma), con i numeri veri: 855 atlanti contro 21.450 PNG) |
-| Rettangoli dei fotogrammi | Un JSON per atlante; un solo `shapes.json` | **Un JSON per atlante** ([Sessione 2](12-sessione-2-palette-e-shape.md#32-dove-stanno-le-informazioni-dei-fotogrammi)) |
-| Chi scrive i PNG | La piattaforma (`ImageIO` sul PC, `Bitmap` su Android); un codificatore nostro in Kotlin comune | **La piattaforma** ([Sessione 2](12-sessione-2-palette-e-shape.md#33-chi-scrive-i-png)) |
 | Mappe estratte | JSON; binario nostro | **JSON** ([Fase 1](05-fase-1-estrazione-risorse.md#63-mappe-json-o-binario-semplice)) |
 | Dove avviene l'estrazione per chi gioca | Nell'app; solo sul PC | **Nell'app** ([Fase 1](05-fase-1-estrazione-risorse.md#64-dove-avviene-lestrazione-per-chi-gioca)) |
 | Musica su Android | Sintetizzatore in Kotlin; lettore MIDI di sistema; musica convertita in audio | **Sintetizzatore in Kotlin**, dopo il PC ([Fattibilità](04-fattibilita-tutto-kotlin.md#51-musica-su-android)) |
