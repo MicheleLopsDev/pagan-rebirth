@@ -4,7 +4,7 @@
 
 ## In breve
 
-Il progetto è all'inizio: c'è solo la documentazione. **Tutto si fa in Kotlin**, anche l'estrattore della fase 1. Ogni formato originale è analizzato, con il suo formato di uscita. Il CD del maintainer è stato controllato: nomi e strutture corrispondono all'analisi. Lo scheletro del progetto Gradle c'è; il prossimo passo è il lettore degli archivi Flex.
+**Tutto si fa in Kotlin**, anche l'estrattore della fase 1. Le sessioni 1-3 della fase 1 sono fatte: l'estrattore riconosce la copia 2.12, estrae grafica (PNG e JSON) e mondo (mappe, glob, animazioni in JSON) e disegna una mappa intera con l'ordine di disegno del fork. La prova del maintainer si fa una volta a fine sessione con la configurazione **prova completa**. Prossimo: la sessione 4 (usecode e testi).
 
 ## Fatto
 
@@ -25,6 +25,7 @@ Il progetto è all'inizio: c'è solo la documentazione. **Tutto si fa in Kotlin*
 | 2026-12-13 | Scelte della sessione 3: le tre consigliate. Blocco 1c-1: `MapItem`, `Globs`, `MapReader`, `SaveGame`; le 42 mappe vere tornano con i numeri attesi (671.943 oggetti con i glob) | [Sessione 3](13-sessione-3-mappe.md#blocco-1c-1-fatto-da-provare-in-android-studio) |
 | 2026-12-13 | Sessione 3, blocco 1c-2: `AnimDat`, `WeaponOverlays`, `WorldExtractor`, `--extract-only world`, configurazione **estrai mondo**; sul CD 45 file JSON in 0,4 secondi | [Sessione 3](13-sessione-3-mappe.md#blocco-1c-2-fatto-da-provare-in-android-studio) |
 | 2026-12-13 | Sessione 3, blocco 1c-3: `DrawOrder`, `RoofCover`, `MapScene` (ordine di disegno del fork); i 5 casi controllati dal fork sul gioco DOS passano | [Sessione 3](13-sessione-3-mappe.md#blocco-1c-3-fatto-da-provare-in-android-studio) |
+| 2026-12-13 | Sessione 3, blocco 1c-4: `MapRenderer`, `--map`, `--full-check`, configurazioni **disegna mappa** e **prova completa**; la mappa 3 diventa un PNG di 8.702 x 4.791 pixel in circa 2 secondi. Fine della sessione 3 | [Sessione 3](13-sessione-3-mappe.md#blocco-1c-4-fatto-da-provare-con-prova-completa) |
 | 2026-12-13 | Lista di classi e risorse della sessione 1 (scheletro, riconoscimento della 2.12, archivi Flex), in quattro blocchi | [Sessione 1](11-sessione-1-scheletro-e-flex.md) |
 | 2026-12-13 | Stima dei tempi: circa 19-32 giorni di lavoro, 4-7 settimane in calendario | [Stima dei tempi](10-stima-dei-tempi.md) |
 | 2026-12-13 | La patch 2.12: i dati del CD sono già aggiornati; le modifiche nel programma diventano requisiti del motore | [La patch 2.12](09-la-patch-2-12.md) |
@@ -41,7 +42,8 @@ Il progetto è all'inizio: c'è solo la documentazione. **Tutto si fa in Kotlin*
 
 1. Il maintainer sposta i file `E*.FLX` da `ENGSPCH\SOUND` a `ENGLISH\SOUND`.
 2. Scelte della fase 1 ancora aperte: dove avviene l'estrazione (consigliato: nell'app); per la sessione 3 vedi sotto.
-3. Il maintainer prova il blocco 1c-3 (configurazione **test**); poi il blocco 1c-4 (`MapRenderer`, `--map`, configurazione **disegna mappa**).
+3. Il maintainer lancia la configurazione **prova completa** (una sola prova per tutta la sessione 3) e guarda `games/u8/map-003.png`.
+4. Documento della sessione 4 (blocco 1d: usecode e testi).
 
 ## Decisioni aperte
 

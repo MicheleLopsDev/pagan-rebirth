@@ -7,8 +7,8 @@ import io.github.michelelopsdev.paganrebirth.content.sha256Hex
 import io.github.michelelopsdev.paganrebirth.engine.data.FlexArchive
 import java.io.File
 
-/** --verify: dice se la cartella contiene una copia supportata. */
-fun verifyCommand(folder: File) {
+/** --verify: dice se la cartella contiene una copia supportata; true se è riconosciuta. */
+fun verifyCommand(folder: File): Boolean {
     println("Cartella: $folder")
     val result = GameVerifier(SupportedGame.bundled()).verify(GameFolderReader.read(folder))
     when (result) {
@@ -37,6 +37,7 @@ fun verifyCommand(folder: File) {
             println("Indica la cartella che contiene STATIC (per esempio ...\\ENGLISH).")
         }
     }
+    return result is Verification.Recognized
 }
 
 /** --hashes: percorso, dimensione e impronta di ogni file, già nel formato di supported-games.json. */

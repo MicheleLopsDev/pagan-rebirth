@@ -127,7 +127,7 @@ Esempio di `maps/003.json`, con il primo record vero della mappa 3 (i campi a ze
 - **Record a metà** in fondo a una voce di `FIXED.DAT` (la lunghezza non è un multiplo di 16): si ignora, come nel fork.
 - **Uovo di glob con un numero di glob che non esiste**: non aggiunge nulla.
 - **Oggetto con una shape senza fotogrammi o con un fotogramma che non esiste**: non si disegna e non conta nell'ordine.
-- **Mappa vuota** (`--map 0`): un messaggio, nessun PNG.
+- **Mappa vuota o inesistente** (per esempio `--map 999`): un messaggio, nessun PNG. Sul CD tutte le 42 mappe hanno qualcosa (anche la 0).
 - **PNG troppo grande**: come nel fork, oltre 16.384 pixel per lato o 400 milioni di pixel si rifiuta con un messaggio.
 - **Ordini circolari** (A copre B, B copre C, C copre A): la visita in profondità li spezza come nel fork, senza bloccarsi.
 
@@ -138,9 +138,9 @@ Esempio di `maps/003.json`, con il primo record vero della mappa 3 (i campi a ze
 | 1c-1 | `MapItem`, `Globs`, `MapReader`, `SaveGame` con i loro test | Test verdi, anche i numeri delle mappe vere. **Fatto** (vedi sotto) |
 | 1c-2 | `AnimDat`, `WeaponOverlays`, `WorldJson`, `WorldExtractor`, `--extract-only maps/anim/overlay` | Il maintainer apre `games/u8/estratto/maps/`. **Fatto** (vedi sotto) |
 | 1c-3 | `DrawOrder` e `RoofCover` con i test del fork | Test dell'ordine verdi. **Fatto** (vedi sotto) |
-| 1c-4 | `MapRenderer`, `--map`, configurazione **disegna mappa** in Android Studio | Il maintainer guarda una mappa intera in un PNG |
+| 1c-4 | `MapRenderer`, `--map`, `--full-check`, configurazioni **disegna mappa** e **prova completa** in Android Studio | Il maintainer lancia **prova completa** e guarda la mappa 3 in un PNG. **Fatto** (vedi sotto) |
 
-Alla fine di ogni blocco l'assistente si ferma, manda un resoconto breve e aspetta il via.
+Alla fine di ogni blocco l'assistente si ferma, manda un resoconto breve e aspetta il via. Dal blocco 1c-4 il maintainer fa **una sola prova a fine sessione**, con la configurazione **prova completa**.
 
 ## Blocco 1c-1: fatto, da provare in Android Studio
 
@@ -218,3 +218,21 @@ Alla fine di ogni blocco l'assistente si ferma, manda un resoconto breve e aspet
   - Non sono portati i casi che hanno bisogno dei personaggi o del motore: l'Avatar non visto, l'uomo al piano di sopra, la camminata. Arriveranno con la fase 2.
 - **Una nota**: un tappeto (OVER) accanto a un personaggio gli va sopra anche quando si sovrappongono. È la regola del fork e del DOS, non un errore.
 - **Provato**: `gradlew :engine-u8:jvmTest` passa, 73 test su 73, senza avvisi del compilatore. I test sulle mappe vere girano in meno di un secondo.
+
+## Blocco 1c-4: fatto, da provare con "prova completa"
+
+- **File in `:content-pack`** (`content/world/`):
+  - `MapRenderer.kt`: `MapRenderer(file).render(mappa)` disegna la mappa intera vista da fuori, su sfondo nero: oggetti fissi, glob e oggetti mobili di `U8SAVE.000`. Ordina con `MapScene.drawOrder`, specchia i fotogrammi con la flag `FLIPPED`, mescola i pixel semitrasparenti delle shape `TRANSL` con ciò che c'è sotto.
+  - Il risultato è un `MapDrawing`: `Image` (larghezza, altezza, pixel ARGB, oggetti disegnati), `Empty`, `Missing` (numero di mappa che non esiste) o `TooLarge` (oltre 16.384 pixel per lato o 400 milioni di pixel).
+- **File in `:tools-extractor`**:
+  - `MapCommand.kt`: `--map <numero> [png] [cartella]` (senza png scrive `games/u8/map-NNN.png`) e `--full-check [cartella] [uscita]`.
+  - `--full-check` fa in fila verifica, estrazione di grafica e mondo, disegno della mappa 3, e chiude con un **riepilogo** di righe `[OK]` o `[KO]`.
+  - `verifyCommand` e `extractCommand` ora restituiscono il loro esito, che serve al riepilogo.
+- **Configurazioni nuove**:
+  - **prova completa**: tutti i test dei tre moduli, poi `--full-check`. Se un test fallisce Gradle si ferma prima dell'estrazione e lo dice.
+  - **disegna mappa**: solo `--map 3`; per un'altra mappa si cambia il numero negli argomenti della configurazione.
+- **Test**:
+  - `MapRendererTest` 4 (in `commonTest`): la misura di una mappa con un oggetto, l'oggetto specchiato dall'altra parte dell'aggancio, mappa vuota e inesistente, la mescolanza dei colori semitrasparenti.
+  - `RealMapTest` 2 (in `test` di `:tools-extractor`): la mappa 3 diventa un PNG di 8.702 x 4.791 pixel; una mappa che non esiste non scrive niente.
+- **Provato sul CD inglese**: `--full-check` riconosce la copia, estrae 1.895 file di grafica e 45 del mondo, disegna la mappa 3 (19.818 oggetti) in circa 2 secondi. Il PNG mostra la costa di Tenebrae con le mura, il cimitero, il molo e la barca: tetti, alberi e acqua al loro posto.
+- Tutti i test passano: 73 in `engine-u8`, 29 in `content-pack`, 9 in `tools-extractor`. **Fine della sessione 3.**
