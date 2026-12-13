@@ -100,6 +100,7 @@ Dettagli in [Fase 2: porting da Rust a Kotlin](docs/06-fase-2-porting-rust-kotli
 | [La copia del maintainer](docs/08-la-copia-del-maintainer.md) | Il CD, gli archivi ARJ, le impronte SHA-256 |
 | [La patch ufficiale 2.12](docs/09-la-patch-2-12.md) | Le 14 modifiche della patch, nei dati e nel motore |
 | [Stima dei tempi](docs/10-stima-dei-tempi.md) | Giorni per fase, misurati sui progetti precedenti |
+| [Sessione 1](docs/11-sessione-1-scheletro-e-flex.md) | Scheletro, riconoscimento della 2.12 e archivi Flex |
 
 ## Contribuire
 

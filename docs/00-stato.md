@@ -12,6 +12,7 @@ Il progetto è all'inizio: c'è solo la documentazione. **Tutto si fa in Kotlin*
 | --- | --- | --- |
 | 2026-12-13 | README, LICENSE (GPLv3), NOTICE, licenze e marchi, stile del codice | [README](../README.md), [NOTICE](../NOTICE.md), [Licenze e marchi](03-licenze-e-marchi.md) |
 | 2026-12-13 | Valutazione: si può fare tutto in Kotlin? Sì; tre parti senza equivalente pronto (musica su Android, shader, gamepad sul PC) | [Fattibilità](04-fattibilita-tutto-kotlin.md) |
+| 2026-12-13 | Lista di classi e risorse della sessione 1 (scheletro, riconoscimento della 2.12, archivi Flex), in quattro blocchi | [Sessione 1](11-sessione-1-scheletro-e-flex.md) |
 | 2026-12-13 | Stima dei tempi: circa 19-32 giorni di lavoro, 4-7 settimane in calendario | [Stima dei tempi](10-stima-dei-tempi.md) |
 | 2026-12-13 | La patch 2.12: i dati del CD sono già aggiornati; le modifiche nel programma diventano requisiti del motore | [La patch 2.12](09-la-patch-2-12.md) |
 | 2026-12-13 | Deciso: si parte dal gioco già scompattato o installato; per il CD si usa 7-Zip, niente lettore ARJ | [La copia del maintainer](08-la-copia-del-maintainer.md#8-dal-cd-ai-file-del-gioco) |
@@ -27,7 +28,7 @@ Il progetto è all'inizio: c'è solo la documentazione. **Tutto si fa in Kotlin*
 
 1. Il maintainer sposta i file `E*.FLX` da `ENGSPCH\SOUND` a `ENGLISH\SOUND`.
 2. Scelte della fase 1: shape (consigliato: un atlante per shape), pixel (consigliato: PNG RGBA), mappe (consigliato: JSON), dove avviene l'estrazione (consigliato: nell'app).
-3. Blocco 1a: scheletro Gradle, moduli vuoti, `--verify`, `--hashes`.
+3. Il maintainer sceglie le versioni e le classi della [sessione 1](11-sessione-1-scheletro-e-flex.md) che vuole scrivere; poi il blocco 1a-1.
 
 ## Decisioni aperte
 
