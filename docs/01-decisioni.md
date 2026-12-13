@@ -6,6 +6,7 @@ Ogni scelta con data e motivo, le più recenti in cima. Una scelta superata rest
 
 | Data | Scelta | Motivo |
 | --- | --- | --- |
+| 2026-12-13 | **Pixel delle shape in PNG RGBA**, con la traslucenza già calcolata (indici 8-14 delle shape `TRANSL`); da confermare nel blocco 1b che il disegno del fork non usi l'indice altrove. Su Android si tiene d'occhio la memoria: shape caricate quando servono, cache con limite, nessuna allocazione per fotogramma (vedi [Analisi dei formati](07-analisi-dei-formati.md#71-come-si-salvano-i-pixel-delle-shape)) | Scelta del maintainer: la soluzione che semplifica di più l'integrazione in Kotlin e su Android; il gioco è 2D e pesa poche centinaia di MB, ma con un occhio di riguardo alle prestazioni |
 | 2026-12-13 | **L'estrattore della fase 1 si scrive in Kotlin** (porting di `u8data` in `:engine-u8`, comandi in `:tools-extractor`); `u8tool` del fork serve solo come riferimento per confrontare i risultati. Formati e uscite in [Analisi dei formati](07-analisi-dei-formati.md) | Scelta del maintainer, dopo la [valutazione di fattibilità](04-fattibilita-tutto-kotlin.md): il lavoro della fase 1 diventa il primo pezzo del porting |
 | 2026-12-13 | Prima di scegliere lo strumento di estrazione si valuta se si può fare **tutto in Kotlin** (vedi [Fattibilità](04-fattibilita-tutto-kotlin.md)) | Scelta del maintainer |
 | 2026-12-13 | Le risorse estratte restano sul dispositivo di chi gioca e non vanno mai nel repository; salvataggi e `GAMEDAT` restano nel formato originale | Sono dati del gioco commerciale; compatibilità con l'originale e con il fork |
@@ -20,7 +21,6 @@ Ogni scelta con data e motivo, le più recenti in cima. Una scelta superata rest
 
 | Domanda | Opzioni | Consigliata |
 | --- | --- | --- |
-| Pixel delle shape estratte | PNG RGBA con la traslucenza calcolata; PNG grigio+alfa con l'indice; tutti e due | **PNG RGBA**, da confermare nel blocco 1b ([Analisi dei formati](07-analisi-dei-formati.md#71-come-si-salvano-i-pixel-delle-shape)) |
 | Shape estratte | Un PNG per fotogramma; un atlante per shape; PNG in uno zip | **Un atlante per shape** ([Fase 1](05-fase-1-estrazione-risorse.md#62-shape-un-png-per-fotogramma-o-un-atlante-per-shape)) |
 | Mappe estratte | JSON; binario nostro | **JSON** ([Fase 1](05-fase-1-estrazione-risorse.md#63-mappe-json-o-binario-semplice)) |
 | Dove avviene l'estrazione per chi gioca | Nell'app; solo sul PC | **Nell'app** ([Fase 1](05-fase-1-estrazione-risorse.md#64-dove-avviene-lestrazione-per-chi-gioca)) |

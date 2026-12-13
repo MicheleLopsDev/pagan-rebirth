@@ -209,7 +209,15 @@ Il motore dell'originale lavora con **indici della palette**: le shape traslucid
 | B. PNG in scala di grigi con alfa: il grigio è l'indice, l'alfa dice se è opaco | Conserva tutto | A occhio è un'immagine grigia; serve un passaggio per colorarla |
 | C. Tutti e due | Completo | Il doppio dei file |
 
-**Consigliata: A**, da confermare nel blocco 1b controllando che nel disegno del fork nessuna parte, a parte traslucenza e Avatar non visto, usi l'indice. Le dissolvenze e i temporali nel fork si applicano all'immagine finale, quindi funzionano anche con RGBA.
+**Scelta: A**, decisa dal maintainer il 13 dicembre 2026, perché semplifica di più l'integrazione in Kotlin e su Android. Si conferma nel blocco 1b controllando che nel disegno del fork nessuna parte, a parte traslucenza e Avatar non visto, usi l'indice. Le dissolvenze e i temporali nel fork si applicano all'immagine finale, quindi funzionano anche con RGBA.
+
+**Attenzione alla memoria su Android.** Un pixel RGBA occupa 4 byte invece di 1. Il gioco è 2D e piccolo, quindi non ci si aspettano problemi, ma si seguono comunque queste regole:
+
+- le shape si caricano **quando servono** (come la cache del fork, `ShapeArchive`), non tutte all'avvio;
+- la cache delle immagini decodificate ha un **limite di memoria** e libera quelle usate meno di recente;
+- ogni PNG si decodifica **una volta** in un'immagine pronta da disegnare, mai a ogni fotogramma;
+- nel ciclo di gioco **nessun oggetto nuovo** per fotogramma;
+- l'estrattore stampa quanta memoria occupano le shape decodificate, così il numero si conosce prima di arrivare sul telefono.
 
 ### 7.2 Già decise in altri documenti
 
