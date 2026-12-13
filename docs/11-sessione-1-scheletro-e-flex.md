@@ -124,7 +124,7 @@ class FlexArchive(bytes: ByteArray)       // lancia FlexFormatException se non �
 | --- | --- | --- |
 | 1a-1 | Scheletro Gradle, i tre moduli vuoti, catalogo delle versioni | Il progetto si apre in Android Studio e `.\gradlew.bat build` passa. **Fatto** (vedi sotto) |
 | 1a-2 | `LittleEndian`, `GameFiles`, `FlexArchive` con i loro test | Test senza file del gioco verdi. **Fatto** (vedi sotto) |
-| 1a-3 | `Sha256`, `SupportedGame`, `GameVerifier`, `supported-games.json` | Test senza file del gioco verdi |
+| 1a-3 | `Sha256`, `SupportedGame`, `GameVerifier`, `supported-games.json` | Test senza file del gioco verdi. **Fatto** (vedi sotto) |
 | 1a-4 | `GameFolderReader`, `Main` con `--verify`, `--hashes`, `--flex`; test con i file veri | Il maintainer lancia `--verify` sulla sua cartella e vede "Ultima VIII 2.12 inglese riconosciuto" |
 
 Alla fine di ogni blocco l'assistente si ferma, manda un resoconto breve e aspetta il via.
@@ -143,4 +143,24 @@ Alla fine di ogni blocco l'assistente si ferma, manda un resoconto breve e aspet
 - **Regole del Flex**: intestazione di `0x80` byte, numero di voci a `0x54`, poi coppie (inizio, lunghezza). Una voce con inizio o lunghezza zero, o che esce dal file, è vuota (`entry(i)` restituisce `null`). Un file più corto dell'intestazione o con un indice che esce dal file lancia `FlexFormatException`.
 - **Test senza file del gioco** (`commonTest`): `LittleEndianTest` 5, `GameFilesTest` 4, `FlexArchiveTest` 8 (anche 500 file di byte a caso che non devono mai far cadere il lettore).
 - **Test sui file veri** (`jvmTest`, `RealFlexFilesTest` 2): controlla numero di voci e voci piene di dodici Flex del CD (per esempio `U8SHAPES.FLX` 2048/855, `EUSECODE.FLX` 1433/518, `MUSIC.FLX` 261/71) e che la voce 0 di `MUSIC.FLX` cominci con l'elenco dei brani. Se `u8.game.dir` manca in `local.properties`, il test si salta.
-- **Provato**: `gradlew :engine-u8:jvmTest` passa, 19 test su 19, sui file veri del CD inglese. Manca la prova del maintainer in Android Studio.
+- **Provato**: `gradlew :engine-u8:jvmTest` passa, 19 test su 19, sui file veri del CD inglese.
+
+## Blocco 1a-3: fatto, da provare in Android Studio
+
+- **File** (in `content-pack/src/`):
+  - `commonMain/.../content/Sha256.kt` con `expect fun sha256Hex(bytes)`, e `jvmMain/.../Sha256.jvm.kt` con `MessageDigest`. Una funzione invece di una classe: `expect class` in Kotlin è ancora in prova e chiede un'opzione del compilatore.
+  - `BundledResource.kt` (comune) e `BundledResource.jvm.kt`: leggono un file dalle risorse del modulo. Su Android si aggiungerà la sua versione alla fase 4.
+  - `SupportedGame.kt`: `SupportedGame` ed `ExpectedFile`, letti con kotlinx-serialization; `SupportedGame.bundled()` legge `supported-games.json`.
+  - `GameVerifier.kt`: `GameVerifier` e l'esito `Verification` (`Recognized`, `NeedsPatch`, `MissingFiles`, `DifferentFiles`, `NotUltima8`).
+  - `commonMain/resources/supported-games.json`: la copia `u8-212-en-cd`, generata dalla tabella del [punto 6 di La copia del maintainer](08-la-copia-del-maintainer.md#6-impronte-sha-256). Contiene solo nomi, dimensioni e impronte, niente del gioco.
+  - `ContentInfo.kt` (la classe di prova del blocco 1a-1) è stata tolta.
+- **Ordine dei controlli**:
+  1. Manca `STATIC/U8SHAPES.FLX`: `NotUltima8`.
+  2. Un file ha la dimensione di prima della patch: `NeedsPatch`.
+  3. Manca un file obbligatorio: `MissingFiles`.
+  4. Un file presente ha dimensione o impronta diversa: `DifferentFiles`.
+  5. Altrimenti `Recognized`, con l'elenco del parlato che manca.
+  - L'impronta si calcola solo se la dimensione torna, così una copia sbagliata si scarta subito.
+  - Con più copie supportate vince quella riconosciuta, poi quella da patchare, poi quella con meno problemi.
+- **Test** (`commonTest`): `Sha256Test` 2 (le impronte note di "abc" e del vuoto), `SupportedGameTest` 3 (22 obbligatori e 9 facoltativi, impronte ben scritte, dimensioni di prima della patch), `GameVerifierTest` 6 (copia finta: riconosciuta, senza parlato, file mancante, file cambiato, da patchare, cartella sbagliata).
+- **Provato**: `gradlew :content-pack:jvmTest` passa, 11 test su 11, senza avvisi del compilatore. La prova sulla copia vera arriva nel blocco 1a-4, con `GameFolderReader` e `--verify`.

@@ -1,0 +1,45 @@
+[
+  {
+    "id": "u8-212-en-cd",
+    "title": "Ultima VIII: Pagan",
+    "version": "2.12",
+    "language": "en",
+    "beforePatch": {
+      "USECODE/EUSECODE.FLX": 1209018,
+      "STATIC/FIXED.DAT": 1403648
+    },
+    "files": [
+      { "path": "U8.EXE", "bytes": 935440, "sha256": "1b1f470832e699a1eb4521f485acba8f1e62b641492a61de5c8d2561b01f3f6f" },
+      { "path": "SAVEGAME/U8SAVE.000", "bytes": 419047, "sha256": "2475bc036a09729098fd57b0a787b2591a4e91069c6891b3c7befee44a7e8507" },
+      { "path": "SOUND/MUSIC.FLX", "bytes": 1378135, "sha256": "9d3308c6e3f4e712275d59615e23391aa49a809b6fd3b94b13303c0dfad64e65" },
+      { "path": "SOUND/SOUND.FLX", "bytes": 1229584, "sha256": "5fc4468b503aea62e53421f4204a1cbfbfa9f262e1e471394770f1d39f78ccfe" },
+      { "path": "STATIC/ANIM.DAT", "bytes": 402184, "sha256": "e3a9f4eaf3cb7e846aaee8856c83a73fe72274b4cb57f8a9ae38109bc6adaf5c" },
+      { "path": "STATIC/ECREDITS.DAT", "bytes": 5592, "sha256": "f20e3e62d359243a8560e562ac775ed34120bdb9f1bac250f3e649e6456864be" },
+      { "path": "STATIC/EINTRO.SKF", "bytes": 1297731, "sha256": "33ff48d4a9d311ef7f296e58e7f2e3649501acbf693c2762e405a90ff7687cc8" },
+      { "path": "STATIC/ENDGAME.SKF", "bytes": 767670, "sha256": "58dcf21b0be05a249afd1ad9da3686bb134706bcb6e35e45cceb9a07b21702ed" },
+      { "path": "STATIC/FIXED.DAT", "bytes": 1403824, "sha256": "2ef821057eab275042818f984ff83e0d5e7680b5c035fd88bb837ead13f22705" },
+      { "path": "STATIC/GLOB.FLX", "bytes": 296916, "sha256": "5b627dad8863519fb9a1c1b45a8ee116b3b85d3642d5794a09fbd063b5370cfc" },
+      { "path": "STATIC/GUMPAGE.DAT", "bytes": 416, "sha256": "4b3dc0ab938f068b697ca1b6733223b06ce908b0f6e96c87413df9e4ca952a5d" },
+      { "path": "STATIC/QUOTES.DAT", "bytes": 8084, "sha256": "d5ed671e855ed93ed5ae08fb8ef092a9f63a6d1c967dc20289b4891d6391e80e" },
+      { "path": "STATIC/TYPEFLAG.DAT", "bytes": 16384, "sha256": "2b07f4a6acc5504d9d07c47d3686f74107cac7b594ccb18251e01249fadebc62" },
+      { "path": "STATIC/U8FONTS.FLX", "bytes": 233563, "sha256": "a9cfaa1cb0948fb5495ff8c6a5330e2290ef3fc5e754c284e306d7a29fdbb513" },
+      { "path": "STATIC/U8GUMPS.FLX", "bytes": 266615, "sha256": "7698251200f483027c5cd3728ca62b812fe0b249f8ff1916c3779545fc9bd3f4" },
+      { "path": "STATIC/U8MOUSE.SHP", "bytes": 6554, "sha256": "58b8d7f441110a2a66b3614f5a3290621b7cd8a86d9bd608976fcb905d9255a9" },
+      { "path": "STATIC/U8PAL.PAL", "bytes": 772, "sha256": "738e609f43a99427c3809d09d4fc56af61a6bfef01b78cc5d11022e9d90bc0b2" },
+      { "path": "STATIC/U8SHAPES.FLX", "bytes": 15374715, "sha256": "9f2a2dc9076c5d06d1a7023822466273ed6291ef0243a4283a5b5f551e36dbda" },
+      { "path": "STATIC/WPNOVLAY.DAT", "bytes": 56320, "sha256": "99dd7fa2ce57951f1247f8947b1d11c322b61a5c4acb0fe8d662670dfa289eee" },
+      { "path": "STATIC/XFORMPAL.DAT", "bytes": 2480, "sha256": "cce331f61ef0b7bb8f3f3e4c5fd520fcd32edd3006e76b72b80c62ea76f5542c" },
+      { "path": "USECODE/EUSECODE.FLX", "bytes": 1251108, "sha256": "5eceb14286f06f6bb07c35d0c83c0670d500474cd9a7390ad533c0f0f93f4e38" },
+      { "path": "USECODE/UNKCOFF.DAT", "bytes": 1024, "sha256": "8763cb68d4435ee4065b41dc32b7136e8fd1224359598f0ddcc5406e20f063a4" },
+      { "path": "SOUND/E44.FLX", "bytes": 282980, "sha256": "bb33f60e1f5e5eac961649ae63edc28df691fe58715912d7dab049dcf7d543ba", "optional": true },
+      { "path": "SOUND/E80.FLX", "bytes": 840523, "sha256": "9278d1ae297806949833f89ad4bd6f991420e2cd231e055726201ce12ccc5a41", "optional": true },
+      { "path": "SOUND/E109.FLX", "bytes": 197562, "sha256": "2d51753ccd18820414f09e9e2757a597dd8bfa9ad58b5071a02cc19f8082b46d", "optional": true },
+      { "path": "SOUND/E129.FLX", "bytes": 248768, "sha256": "31d8cb1d2d171ea091ca4567a375dde57b87940db97dcaeb705602da60ac7bb1", "optional": true },
+      { "path": "SOUND/E289.FLX", "bytes": 68649, "sha256": "d45311971221897e4e5812fb7d2d07023a24763ace11dc8cdfb020a472f57b7c", "optional": true },
+      { "path": "SOUND/E385.FLX", "bytes": 935537, "sha256": "412df7585f5d7c4f5b3890393f0b2d658d3ce4ff0ab6d11f3ff5d8e80462a8b9", "optional": true },
+      { "path": "SOUND/E433.FLX", "bytes": 414824, "sha256": "ba1ccef983ca95766a906500ecfae6902287d45bc2788d9d193b91695adc307b", "optional": true },
+      { "path": "SOUND/E597.FLX", "bytes": 178597, "sha256": "0cb23fb4c9dff9c9625efb4d8855757a7778ce6b7c7af5a909c2d4a65d61d96b", "optional": true },
+      { "path": "SOUND/E666.FLX", "bytes": 464180, "sha256": "57ffacac40734d7437d2a43fb162406732137d9c10457049acb49790bae38dc9", "optional": true }
+    ]
+  }
+]
