@@ -33,6 +33,7 @@
 | 2026-12-13 | Documento della sessione 5 (suoni, parlato, musica): 132 effetti, 172 battute di parlato, 33 brani (circa 66 minuti); filmati e tabella delle armi spostati alla sessione 6 | [Sessione 5](15-sessione-5-suoni-parlato-musica.md) |
 | 2026-12-13 | Sessione 5, blocco 1e-1: `Sample`, `Sonarc`, `SoundArchive`, `WavFile`; 132 effetti e 172 battute decodificati identici al fork. Trovato e corretto un errore del fork che perdeva 7 battute lunghe | [Sessione 5](15-sessione-5-suoni-parlato-musica.md#blocco-1e-1-fatto) |
 | 2026-12-13 | Sessione 5, blocco 1e-2: `XMidi`, `MidiFile`; i 33 brani si leggono identici al fork e si scrivono in MIDI standard con gli strumenti General MIDI | [Sessione 5](15-sessione-5-suoni-parlato-musica.md#blocco-1e-2-fatto) |
+| 2026-12-13 | Sessione 5, blocco 1e-3: `AudioExtractor`, `--extract-only audio`, configurazione **estrai audio**, prova completa con l'audio (sette righe). Fine della sessione 5 | [Sessione 5](15-sessione-5-suoni-parlato-musica.md#blocco-1e-3-fatto-da-provare-con-prova-completa) |
 | 2026-12-13 | Lista di classi e risorse della sessione 1 (scheletro, riconoscimento della 2.12, archivi Flex), in quattro blocchi | [Sessione 1](11-sessione-1-scheletro-e-flex.md) |
 | 2026-12-13 | Stima dei tempi: circa 19-32 giorni di lavoro, 4-7 settimane in calendario | [Stima dei tempi](10-stima-dei-tempi.md) |
 | 2026-12-13 | La patch 2.12: i dati del CD sono già aggiornati; le modifiche nel programma diventano requisiti del motore | [La patch 2.12](09-la-patch-2-12.md) |
@@ -50,7 +51,8 @@
 1. Il maintainer sposta i file `E*.FLX` da `ENGSPCH\SOUND` a `ENGLISH\SOUND`.
 2. Scelte della fase 1 ancora aperte: dove avviene l'estrazione (consigliato: nell'app); per la sessione 3 vedi sotto.
 3. Il maintainer conferma il formato del foglio di traduzione ([Sessione 4, punto 3](14-sessione-4-usecode-e-testi.md#3-scelte-da-fare)) e lancia **prova completa**: il foglio è in `games/u8/traduzione.csv`.
-4. Sessione 5 (suoni, parlato, musica): blocchi 1e-1..1e-3 e una sola prova a fine sessione.
+4. Il maintainer lancia **prova completa** e ascolta qualche file di `games/u8/estratto/sounds`, `speech` e `music`.
+5. Sessione 6 (blocco 1f): filmati, tabella delle armi, catalogo, `--extract` completo.
 
 ## Decisioni aperte
 

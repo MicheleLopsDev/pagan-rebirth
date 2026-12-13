@@ -34,28 +34,31 @@ fun mapCommand(map: Int, gameFolder: File, png: File): MapDrawing.Image? {
 /**
  * --full-check: la prova completa in un colpo (docs/13 e docs/14): verifica della copia,
  * estrazione di grafica, mondo e testi in [outputFolder], disegno della mappa [map], foglio di traduzione
- * (scritto o aggiornato senza perdere le traduzioni); alla fine un riepilogo. Restituisce true se tutto è andato bene.
+ * (scritto o aggiornato senza perdere le traduzioni), estrazione dell'audio; alla fine un riepilogo. Restituisce true se tutto è andato bene.
  */
 fun fullCheckCommand(gameFolder: File, outputFolder: File, map: Int = FULL_CHECK_MAP): Boolean {
-    println("== 1/6 Verifica della copia ==")
+    println("== 1/7 Verifica della copia ==")
     val recognized = verifyCommand(gameFolder)
     println()
-    println("== 2/6 Estrazione della grafica ==")
+    println("== 2/7 Estrazione della grafica ==")
     val graphics = extractCommand("graphics", gameFolder, outputFolder).graphics!!
     println()
-    println("== 3/6 Estrazione del mondo ==")
+    println("== 3/7 Estrazione del mondo ==")
     val world = extractCommand("world", gameFolder, outputFolder).world!!
     println()
-    println("== 4/6 Disegno della mappa $map ==")
+    println("== 4/7 Disegno della mappa $map ==")
     val png = defaultMapFile(map)
     val image = mapCommand(map, gameFolder, png)
     println()
-    println("== 5/6 Estrazione dello script e dei testi ==")
+    println("== 5/7 Estrazione dello script e dei testi ==")
     val texts = extractCommand(USECODE_TYPE, gameFolder, outputFolder).texts!!
     println()
-    println("== 6/6 Foglio di traduzione ==")
+    println("== 6/7 Foglio di traduzione ==")
     val sheetOk = exportCsvCommand(gameFolder, DEFAULT_SHEET)
     val sheet = if (sheetOk) importCsvCommand(gameFolder, DEFAULT_SHEET) else null
+    println()
+    println("== 7/7 Estrazione dell'audio ==")
+    val audio = extractCommand("audio", gameFolder, outputFolder).audio!!
 
     val graphicsOk = graphics.brokenShapes.isEmpty() && graphics.warnings.isEmpty()
     val lines = listOf(
@@ -69,6 +72,8 @@ fun fullCheckCommand(gameFolder: File, outputFolder: File, map: Int = FULL_CHECK
         (sheet != null && sheet.errors.isEmpty()) to (sheet?.let {
             "Foglio: ${DEFAULT_SHEET.absolutePath}, tradotti ${it.translated} testi su ${it.rows}, ${it.errors.size} errori"
         } ?: "Foglio: non scritto"),
+        (audio.problems.isEmpty() && audio.warnings.isEmpty()) to "Audio: ${audio.sounds} effetti, ${audio.speechLines} battute, " +
+            "${audio.songs} brani, ${audio.problems.size} problemi, ${audio.warnings.size} avvisi",
     )
     println()
     println("== Riepilogo ==")

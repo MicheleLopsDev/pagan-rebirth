@@ -150,7 +150,7 @@ Alla fine di ogni blocco l'assistente manda un resoconto breve e prosegue; la pr
 - **Come si è controllato**:
   1. La lettura XMIDI del fork è stata compilata a parte in Rust.
   2. I 254.655 eventi dei 33 brani, scritti una riga per evento, hanno la stessa impronta SHA-256 in Rust e in Kotlin.
-- **Il numero corretto**: la musica dura circa **66 minuti** fino all'ultima nota. I 68 del punto 2 venivano da uno script che contava anche le pause finali.
+- **Il numero corretto**: la musica dura circa **66 minuti** fino all'ultima nota. Il primo conteggio, 68 minuti, veniva da uno script che contava anche le pause finali; il punto 2 è stato corretto.
 - **Test**:
   - `XMidiTest` 6 (in `commonTest`):
     - pause, note con durata e fine traccia;
@@ -161,3 +161,28 @@ Alla fine di ogni blocco l'assistente manda un resoconto breve e prosegue; la pr
     - file rovinati e byte a caso.
   - `RealMusicFilesTest` 1 (in `jvmTest`): 33 brani, 254.655 eventi con l'impronta del fork, circa 66 minuti; ogni brano si scrive in MIDI.
 - **Provato**: 100 test su 100 in `engine-u8`, senza avvisi del compilatore.
+
+## Blocco 1e-3: fatto, da provare con "prova completa"
+
+- **File in `:content-pack`** (`content/audio/`):
+  - `AudioJson.kt`: le classi di `sounds.json`, `speech.json` e `music.json`.
+  - `AudioExtractor.kt`: `AudioExtractor(file, uscita).extract(parti)`, con le parti `AudioKind` (`sounds`, `speech`, `music`) e un `AudioReport`.
+    - Trova da solo i file del parlato `SOUND/E<shape>.FLX`.
+    - Se mancano, dà un avviso ed estrae il resto.
+    - Per ogni battuta scrive se la frase è nello script.
+- **Estrattore**:
+  - `--extract-only audio`, oppure `sounds`, `speech`, `music`.
+  - Configurazione nuova **estrai audio**.
+  - `--full-check` ha il passo 7, l'audio, e una settima riga nel riepilogo.
+- **Provato sul CD inglese**: `--extract-only audio` scrive 340 file in mezzo secondo.
+  - Effetti: 132, 2,4 MB.
+  - Parlato: 172 battute, 7,1 MB.
+  - Musica: 33 brani, 1,1 MB.
+  - Delle 172 frasi del parlato, 66 sono uguali a un testo dello script.
+  - I WAV si aprono come PCM 8 bit mono; i MIDI sono "Standard MIDI data (format 0)".
+  - Prova completa riuscita, sette righe `[OK]`.
+- **Test**: `AudioExtractorTest` 3 (in `commonTest` di `:content-pack`):
+  - effetti, parlato e musica con i loro JSON;
+  - senza parlato, un avviso e il resto estratto;
+  - una parte sola.
+- Tutti i test passano (100 in `engine-u8`, 43 in `content-pack`, 10 in `tools-extractor`), senza avvisi del compilatore. **Fine della sessione 5.**
