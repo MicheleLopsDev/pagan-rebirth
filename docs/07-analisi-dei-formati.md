@@ -223,7 +223,11 @@ Il motore dell'originale lavora con **indici della palette**: le shape traslucid
 
 Sul CD ci sono anche `STATIC/GUMPAGE.DAT` (416 byte) e `USECODE/UNKCOFF.DAT` (1.024 byte), che il fork non legge. L'estrattore li copia così come sono; si studiano solo se il porting ne avrà bisogno.
 
-### 7.3 Già decise in altri documenti
+### 7.3 Versione dei file
+
+I formati sono gli stessi prima e dopo la patch ufficiale; cambia il contenuto di `EUSECODE.FLX` e `FIXED.DAT`. Si supporta solo la 2.12: vedi [La patch 2.12](09-la-patch-2-12.md).
+
+### 7.4 Già decise in altri documenti
 
 Shape in atlante o per fotogramma, mappe in JSON o binario, estrazione nell'app o solo sul PC: vedi [Fase 1, punto 6](05-fase-1-estrazione-risorse.md#6-scelte-da-fare) e [Decisioni](01-decisioni.md#scelte-aperte).
 

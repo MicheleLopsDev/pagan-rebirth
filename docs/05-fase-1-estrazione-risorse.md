@@ -17,6 +17,8 @@ Le risorse estratte **non escono mai dal dispositivo** di chi gioca e la loro ca
 
 L'estrattore parte da una **cartella con il gioco già scompattato o installato**: `U8.EXE`, `STATIC`, `USECODE`, `SOUND` (con i file `E*.FLX` del parlato, se ci sono) e `SAVEGAME`. È quello che c'è nella versione GOG. Chi ha il CD scompatta prima gli archivi ARJ con 7-Zip ([La copia del maintainer](08-la-copia-del-maintainer.md#8-dal-cd-ai-file-del-gioco)).
 
+La versione supportata è la **2.12**, con il materiale della patch ufficiale. Se l'estrattore trova i file della versione precedente, si ferma e lo dice ([La patch 2.12](09-la-patch-2-12.md#4-conseguenze)).
+
 ## 2. Due regole
 
 1. **Il file originale non si modifica mai.** Si legge e basta.

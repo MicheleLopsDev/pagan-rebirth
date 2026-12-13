@@ -69,7 +69,7 @@ Controllato leggendo i file con un piccolo script, senza modificarli.
 
 - I file principali (`U8.EXE`, `EUSECODE.FLX`, `FIXED.DAT`, `ANIM.DAT`, i filmati, `SOUND.FLX`, `MUSIC.FLX`) hanno la data del **18 novembre 1995**. La patch v2.12 sul CD è del gennaio 1995.
 - Negli script c'è già il *Birthplace of Moriens*, che la patch v2.12 aggiunge. Il nome *Bonecrusher*, che la patch dice di aggiungere, invece non compare come testo negli script.
-- **Probabilmente è già la versione 2.12** o successiva, ma non è certo. Si conferma nel blocco 1a, confrontando con le impronte della versione GOG (che è la 2.12) se il maintainer ne ha una, oppure provando il gioco nel fork.
+- **I dati sono quelli della 2.12**: le dimensioni di `EUSECODE.FLX` e `FIXED.DAT` sono quelle che la patch produce. `U8.EXE` è invece un'altra compilazione. Dettagli in [La patch 2.12](09-la-patch-2-12.md#2-il-cd-contiene-già-i-dati-della-patch).
 
 ## 6. Impronte SHA-256
 
@@ -135,4 +135,4 @@ Sul CD c'è il manuale in italiano (`Manual/PDF/italian/itcronic.pdf`). Il gioco
 2. Nella stessa cartella si scompatta `ENGSPCH/U8SPEECH.001`: aggiunge i file `SOUND/E*.FLX` del parlato. Senza, il gioco va lo stesso, ma Titani e statue non parlano.
 3. All'app e all'estrattore si indica quella cartella.
 
-Il maintainer ha già scompattato l'inglese in `C:\PERSONALE\Ultima VIII - Pagan (1997) (M3) (DOS)\ENGLISH`: i 22 file del gioco hanno le dimensioni attese (punto 6). Manca ancora il parlato (passo 2).
+Il maintainer ha già scompattato l'inglese in `C:\PERSONALE\Ultima VIII - Pagan (1997) (M3) (DOS)\ENGLISH`: i 22 file del gioco hanno le dimensioni attese (punto 6). Il parlato è stato scompattato in `ENGSPCH\SOUND`: i file `E*.FLX` vanno spostati in `ENGLISH\SOUND`, perché il gioco li cerca nella cartella `SOUND` del gioco.

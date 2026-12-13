@@ -52,7 +52,7 @@ Il modo consigliato è comprare la versione commerciale: **Ultima 8 Gold Edition
 
 | Gioco | Versione | Lingue |
 | --- | --- | --- |
-| Ultima VIII: Pagan | CD in tre lingue del maintainer, file del 18 novembre 1995 ([impronte](docs/08-la-copia-del-maintainer.md#6-impronte-sha-256)); poi GOG | Inglese; italiano in programma |
+| Ultima VIII: Pagan, versione 2.12 (con la [patch ufficiale](docs/09-la-patch-2-12.md)) | CD in tre lingue del maintainer, file del 18 novembre 1995 ([impronte](docs/08-la-copia-del-maintainer.md#6-impronte-sha-256)); poi GOG | Inglese; italiano in programma |
 
 ## Piattaforme
 
@@ -98,6 +98,7 @@ Dettagli in [Fase 2: porting da Rust a Kotlin](docs/06-fase-2-porting-rust-kotli
 | [Fase 2: porting da Rust a Kotlin](docs/06-fase-2-porting-rust-kotlin.md) | Dai crate Rust ai moduli Kotlin, ordine, rischi, verifica |
 | [Analisi dei formati originali](docs/07-analisi-dei-formati.md) | Com'è fatto ogni file del gioco e il formato di uscita leggibile in Kotlin |
 | [La copia del maintainer](docs/08-la-copia-del-maintainer.md) | Il CD, gli archivi ARJ, le impronte SHA-256 |
+| [La patch ufficiale 2.12](docs/09-la-patch-2-12.md) | Le 14 modifiche della patch, nei dati e nel motore |
 
 ## Contribuire
 

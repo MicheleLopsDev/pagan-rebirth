@@ -12,6 +12,7 @@ Ogni aspetto del progetto ha il suo documento. Leggere nell'ordine:
 6. [Fase 2: porting da Rust a Kotlin](06-fase-2-porting-rust-kotlin.md): dai crate ai moduli, ordine, rischi, verifica.
 7. [Analisi dei formati originali](07-analisi-dei-formati.md): com'è fatto ogni file del gioco e in quale formato lo scrive l'estrattore in Kotlin.
 8. [La copia del maintainer](08-la-copia-del-maintainer.md): il CD, gli archivi ARJ, i file, le impronte SHA-256 e il manuale italiano.
+9. [La patch ufficiale 2.12](09-la-patch-2-12.md): cosa cambia, cosa c'è già nei dati, cosa deve fare il motore.
 
 ## Flusso di lavoro
 
