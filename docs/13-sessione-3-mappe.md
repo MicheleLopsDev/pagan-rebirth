@@ -136,7 +136,7 @@ Esempio di `maps/003.json`, con il primo record vero della mappa 3 (i campi a ze
 | Blocco | Cosa | Punto di controllo |
 | --- | --- | --- |
 | 1c-1 | `MapItem`, `Globs`, `MapReader`, `SaveGame` con i loro test | Test verdi, anche i numeri delle mappe vere. **Fatto** (vedi sotto) |
-| 1c-2 | `AnimDat`, `WeaponOverlays`, `WorldJson`, `WorldExtractor`, `--extract-only maps/anim/overlay` | Il maintainer apre `games/u8/estratto/maps/` |
+| 1c-2 | `AnimDat`, `WeaponOverlays`, `WorldJson`, `WorldExtractor`, `--extract-only maps/anim/overlay` | Il maintainer apre `games/u8/estratto/maps/`. **Fatto** (vedi sotto) |
 | 1c-3 | `DrawOrder` e `RoofCover` con i test del fork | Test dell'ordine verdi |
 | 1c-4 | `MapRenderer`, `--map`, configurazione **disegna mappa** in Android Studio | Il maintainer guarda una mappa intera in un PNG |
 
@@ -163,3 +163,24 @@ Alla fine di ogni blocco l'assistente si ferma, manda un resoconto breve e aspet
     - `U8SAVE.000` ha i 4 file;
     - `NONFIXED.DAT` della partita nuova ha 12.443 oggetti mobili, di cui 10.713 sulla mappa e 1.730 dentro casse, borse e barili.
 - **Provato**: `gradlew :engine-u8:jvmTest` passa, 58 test su 58, senza avvisi del compilatore.
+
+## Blocco 1c-2: fatto, da provare in Android Studio
+
+- **File in `:engine-u8`** (`engine/data/`):
+  - `AnimDat.kt`: `AnimDat`, `AnimAction`, `AnimFrame` con le flag `FLIPPED`, `ON_GROUND`, `SPECIAL` e `attackRange`, e le costanti `ActorAction`, cioè i numeri delle azioni.
+  - `WeaponOverlays.kt`: `WeaponOverlays(flex, animazioni)`, `has`, `framesPerDirection`, `kindCount` e `get(azione, modo, direzione, fotogramma)`. La lunghezza delle azioni viene dalle animazioni dell'Avatar, come nel fork.
+- **File in `:content-pack`** (`content/world/`):
+  - `WorldJson.kt`: le classi dei JSON di mappe, glob, animazioni e armi.
+  - `WorldExtractor.kt`: `WorldExtractor(file, uscita).extract(parti)`, con le parti `WorldKind` (`maps`, `anim`, `overlay`) e un `WorldReport`.
+- **Estrattore**: `--extract-only world` (tutto il mondo) oppure `maps`, `anim`, `overlay`. Nuova configurazione **estrai mondo** in Android Studio.
+- **Una cosa scoperta nei test**: in `ANIM.DAT` la tabella in testa ha sempre 2.048 posizioni, una per shape. Un file di prova più corto fa leggere i dati come posizioni di altre shape. Lo fa anche il fork, perché calcola il numero di shape dalla lunghezza del file. Sul file vero non succede; i dati di prova ora hanno la tabella intera.
+- **Test**:
+  - `AnimDatTest` 3 (in `commonTest`): fotogrammi, flag e ripetizione; 300 file di byte a caso; l'arma per azione, modo, direzione e fotogramma.
+  - `WorldExtractorTest` 3 (in `commonTest`): su un gioco finto si scrivono i 4 file, i JSON si rileggono con i valori del file, e si può estrarre una parte sola.
+  - `RealAnimFilesTest` 1 (in `jvmTest`): ci sono 57 shape animate, l'Avatar cammina in 8 direzioni e 13 azioni mostrano l'arma.
+- **Provato sul CD inglese**: `--extract-only world` scrive 45 file in 0,4 secondi.
+  - Mappe: 13 MB, la più grande (`004.json`) 650 KB.
+  - `globs.json`: 7,3 MB.
+  - `anim.json`: 9,9 MB.
+  - `weapon-overlay.json`: 940 KB.
+  - Tutti i test passano: 62 in `engine-u8`, 25 in `content-pack`, 7 in `tools-extractor`, senza avvisi del compilatore.

@@ -10,7 +10,8 @@ private const val USAGE = """uso: tools-extractor <comando>
   --hashes [cartella]   stampa dimensioni e impronte dei file, nel formato di supported-games.json
   --flex <file>         elenca le voci piene di un archivio Flex (anche relativo alla cartella del gioco)
   --extract-only <tipo> [cartella] [uscita]
-                        estrae una parte delle risorse; tipo: graphics, palette, typeflag, shapes, gumps, cursors, fonts
+                        estrae una parte delle risorse; tipo: graphics (palette, typeflag, shapes,
+                        gumps, cursors, fonts) oppure world (maps, anim, overlay)
 Senza cartella si usa u8.game.dir di local.properties; senza uscita, games/u8/estratto."""
 
 private const val DEFAULT_OUTPUT = "games/u8/estratto"

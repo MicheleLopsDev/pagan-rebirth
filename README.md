@@ -93,7 +93,7 @@ Dettagli in [Fase 2: porting da Rust a Kotlin](docs/06-fase-2-porting-rust-kotli
 4. Per i test con i file veri del gioco, aggiungi a `local.properties` (che non va su git) la cartella del gioco, per esempio:
    `u8.game.dir=C:/PERSONALE/Ultima VIII - Pagan (1997) (M3) (DOS)/ENGLISH`
 
-In alto a destra ci sono quattro configurazioni pronte: **test** (tutti i test), **verifica** (riconosce la copia di `u8.game.dir`), **estrai grafica** (scrive palette, shape, finestre, puntatori e caratteri in PNG e JSON in `games/u8/estratto/`) ed **estrattore** (lo strumento da riga di comando, che senza argomenti stampa l'uso). Dal terminale: `.\gradlew.bat build` e `.\gradlew.bat :tools-extractor:run --args="--verify"`; al posto di `--verify` si possono usare `--hashes`, `--flex STATIC/U8SHAPES.FLX` e `--extract-only graphics`. Una cartella diversa da `u8.game.dir` si passa tra virgolette: `--args="--verify 'D:/giochi/u8'"`.
+In alto a destra ci sono cinque configurazioni pronte: **test** (tutti i test), **verifica** (riconosce la copia di `u8.game.dir`), **estrai grafica** (scrive palette, shape, finestre, puntatori e caratteri in PNG e JSON in `games/u8/estratto/`), **estrai mondo** (mappe, glob, animazioni e armi in mano in JSON, nella stessa cartella) ed **estrattore** (lo strumento da riga di comando, che senza argomenti stampa l'uso). Dal terminale: `.\gradlew.bat build` e `.\gradlew.bat :tools-extractor:run --args="--verify"`; al posto di `--verify` si possono usare `--hashes`, `--flex STATIC/U8SHAPES.FLX`, `--extract-only graphics` e `--extract-only world`. Una cartella diversa da `u8.game.dir` si passa tra virgolette: `--args="--verify 'D:/giochi/u8'"`.
 
 ## Documentazione
 
