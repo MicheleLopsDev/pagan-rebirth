@@ -4,7 +4,7 @@
 
 ## In breve
 
-Il progetto è all'inizio: c'è solo la documentazione. **Tutto si fa in Kotlin**, anche l'estrattore della fase 1. Ogni formato originale è analizzato, con il suo formato di uscita. Il CD del maintainer è stato controllato: nomi e strutture corrispondono all'analisi. Il prossimo passo è preparare lo scheletro del progetto Gradle.
+Il progetto è all'inizio: c'è solo la documentazione. **Tutto si fa in Kotlin**, anche l'estrattore della fase 1. Ogni formato originale è analizzato, con il suo formato di uscita. Il CD del maintainer è stato controllato: nomi e strutture corrispondono all'analisi. Lo scheletro del progetto Gradle c'è; il prossimo passo è il lettore degli archivi Flex.
 
 ## Fatto
 
@@ -12,6 +12,7 @@ Il progetto è all'inizio: c'è solo la documentazione. **Tutto si fa in Kotlin*
 | --- | --- | --- |
 | 2026-12-13 | README, LICENSE (GPLv3), NOTICE, licenze e marchi, stile del codice | [README](../README.md), [NOTICE](../NOTICE.md), [Licenze e marchi](03-licenze-e-marchi.md) |
 | 2026-12-13 | Valutazione: si può fare tutto in Kotlin? Sì; tre parti senza equivalente pronto (musica su Android, shader, gamepad sul PC) | [Fattibilità](04-fattibilita-tutto-kotlin.md) |
+| 2026-12-13 | Sessione 1, blocco 1a-1: scheletro Gradle con `:engine-u8`, `:content-pack`, `:tools-extractor`, configurazioni **test** ed **estrattore** per Android Studio; la build passa. Manca la prova del maintainer | [Sessione 1](11-sessione-1-scheletro-e-flex.md#blocco-1a-1-fatto-da-provare-in-android-studio) |
 | 2026-12-13 | Lista di classi e risorse della sessione 1 (scheletro, riconoscimento della 2.12, archivi Flex), in quattro blocchi | [Sessione 1](11-sessione-1-scheletro-e-flex.md) |
 | 2026-12-13 | Stima dei tempi: circa 19-32 giorni di lavoro, 4-7 settimane in calendario | [Stima dei tempi](10-stima-dei-tempi.md) |
 | 2026-12-13 | La patch 2.12: i dati del CD sono già aggiornati; le modifiche nel programma diventano requisiti del motore | [La patch 2.12](09-la-patch-2-12.md) |
@@ -28,7 +29,7 @@ Il progetto è all'inizio: c'è solo la documentazione. **Tutto si fa in Kotlin*
 
 1. Il maintainer sposta i file `E*.FLX` da `ENGSPCH\SOUND` a `ENGLISH\SOUND`.
 2. Scelte della fase 1: shape (consigliato: un atlante per shape), pixel (consigliato: PNG RGBA), mappe (consigliato: JSON), dove avviene l'estrazione (consigliato: nell'app).
-3. Il maintainer sceglie le classi della [sessione 1](11-sessione-1-scheletro-e-flex.md) che vuole scrivere; poi il blocco 1a-1.
+3. Il maintainer apre il progetto in Android Studio e prova il blocco 1a-1; poi il blocco 1a-2 (`LittleEndian`, `GameFiles`, `FlexArchive`).
 
 ## Decisioni aperte
 

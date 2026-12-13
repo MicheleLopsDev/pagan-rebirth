@@ -122,9 +122,17 @@ class FlexArchive(bytes: ByteArray)       // lancia FlexFormatException se non √
 
 | Blocco | Cosa | Punto di controllo |
 | --- | --- | --- |
-| 1a-1 | Scheletro Gradle, i tre moduli vuoti, catalogo delle versioni | Il progetto si apre in Android Studio e `.\gradlew.bat build` passa |
+| 1a-1 | Scheletro Gradle, i tre moduli vuoti, catalogo delle versioni | Il progetto si apre in Android Studio e `.\gradlew.bat build` passa. **Fatto** (vedi sotto) |
 | 1a-2 | `LittleEndian`, `GameFiles`, `FlexArchive` con i loro test | Test senza file del gioco verdi |
 | 1a-3 | `Sha256`, `SupportedGame`, `GameVerifier`, `supported-games.json` | Test senza file del gioco verdi |
 | 1a-4 | `GameFolderReader`, `Main` con `--verify`, `--hashes`, `--flex`; test con i file veri | Il maintainer lancia `--verify` sulla sua cartella e vede "Ultima VIII 2.12 inglese riconosciuto" |
 
 Alla fine di ogni blocco l'assistente si ferma, manda un resoconto breve e aspetta il via.
+
+## Blocco 1a-1: fatto, da provare in Android Studio
+
+- **File**: `settings.gradle.kts`, `build.gradle.kts`, `gradle.properties`, `gradle/libs.versions.toml` (solo Kotlin 2.4.21, kotlinx-serialization 1.12.0, kotlin-test), wrapper di Gradle 9.4.1 copiato da AGI Rebirth.
+- **Moduli**: `:engine-u8` e `:content-pack` (Kotlin Multiplatform, solo JVM per ora), `:tools-extractor` (Kotlin JVM con `application`). Ognuno ha una sola classe di prova (`EngineInfo`, `ContentInfo`, `Main` che stampa l'uso), per controllare che le dipendenze tra moduli funzionino.
+- **Android Studio**: due configurazioni in `.run/`: **test** (i test dei tre moduli) ed **estrattore** (`:tools-extractor:run`). Per passare argomenti all'estrattore: nella configurazione, campo *Arguments*, `--args="--verify <cartella>"`.
+- **`local.properties`**: `u8.game.dir=` con la cartella del gioco; i test con i file veri la leggono da l√¨ (si usa dal blocco 1a-2).
+- **Provato**: `gradlew build`, `:tools-extractor:run` e i tre task di test passano con JDK 21. Manca la prova del maintainer in Android Studio.

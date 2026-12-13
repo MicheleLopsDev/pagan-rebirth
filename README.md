@@ -4,7 +4,7 @@ Porting open source in Kotlin del motore di **Ultima VIII: Pagan** (Origin Syste
 
 *An open source Kotlin port of an Ultima VIII: Pagan engine, to play your own copy of the original game on PC and later on Android, with an Italian translation. No game files included.*
 
-> **Stato del progetto:** solo documentazione. Nessuna riga di codice è ancora stata scritta.
+> **Stato del progetto:** all'inizio. C'è lo scheletro del progetto Gradle; l'estrattore delle risorse è in sviluppo.
 > A che punto siamo: [Stato del progetto](docs/00-stato.md). La documentazione completa è nella cartella [`docs/`](docs/README.md).
 
 ---
@@ -84,6 +84,16 @@ Gli stessi moduli degli altri progetti Rebirth:
 | `:tools-extractor` | Strumenti per il PC: verifica dei file, estrazione delle risorse, testi da tradurre, pacchetti |
 
 Dettagli in [Fase 2: porting da Rust a Kotlin](docs/06-fase-2-porting-rust-kotlin.md).
+
+## Aprire il progetto
+
+1. Clona il repository.
+2. In Android Studio scegli **File > Open** e seleziona la cartella del progetto.
+3. Attendi la sincronizzazione di Gradle (serve JDK 17 o superiore; quello incluso in Android Studio va bene).
+4. Per i test con i file veri del gioco, aggiungi a `local.properties` (che non va su git) la cartella del gioco, per esempio:
+   `u8.game.dir=C:/PERSONALE/Ultima VIII - Pagan (1997) (M3) (DOS)/ENGLISH`
+
+In alto a destra ci sono due configurazioni pronte: **test** (tutti i test) ed **estrattore** (lo strumento da riga di comando). Dal terminale: `.\gradlew.bat build` e `.\gradlew.bat :tools-extractor:run --args="--verify <cartella>"`.
 
 ## Documentazione
 
