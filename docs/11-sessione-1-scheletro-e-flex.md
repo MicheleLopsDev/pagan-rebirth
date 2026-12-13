@@ -125,7 +125,7 @@ class FlexArchive(bytes: ByteArray)       // lancia FlexFormatException se non �
 | 1a-1 | Scheletro Gradle, i tre moduli vuoti, catalogo delle versioni | Il progetto si apre in Android Studio e `.\gradlew.bat build` passa. **Fatto** (vedi sotto) |
 | 1a-2 | `LittleEndian`, `GameFiles`, `FlexArchive` con i loro test | Test senza file del gioco verdi. **Fatto** (vedi sotto) |
 | 1a-3 | `Sha256`, `SupportedGame`, `GameVerifier`, `supported-games.json` | Test senza file del gioco verdi. **Fatto** (vedi sotto) |
-| 1a-4 | `GameFolderReader`, `Main` con `--verify`, `--hashes`, `--flex`; test con i file veri | Il maintainer lancia `--verify` sulla sua cartella e vede "Ultima VIII 2.12 inglese riconosciuto" |
+| 1a-4 | `GameFolderReader`, `Main` con `--verify`, `--hashes`, `--flex`; test con i file veri | Il maintainer lancia `--verify` sulla sua cartella e vede "Ultima VIII 2.12 inglese riconosciuto". **Fatto** (vedi sotto) |
 
 Alla fine di ogni blocco l'assistente si ferma, manda un resoconto breve e aspetta il via.
 
@@ -163,4 +163,25 @@ Alla fine di ogni blocco l'assistente si ferma, manda un resoconto breve e aspet
   - L'impronta si calcola solo se la dimensione torna, così una copia sbagliata si scarta subito.
   - Con più copie supportate vince quella riconosciuta, poi quella da patchare, poi quella con meno problemi.
 - **Test** (`commonTest`): `Sha256Test` 2 (le impronte note di "abc" e del vuoto), `SupportedGameTest` 3 (22 obbligatori e 9 facoltativi, impronte ben scritte, dimensioni di prima della patch), `GameVerifierTest` 6 (copia finta: riconosciuta, senza parlato, file mancante, file cambiato, da patchare, cartella sbagliata).
-- **Provato**: `gradlew :content-pack:jvmTest` passa, 11 test su 11, senza avvisi del compilatore. La prova sulla copia vera arriva nel blocco 1a-4, con `GameFolderReader` e `--verify`.
+- **Provato**: `gradlew :content-pack:jvmTest` passa, 11 test su 11, senza avvisi del compilatore. Il maintainer ha lanciato i test in Android Studio.
+
+## Blocco 1a-4: fatto, da provare in Android Studio
+
+- **File** (in `tools-extractor/src/main/kotlin/.../extractor/`):
+  - `GameFolderReader.kt`: `read(cartella)` legge i file della cartella e delle sottocartelle `STATIC`, `USECODE`, `SOUND`, `SAVEGAME` (senza badare alle maiuscole). Le altre sottocartelle, come `ENGSPCH`, non si leggono. `find(cartella, "STATIC/U8SHAPES.FLX")` trova un file senza badare alle maiuscole.
+  - `Commands.kt`: i tre comandi.
+  - `Main.kt`: legge gli argomenti e chiama il comando.
+- **Comandi**:
+  - `--verify [cartella]` stampa l'esito in italiano, con l'avviso se manca il parlato.
+  - `--hashes [cartella]` stampa una riga per file già nel formato di `supported-games.json`.
+  - `--flex <file>` stampa numero di voci, voci piene e, per ognuna, inizio e lunghezza. Il file può essere relativo alla cartella del gioco (`STATIC/U8SHAPES.FLX`).
+  - Senza cartella si usa `u8.game.dir` di `local.properties`.
+  - Un argomento sbagliato esce con codice 2. Una copia non riconosciuta non è un errore del programma: si legge l'esito.
+- **Android Studio**: nuova configurazione **verifica** in `.run/`, che lancia `--verify` sulla cartella di `local.properties`.
+- **Test** (`tools-extractor`): `GameFolderReaderTest` 3 (cartella finta: maiuscole e minuscole, sottocartelle ignorate, ricerca di un file) e `RealGameFolderTest` 1 (la copia del maintainer è riconosciuta come `u8-212-en-cd`; si salta senza `u8.game.dir`).
+- **Provato** sui file del CD inglese:
+  - Con la cartella `ENGLISH` sola, `--verify` dà "Ultima VIII: Pagan 2.12 (en) riconosciuto" con l'avviso del parlato.
+  - Con il parlato copiato in `SOUND`, la copia è riconosciuta senza avvisi.
+  - Con la cartella sopra, l'esito è `NotUltima8` con il suggerimento.
+  - `--flex STATIC/XFORMPAL.DAT` dà 2 voci piene.
+- **La sessione 1 è finita**. Il passo dopo è il blocco 1b della [fase 1](05-fase-1-estrazione-risorse.md#8-piano-a-blocchi), palette e shape: prima un documento con la lista delle classi e le scelte aperte (atlante o un PNG per fotogramma).
