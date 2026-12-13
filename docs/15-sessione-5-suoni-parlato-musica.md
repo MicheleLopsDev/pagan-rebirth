@@ -26,7 +26,7 @@ Letti sul CD del maintainer con uno script di prova (non nel repository).
 | Nomi degli effetti (voce 0) | 220 nomi da 8 lettere (`ARMHIT1A`, `TELEPORT`, ...) |
 | Parlato `SOUND/E<shape>.FLX` | **9 file** (CD del parlato, cartella `ENGSPCH`), **172 battute**, 634 secondi (10 minuti e mezzo), 11.111 Hz |
 | Chi parla | shape 44, 80, 109, 129, 289, 385, 433, 597, 666: i Titani, le statue, il Guardiano |
-| `SOUND/MUSIC.FLX` | 261 voci, **33 brani** XMIDI, circa **68 minuti** a 120 tick al secondo |
+| `SOUND/MUSIC.FLX` | 261 voci, **33 brani** XMIDI, circa **66 minuti** a 120 tick al secondo (fino all'ultima nota) |
 | Brano più lungo | `water`, 5 minuti e 16 secondi |
 | Indice della musica (voce 0) | i 33 brani, poi una tabella di passaggi da un brano all'altro (`docks.xmi tenebrae.xmi !1 ...`) che il fork non usa |
 
@@ -134,3 +134,30 @@ Alla fine di ogni blocco l'assistente manda un resoconto breve e prosegue; la pr
     - 172 battute e 172 frasi, 7.046.348 campioni, con l'impronta del fork. Le battute servono nella cartella `SOUND` del gioco: senza, il test non fa nulla.
   - `WavFileTest` 1 (in `:content-pack`).
 - **Provato**: tutti i test passano (93 in `engine-u8`, 40 in `content-pack`), senza avvisi del compilatore.
+
+## Blocco 1e-2: fatto
+
+- **File in `:engine-u8`** (`engine/audio/`):
+  - `XMidi.kt`:
+    - `MidiEvent` e `Song`;
+    - `XMidi.songs` legge l'indice dei brani;
+    - `XMidi.transitions` dà le righe dei passaggi tra brani, così come sono;
+    - `XMidi.parse` dà gli eventi di un brano con le note spente ricostruite.
+  - `MidiFile.kt`:
+    - `MidiFile.bytes` scrive un MIDI standard tipo 0, a 60 tick per semiminima e 500.000 microsecondi, quindi 120 tick al secondo;
+    - gli strumenti MT-32 diventano General MIDI, tranne il canale 10;
+    - `seconds` dà la durata; `MT32_TO_GM` è la tabella del fork.
+- **Come si è controllato**:
+  1. La lettura XMIDI del fork è stata compilata a parte in Rust.
+  2. I 254.655 eventi dei 33 brani, scritti una riga per evento, hanno la stessa impronta SHA-256 in Rust e in Kotlin.
+- **Il numero corretto**: la musica dura circa **66 minuti** fino all'ultima nota. I 68 del punto 2 venivano da uno script che contava anche le pause finali.
+- **Test**:
+  - `XMidiTest` 6 (in `commonTest`):
+    - pause, note con durata e fine traccia;
+    - a pari tick prima le note spente;
+    - indice e passaggi;
+    - il file MIDI byte per byte (intestazione, tempo, strumenti, durate a lunghezza variabile);
+    - le percussioni non si convertono;
+    - file rovinati e byte a caso.
+  - `RealMusicFilesTest` 1 (in `jvmTest`): 33 brani, 254.655 eventi con l'impronta del fork, circa 66 minuti; ogni brano si scrive in MIDI.
+- **Provato**: 100 test su 100 in `engine-u8`, senza avvisi del compilatore.
