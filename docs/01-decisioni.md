@@ -6,6 +6,7 @@ Ogni scelta con data e motivo, le più recenti in cima. Una scelta superata rest
 
 | Data | Scelta | Motivo |
 | --- | --- | --- |
+| 2026-12-13 | **Mappe in JSON con i glob non espansi** (`maps/NNN.json` e `globs.json`; il motore espande al caricamento), **porting adesso dell'ordine di disegno del fork** (`DrawOrder`, `RoofCover` in `:engine-u8`), **`--map` disegna fissi, glob e oggetti mobili della partita nuova** (vedi [Sessione 3](13-sessione-3-mappe.md#3-scelte-da-fare)) | Scelta del maintainer: le tre consigliate |
 | 2026-12-13 | **Shape in un atlante PNG per shape, con un JSON dei rettangoli accanto** (`shapes/NNNN.png` e `.json`); **i PNG li scrive la piattaforma** (`ImageIO` sul PC, `Bitmap` su Android), mentre decodifica e atlanti sono Kotlin comune (vedi [Sessione 2](12-sessione-2-palette-e-shape.md#3-scelte-da-fare)) | Il maintainer: lo scopo è un programma più facile e veloce, non risparmiare spazio; scelte lasciate all'assistente, che ha preso le consigliate |
 | 2026-12-13 | **Versioni come negli altri progetti Rebirth**: Kotlin 2.4.21, kotlinx-serialization 1.12.0, Gradle 9.4.1, JDK 21; Compose Multiplatform 1.11.1, AGP 9.2.1 e kotlinx-coroutines 1.11.0 quando serviranno (vedi [Sessione 1](11-sessione-1-scheletro-e-flex.md#3-versioni)) | Scelta del maintainer: versioni già collaudate in AGI Rebirth e Open Mutant Rebirth |
 | 2026-12-13 | Nella sessione 1 si creano solo `:engine-u8`, `:content-pack` e `:tools-extractor`; interfaccia e Android arrivano quando c'è qualcosa da mostrare (proposta dell'assistente, si può cambiare) | Niente dipendenze da Compose e dal plugin Android finché non servono |
@@ -26,9 +27,6 @@ Ogni scelta con data e motivo, le più recenti in cima. Una scelta superata rest
 
 | Domanda | Opzioni | Consigliata |
 | --- | --- | --- |
-| Mappe estratte | JSON con i glob non espansi; JSON con i glob espansi; binario nostro | **JSON con i glob non espansi** ([Sessione 3](13-sessione-3-mappe.md#31-mappe-json-o-binario)) |
-| Ordine di disegno per `--map` | Porting dell'ordine del fork adesso; ordine semplice ora e porting nella fase 2 | **Porting adesso** ([Sessione 3](13-sessione-3-mappe.md#32-ordine-di-disegno-per---map)) |
-| Cosa si disegna in `--map` | Fissi, glob e oggetti mobili della partita nuova; solo fissi e glob | **Anche gli oggetti mobili** ([Sessione 3](13-sessione-3-mappe.md#33-cosa-si-disegna-in---map)) |
 | Dove avviene l'estrazione per chi gioca | Nell'app; solo sul PC | **Nell'app** ([Fase 1](05-fase-1-estrazione-risorse.md#64-dove-avviene-lestrazione-per-chi-gioca)) |
 | Musica su Android | Sintetizzatore in Kotlin; lettore MIDI di sistema; musica convertita in audio | **Sintetizzatore in Kotlin**, dopo il PC ([Fattibilità](04-fattibilita-tutto-kotlin.md#51-musica-su-android)) |
 | Upscaler | Solo su CPU; anche shader SkSL/AGSL | **Solo su CPU** ([Fattibilità](04-fattibilita-tutto-kotlin.md#52-upscaler-sulla-scheda-video)) |

@@ -1,6 +1,6 @@
 # Sessione 3: mappe, glob, animazioni e armi in mano
 
-*Scritto il 13 dicembre 2026.* Terza sessione di sviluppo: il blocco 1c della [fase 1](05-fase-1-estrazione-risorse.md#8-piano-a-blocchi). Si leggono le mappe (`FIXED.DAT`), i gruppi di oggetti (`GLOB.FLX`), le animazioni dei personaggi (`ANIM.DAT`) e la posizione delle armi in mano (`WPNOVLAY.DAT`), si scrivono in JSON e si disegna una mappa intera in un PNG. Il codice arriva dopo il via del maintainer su questo documento e sulle scelte del punto 3.
+*Scritto il 13 dicembre 2026.* Terza sessione di sviluppo: il blocco 1c della [fase 1](05-fase-1-estrazione-risorse.md#8-piano-a-blocchi). Si leggono le mappe (`FIXED.DAT`), i gruppi di oggetti (`GLOB.FLX`), le animazioni dei personaggi (`ANIM.DAT`) e la posizione delle armi in mano (`WPNOVLAY.DAT`), si scrivono in JSON e si disegna una mappa intera in un PNG. Il maintainer ha scelto le tre opzioni consigliate del punto 3 il 13 dicembre 2026.
 
 Come nelle sessioni precedenti, l'assistente scrive tutte le classi, a blocchi brevi. All'inizio di ogni blocco spiega cosa farà; alla fine si ferma, manda un resoconto e aspetta il via.
 
@@ -135,9 +135,31 @@ Esempio di `maps/003.json`, con il primo record vero della mappa 3 (i campi a ze
 
 | Blocco | Cosa | Punto di controllo |
 | --- | --- | --- |
-| 1c-1 | `MapItem`, `Globs`, `MapReader`, `SaveGame` con i loro test | Test verdi, anche i numeri delle mappe vere |
+| 1c-1 | `MapItem`, `Globs`, `MapReader`, `SaveGame` con i loro test | Test verdi, anche i numeri delle mappe vere. **Fatto** (vedi sotto) |
 | 1c-2 | `AnimDat`, `WeaponOverlays`, `WorldJson`, `WorldExtractor`, `--extract-only maps/anim/overlay` | Il maintainer apre `games/u8/estratto/maps/` |
 | 1c-3 | `DrawOrder` e `RoofCover` con i test del fork | Test dell'ordine verdi |
 | 1c-4 | `MapRenderer`, `--map`, configurazione **disegna mappa** in Android Studio | Il maintainer guarda una mappa intera in un PNG |
 
 Alla fine di ogni blocco l'assistente si ferma, manda un resoconto breve e aspetta il via.
+
+## Blocco 1c-1: fatto, da provare in Android Studio
+
+- **File** (in `engine-u8/src/commonMain/kotlin/.../engine/data/`):
+  - `MapItem.kt`: l'oggetto della mappa, `MapItem.read(byte, posizione)` e `toRecord()` (le coordinate fuori dai limiti si fermano ai limiti, come nel fork).
+  - `Globs.kt`: `Globs(flex)`, `globs[numero]` dà gli oggetti del glob (`GlobItem`). Se un glob dice più oggetti di quanti ne contiene, si leggono solo quelli che ci sono.
+  - `MapReader.kt`: quattro funzioni piccole invece di una grande.
+    - `records` dà tutti i record della voce, come nel file. Sono quelli che andranno nel JSON.
+    - `onMap` toglie il contenuto dei contenitori, contando la profondità.
+    - `withGlobs` mette gli oggetti di ogni glob prima del suo uovo, con la posizione e le flag del fork.
+    - `fixed` e `nonFixed` le combinano come fa il gioco.
+  - `SaveGame.kt`: `SaveGame.parse(byte)`, `names`, `save["NONFIXED.DAT"]`, e `SaveFormatException`.
+- **Test**:
+  - `commonTest`, `MapReaderTest` 8: record letto e riscritto, limiti, record a metà, contenitori annidati, espansione di un glob, glob che non esiste, glob troppo corto, 300 mappe di byte a caso.
+  - `commonTest`, `SaveGameTest` 3: file per nome, salvataggio troncato o estraneo, 300 salvataggi di byte a caso.
+  - `jvmTest`, `RealMapFilesTest` 2:
+    - 42 mappe e 87.603 record, 1.513 glob pieni;
+    - il primo record della mappa 3 è quello del documento;
+    - con i glob espansi gli oggetti sono 671.943, lo stesso numero dello script di prova;
+    - `U8SAVE.000` ha i 4 file;
+    - `NONFIXED.DAT` della partita nuova ha 12.443 oggetti mobili, di cui 10.713 sulla mappa e 1.730 dentro casse, borse e barili.
+- **Provato**: `gradlew :engine-u8:jvmTest` passa, 58 test su 58, senza avvisi del compilatore.
