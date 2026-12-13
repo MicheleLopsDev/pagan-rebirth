@@ -10,4 +10,7 @@ interface ExtractOutput {
 
     /** Un file di testo in UTF-8. */
     fun writeText(path: String, text: String)
+
+    /** Un file binario, byte per byte (per esempio il codice di una classe dello script). */
+    fun writeBytes(path: String, bytes: ByteArray)
 }

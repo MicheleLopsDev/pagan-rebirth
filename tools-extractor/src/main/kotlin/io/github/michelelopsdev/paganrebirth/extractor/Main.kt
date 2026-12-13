@@ -11,7 +11,9 @@ private const val USAGE = """uso: tools-extractor <comando>
   --flex <file>         elenca le voci piene di un archivio Flex (anche relativo alla cartella del gioco)
   --extract-only <tipo> [cartella] [uscita]
                         estrae una parte delle risorse; tipo: graphics (palette, typeflag, shapes,
-                        gumps, cursors, fonts) oppure world (maps, anim, overlay)
+                        gumps, cursors, fonts), world (maps, anim, overlay) oppure usecode
+                        (script, testi, crediti)
+  --strings [cartella]  conta i testi da tradurre: per tipo, per personaggio o libro, ripetizioni
   --map <numero> [png] [cartella]
                         disegna una mappa intera in un PNG (senza png: games/u8/map-NNN.png)
   --full-check [cartella] [uscita]
@@ -32,6 +34,7 @@ fun main(args: Array<String>) {
             val type = argument?.takeIf { it in EXTRACT_TYPES } ?: fail("--extract-only vuole un tipo tra: ${EXTRACT_TYPES.joinToString()}")
             extractCommand(type, gameFolder(args.getOrNull(2)), File(args.getOrNull(3) ?: DEFAULT_OUTPUT))
         }
+        "--strings" -> stringsCommand(gameFolder(argument))
         "--map" -> {
             val map = argument?.toIntOrNull() ?: fail("--map vuole il numero della mappa, per esempio --map 3")
             val png = args.getOrNull(2)?.let(::File) ?: defaultMapFile(map)

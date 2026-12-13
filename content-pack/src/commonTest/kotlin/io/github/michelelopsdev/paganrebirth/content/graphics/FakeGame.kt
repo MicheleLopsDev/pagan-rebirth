@@ -40,6 +40,7 @@ internal object FakeGame {
 internal class MemoryOutput : ExtractOutput {
     val pngs = mutableMapOf<String, Pair<Pair<Int, Int>, IntArray>>()
     val texts = mutableMapOf<String, String>()
+    val binaries = mutableMapOf<String, ByteArray>()
 
     override fun writePng(path: String, width: Int, height: Int, argb: IntArray) {
         check(argb.size == width * height) { "$path: ${argb.size} pixel per $width x $height" }
@@ -48,5 +49,9 @@ internal class MemoryOutput : ExtractOutput {
 
     override fun writeText(path: String, text: String) {
         texts[path] = text
+    }
+
+    override fun writeBytes(path: String, bytes: ByteArray) {
+        binaries[path] = bytes
     }
 }

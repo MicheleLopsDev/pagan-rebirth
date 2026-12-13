@@ -73,12 +73,24 @@ class UsecodeTest {
     }
 
     @Test
+    fun `il disassemblato ha gli eventi e i testi`() {
+        val text = Disassembler.classText(usecode, 1)!!
+        assertTrue(text.startsWith("classe 1 DOOR"))
+        assertTrue("evento use:" in text)
+        assertTrue("008c: push.b 05" in text)
+        assertTrue("push str \"Hello\"" in text)
+        assertTrue(text.trimEnd().endsWith("end"))
+        assertNull(Disassembler.classText(usecode, 0))
+    }
+
+    @Test
     fun `byte a caso non fanno cadere la lettura`() {
         val random = Random(4)
         repeat(300) {
             val classes = Array<ByteArray?>(4) { random.nextBytes(random.nextInt(0, 400)) }
             val usecode = Usecode(FlexArchive(flexOf(random.nextBytes(40), random.nextBytes(60), *classes)))
             UsecodeStrings.scan(usecode)
+            (0 until usecode.classCount).forEach { Disassembler.classText(usecode, it) }
             (0 until usecode.classCount).forEach { usecode.className(it); usecode.event(it, random.nextInt(-1, 40)) }
         }
     }

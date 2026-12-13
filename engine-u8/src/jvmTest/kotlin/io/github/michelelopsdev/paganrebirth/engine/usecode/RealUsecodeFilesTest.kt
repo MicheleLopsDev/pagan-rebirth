@@ -31,6 +31,10 @@ class RealUsecodeFilesTest {
         assertEquals("GUARD_EW", usecode.className(1083))
         assertTrue(UsecodeString(1083, 959, 15, "Aye, stranger? ") in scan.strings)
         assertTrue(usecode.globals.isNotEmpty())
+        // Ogni classe si disassembla fino in fondo.
+        val texts = (0 until usecode.classCount).mapNotNull { Disassembler.classText(usecode, it) }
+        assertEquals(516, texts.size)
+        assertTrue(texts.none { "??" in it })
     }
 
     @Test

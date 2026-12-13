@@ -18,5 +18,9 @@ class FolderOutput(private val root: File) : ExtractOutput {
         fileFor(path).writeText(text, Charsets.UTF_8)
     }
 
+    override fun writeBytes(path: String, bytes: ByteArray) {
+        fileFor(path).writeBytes(bytes)
+    }
+
     private fun fileFor(path: String): File = root.resolve(path).also { it.parentFile.mkdirs() }
 }

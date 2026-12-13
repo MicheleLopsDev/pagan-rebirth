@@ -192,3 +192,34 @@ Alla fine di ogni blocco l'assistente manda un resoconto breve e prosegue; la pr
     - il testo dell'esempio al punto 5 è alla posizione indicata;
     - crediti di 161 righe e citazioni di 105.
 - **Provato**: `gradlew :engine-u8:jvmTest` passa, 85 test su 85, senza avvisi del compilatore.
+
+## Blocco 1d-2: fatto
+
+- **File in `:engine-u8`**: `engine/usecode/Disassembler.kt`, `Disassembler.classText(usecode, classe)`. Disassembla tutta la classe, non solo fino al primo `end` come il fork, così si vedono anche le funzioni chiamate da altre classi. Mette un'etichetta `evento look:` dove comincia ogni evento.
+- **File in `:content-pack`**, pacchetto nuovo `content/text/`:
+  - `TextJson.kt`: le classi di `usecode-strings.json` e `usecode-globals.json`.
+  - `TextCatalog.kt`:
+    - `TextKind` (dialogo, libro, oggetto, dal nome della classe);
+    - `TextEntry`, un testo diverso con tutti i posti dove compare;
+    - `TextCatalog`, che raggruppa i testi uguali, toglie i vuoti, conta le parole e riconosce i frammenti.
+  - `TextStats.kt`: `TextCount` e `TextStats`, i conteggi per `--strings` e per il riepilogo.
+  - `TextExtractor.kt`: `count()` conta soltanto; `extract()` scrive anche i file del punto 5.
+  - `ExtractOutput` ha un metodo in più, `writeBytes`, per i file binari.
+- **Estrattore**:
+  - `--extract-only usecode` scrive 1.036 file in `games/u8/estratto/`: 516 `.bin` e 516 `.txt` (9,5 MB), `usecode-strings.json` (2,3 MB), `usecode-globals.json`, `credits.txt` e `quotes.txt`.
+  - `--strings` stampa i conteggi senza scrivere niente.
+  - Configurazione nuova **conta testi**.
+- **I numeri di `--strings`** sul CD:
+  - **6.046** testi diversi da tradurre (i 2 in meno rispetto al punto 2 sono `""` e `" "`), **95.042 parole**, 504.962 caratteri;
+  - dialoghi: 4.674 testi e 66.487 parole;
+  - libri: 369 testi e 22.981 parole;
+  - oggetti: 1.003 testi e 5.574 parole;
+  - frammenti: 1.259 testi e 9.210 parole.
+- **Test**:
+  - `UsecodeTest`: si aggiunge il disassemblato (eventi, testi, fine), anche sui byte a caso.
+  - `RealUsecodeFilesTest`: tutte le 516 classi si disassemblano senza istruzioni sconosciute.
+  - `TextExtractorTest` 3 (in `commonTest` di `:content-pack`):
+    - i testi uguali diventano uno, con tipo e frammenti;
+    - si scrivono tutti i file, con il codice intatto;
+    - le parole si contano anche con gli accenti.
+- **Provato**: tutti i test passano (86 in `engine-u8`, 32 in `content-pack`, 9 in `tools-extractor`), senza avvisi del compilatore.
