@@ -123,7 +123,7 @@ class FlexArchive(bytes: ByteArray)       // lancia FlexFormatException se non �
 | Blocco | Cosa | Punto di controllo |
 | --- | --- | --- |
 | 1a-1 | Scheletro Gradle, i tre moduli vuoti, catalogo delle versioni | Il progetto si apre in Android Studio e `.\gradlew.bat build` passa. **Fatto** (vedi sotto) |
-| 1a-2 | `LittleEndian`, `GameFiles`, `FlexArchive` con i loro test | Test senza file del gioco verdi |
+| 1a-2 | `LittleEndian`, `GameFiles`, `FlexArchive` con i loro test | Test senza file del gioco verdi. **Fatto** (vedi sotto) |
 | 1a-3 | `Sha256`, `SupportedGame`, `GameVerifier`, `supported-games.json` | Test senza file del gioco verdi |
 | 1a-4 | `GameFolderReader`, `Main` con `--verify`, `--hashes`, `--flex`; test con i file veri | Il maintainer lancia `--verify` sulla sua cartella e vede "Ultima VIII 2.12 inglese riconosciuto" |
 
@@ -135,4 +135,12 @@ Alla fine di ogni blocco l'assistente si ferma, manda un resoconto breve e aspet
 - **Moduli**: `:engine-u8` e `:content-pack` (Kotlin Multiplatform, solo JVM per ora), `:tools-extractor` (Kotlin JVM con `application`). Ognuno ha una sola classe di prova (`EngineInfo`, `ContentInfo`, `Main` che stampa l'uso), per controllare che le dipendenze tra moduli funzionino.
 - **Android Studio**: due configurazioni in `.run/`: **test** (i test dei tre moduli) ed **estrattore** (`:tools-extractor:run`). Per passare argomenti all'estrattore: nella configurazione, campo *Arguments*, `--args="--verify <cartella>"`.
 - **`local.properties`**: `u8.game.dir=` con la cartella del gioco; i test con i file veri la leggono da lì (si usa dal blocco 1a-2).
-- **Provato**: `gradlew build`, `:tools-extractor:run` e i tre task di test passano con JDK 21. Manca la prova del maintainer in Android Studio.
+- **Provato**: `gradlew build`, `:tools-extractor:run` e i tre task di test passano con JDK 21. Il maintainer ha aperto il progetto in Android Studio, vede le configurazioni e l'estrattore parte.
+
+## Blocco 1a-2: fatto, da provare in Android Studio
+
+- **File** (in `engine-u8/src/commonMain/kotlin/.../engine/data/`): `LittleEndian.kt` (lettura di interi little-endian da `ByteArray`), `GameFiles.kt` (i file del gioco per percorso, senza distinguere maiuscole e `\` da `/`), `FlexArchive.kt` e `FlexFormatException.kt`.
+- **Regole del Flex**: intestazione di `0x80` byte, numero di voci a `0x54`, poi coppie (inizio, lunghezza). Una voce con inizio o lunghezza zero, o che esce dal file, è vuota (`entry(i)` restituisce `null`). Un file più corto dell'intestazione o con un indice che esce dal file lancia `FlexFormatException`.
+- **Test senza file del gioco** (`commonTest`): `LittleEndianTest` 5, `GameFilesTest` 4, `FlexArchiveTest` 8 (anche 500 file di byte a caso che non devono mai far cadere il lettore).
+- **Test sui file veri** (`jvmTest`, `RealFlexFilesTest` 2): controlla numero di voci e voci piene di dodici Flex del CD (per esempio `U8SHAPES.FLX` 2048/855, `EUSECODE.FLX` 1433/518, `MUSIC.FLX` 261/71) e che la voce 0 di `MUSIC.FLX` cominci con l'elenco dei brani. Se `u8.game.dir` manca in `local.properties`, il test si salta.
+- **Provato**: `gradlew :engine-u8:jvmTest` passa, 19 test su 19, sui file veri del CD inglese. Manca la prova del maintainer in Android Studio.
