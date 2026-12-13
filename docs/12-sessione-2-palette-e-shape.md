@@ -23,7 +23,7 @@ Letti sul CD inglese del maintainer con uno script di prova (non nel repository)
 | `STATIC/U8MOUSE.SHP` | 1 | 42 | | | |
 
 - **Nessuna shape rotta**: tutti i fotogrammi dei tre Flex si decodificano senza uscire dai dati.
-- La shape con più fotogrammi è la 1, l'Avatar, con 1.550. In un atlante largo 1.024 pixel diventa un'immagine di circa 1.024 x 2.474, cioè **10 MB in RGBA**: si carica senza problemi anche su un telefono.
+- La shape con più fotogrammi è la 1, l'Avatar, con 1.550. Nell'atlante (righe di 1.024 pixel al massimo, un pixel di distanza tra i fotogrammi) diventa un'immagine di 1.023 x 2.609, cioè **10 MB in RGBA**: si carica senza problemi anche su un telefono.
 - I 95 MB dicono che le shape **non si caricano tutte insieme**: si caricano quando servono, con una cache a limite di memoria, come già deciso.
 - **Caratteri e lettere accentate**: i caratteri 0, 1, 4-9, 14 e 15 hanno tutti i 256 simboli, quindi anche à, è, é, ì, ò, ù. I caratteri 2, 3, 10, 11, 12 e 13 ne hanno meno di 128: niente lettere accentate. La lettera È non esiste nella code page 437. Serve alla fase 3 (traduzione); l'estrattore lo scrive in `fonts/fonts.json`.
 
@@ -111,8 +111,8 @@ Esempio di `shapes/0001.json` (l'Avatar, 1.550 fotogrammi; qui i primi due e uno
 ```json
 {
   "shape": 1,
-  "atlasWidth": 1024,
-  "atlasHeight": 2474,
+  "atlasWidth": 1023,
+  "atlasHeight": 2609,
   "translucent": false,
   "frames": [
     { "width": 24, "height": 50, "xoff": 14, "yoff": 53 },
@@ -164,7 +164,7 @@ Esempio di `shapes/0001.json` (l'Avatar, 1.550 fotogrammi; qui i primi due e uno
 | 1b-1 | `Palette`, `XForm`, `TypeFlags` con i loro test | Test senza file del gioco verdi; test sui file veri verdi. **Fatto** (vedi sotto) |
 | 1b-2 | `ShapeFrame`, `ShapeReader`, `ShapeFormatException` con i loro test | Test verdi, anche i 21.450 fotogrammi veri. **Fatto** (vedi sotto) |
 | 1b-3 | `AtlasPacker`, `GraphicsJson`, `ExtractOutput`, `GraphicsExtractor` | Test senza file del gioco verdi. **Fatto** (vedi sotto) |
-| 1b-4 | `FolderOutput`, `--extract-only`, configurazione **estrai grafica** in Android Studio | Il maintainer apre `games/u8/estratto/shapes/` e guarda le shape |
+| 1b-4 | `FolderOutput`, `--extract-only`, configurazione **estrai grafica** in Android Studio | Il maintainer apre `games/u8/estratto/shapes/` e guarda le shape. **Fatto** (vedi sotto) |
 
 Alla fine di ogni blocco l'assistente si ferma, manda un resoconto breve e aspetta il via.
 
@@ -220,3 +220,21 @@ Alla fine di ogni blocco l'assistente si ferma, manda un resoconto breve e aspet
     - si estrae anche una parte sola.
   - `FakeGame.kt`: costruisce Flex, shape e fotogrammi finti, più un'uscita in memoria.
 - **Provato**: `gradlew :content-pack:jvmTest` passa, 22 test su 22, senza avvisi del compilatore. La prova sui file veri, con i PNG da guardare, è il blocco 1b-4.
+
+## Blocco 1b-4: fatto, da provare in Android Studio
+
+- **File** (in `tools-extractor/src/main/kotlin/.../extractor/`):
+  - `FolderOutput.kt`: `ExtractOutput` su una cartella; i PNG con `BufferedImage` ARGB e `ImageIO`, i testi in UTF-8, le sottocartelle create da sole.
+  - `ExtractCommand.kt`: `--extract-only <tipo> [cartella] [uscita]`. I tipi sono `graphics` (tutto), `palette`, `typeflag`, `shapes`, `gumps`, `cursors` e `fonts`. Stampa file scritti, fotogrammi, tempo, memoria in RGBA, avvisi e shape rotte.
+  - `Main.kt`: il nuovo comando nell'uso. Senza uscita si scrive in `games/u8/estratto`, già fuori da git.
+- **Build**: `content-pack` espone kotlinx-serialization con `api` invece di `implementation`, perché `GraphicsJson.json` e le classi `@Serializable` fanno parte della sua interfaccia.
+- **Android Studio**: nuova configurazione **estrai grafica** (`--extract-only graphics` sulla cartella di `u8.game.dir`).
+- **Test**:
+  - `FolderOutputTest` 2: un PNG con un pixel semitrasparente si rilegge identico; il testo in UTF-8 va nelle sottocartelle.
+  - `RealGraphicsExtractionTest` 1: estrae dalla copia vera tutto tranne le shape del mondo (palette, typeflag, finestre, puntatori, caratteri) in una cartella temporanea. Controlla i 3.400 fotogrammi, i 73 PNG delle finestre e i 16 dei caratteri, e che il PNG dei puntatori abbia la misura scritta nel suo JSON. Le shape del mondo restano fuori dal test per tenerlo veloce: le estrae la configurazione.
+- **Provato sul CD inglese**:
+  - `--extract-only graphics` scrive **1.895 file (19 MB sul disco) con 24.850 fotogrammi in circa 2 secondi**.
+  - I fotogrammi decodificati occuperebbero 97 MB in RGBA. Nessuna shape rotta.
+  - Ho guardato l'atlante dell'Avatar: corse, salti, attacchi e cadute sono nell'ordine giusto.
+  - Ho guardato le prime finestre e grate traslucide: i vetri hanno i colori semitrasparenti.
+- **La sessione 2 è finita**. Il prossimo è il blocco 1c della fase 1 (mappe, glob, `ANIM.DAT`, `WPNOVLAY.DAT`, `--map`), con prima il suo documento.

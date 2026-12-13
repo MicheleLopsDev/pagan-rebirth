@@ -16,7 +16,8 @@ kotlin {
     sourceSets {
         commonMain.dependencies {
             api(project(":engine-u8"))
-            implementation(libs.kotlinx.serialization.json)
+            // api: GraphicsJson.json e le classi @Serializable fanno parte dell'interfaccia del modulo.
+            api(libs.kotlinx.serialization.json)
         }
         commonTest.dependencies {
             implementation(libs.kotlin.test)
