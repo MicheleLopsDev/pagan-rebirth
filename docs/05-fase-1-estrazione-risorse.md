@@ -13,6 +13,10 @@ Alla fine della fase 1:
 
 Le risorse estratte **non escono mai dal dispositivo** di chi gioca e la loro cartella è esclusa da git (vedi [Licenze e marchi](03-licenze-e-marchi.md)).
 
+### Cosa serve prima
+
+L'estrattore parte da una **cartella con il gioco già scompattato o installato**: `U8.EXE`, `STATIC`, `USECODE`, `SOUND` (con i file `E*.FLX` del parlato, se ci sono) e `SAVEGAME`. È quello che c'è nella versione GOG. Chi ha il CD scompatta prima gli archivi ARJ con 7-Zip ([La copia del maintainer](08-la-copia-del-maintainer.md#8-dal-cd-ai-file-del-gioco)).
+
 ## 2. Due regole
 
 1. **Il file originale non si modifica mai.** Si legge e basta.

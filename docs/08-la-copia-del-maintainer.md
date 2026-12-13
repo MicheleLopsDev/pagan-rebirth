@@ -120,11 +120,19 @@ File scompattati (inglese e parlato inglese). Diventeranno le voci di `supported
 
 Sul CD c'è il manuale in italiano (`Manual/PDF/italian/itcronic.pdf`). Il gioco non è mai uscito in italiano, ma il manuale sì: è la fonte migliore per i **nomi ufficiali in italiano** di luoghi, personaggi, scuole di magia e oggetti. Si userà per il glossario della traduzione nella fase 3. Come il gioco, resta in locale.
 
-## 8. Scelta da fare: dal CD ai file del gioco
+## 8. Dal CD ai file del gioco
 
 | Opzione | Pro | Contro |
 | --- | --- | --- |
 | **A. Si scompatta una volta con 7-Zip** (o si installa il gioco in DOSBox) e all'app si indica la cartella risultante, come per la versione GOG | Nessun codice in più; lo stesso percorso per CD e GOG | Un passo a mano per chi ha il CD |
 | B. L'estrattore legge direttamente la cartella del CD, con un lettore ARJ (metodi 0 e 1) scritto in Kotlin, portato da `arj` (GPL, compatibile) | Chi ha il CD indica il CD e basta, anche su Android | Circa 500 righe in più da portare e provare, utili solo per i CD |
 
-**Consigliata: A** adesso, che è la più semplice. La B si può aggiungere più avanti, come comodità, se serve davvero. La patch RTPatch non si applica in nessun caso: è un formato chiuso, e i file del CD sembrano già aggiornati (punto 5).
+**Scelta: A**, decisa dal maintainer il 13 dicembre 2026: si parte dal presupposto che **il gioco sia già scompattato o installato**, come nella versione GOG. Niente lettore ARJ. La patch RTPatch non si applica in nessun caso: è un formato chiuso, e i file del CD sembrano già aggiornati (punto 5).
+
+### Per chi ha il CD
+
+1. Con 7-Zip si scompatta `ENGLISH/ULTIMA8.001` in una cartella (per esempio `games/u8/gioco/`): escono `U8.EXE`, `STATIC`, `USECODE`, `SOUND`, `SAVEGAME`.
+2. Nella stessa cartella si scompatta `ENGSPCH/U8SPEECH.001`: aggiunge i file `SOUND/E*.FLX` del parlato. Senza, il gioco va lo stesso, ma Titani e statue non parlano.
+3. All'app e all'estrattore si indica quella cartella.
+
+Il maintainer ha già scompattato l'inglese in `C:\PERSONALE\Ultima VIII - Pagan (1997) (M3) (DOS)\ENGLISH`: i 22 file del gioco hanno le dimensioni attese (punto 6). Manca ancora il parlato (passo 2).

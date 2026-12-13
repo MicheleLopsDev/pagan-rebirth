@@ -38,7 +38,7 @@ Ogni fase parte da un documento di analisi; il codice arriva dopo. Prima delle f
 
 Questo progetto **non include nessun file del gioco**: né shape, né mappe, né script, né suoni, né musica, né filmati, né `U8.EXE`. Contiene solo il codice del motore, scritto o portato da codice libero, gli strumenti e i documenti. Anche le risorse estratte nella fase 1 restano sul dispositivo di chi gioca e non vanno mai nel repository.
 
-Per giocare devi procurarti il gioco originale e indicare all'app la cartella con i suoi file (le cartelle `STATIC`, `USECODE`, `SOUND`, `GAMEDAT` e il file `U8.EXE`, da cui si legge la tabella delle armi).
+Per giocare devi procurarti il gioco originale e indicare all'app la cartella con i suoi file **già scompattati o installati**: le cartelle `STATIC`, `USECODE`, `SOUND`, `SAVEGAME` e il file `U8.EXE`, da cui si legge la tabella delle armi. La versione GOG è già così. Se hai il CD, prima scompatta con [7-Zip](https://www.7-zip.org/) l'archivio `ULTIMA8.001` della tua lingua e poi, nella stessa cartella, `U8SPEECH.001` per il parlato.
 
 "Ultima" è un marchio di Electronic Arts. "Ultima VIII: Pagan" è stato creato da Origin Systems. Pagan Rebirth è un progetto amatoriale indipendente, non affiliato né approvato da Electronic Arts. Dettagli in [Licenze e marchi](docs/03-licenze-e-marchi.md) e in [NOTICE](NOTICE.md).
 
