@@ -20,7 +20,7 @@ Le risorse estratte **non escono mai dal dispositivo** di chi gioca e la loro ca
 
 ## 3. I file originali e il formato di arrivo
 
-Nomi dei file presi dal codice del fork; quelli segnati "da confermare" si controllano sulla copia del maintainer con `u8tool U8 info`.
+Nomi dei file presi dal codice del fork; quelli segnati "da confermare" si controllano sulla copia del maintainer con `u8tool U8 info`. La struttura di ogni formato è descritta in [Analisi dei formati](07-analisi-dei-formati.md).
 
 | File originale | Cosa contiene | Formato di arrivo | Note |
 | --- | --- | --- | --- |
@@ -71,7 +71,7 @@ L'elenco delle copie supportate sta in `supported-games.json` (in `:content-pack
 
 ### 6.1 Strumento di estrazione
 
-Rimandata dal maintainer alla [valutazione di fattibilità](04-fattibilita-tutto-kotlin.md), che consiglia **Kotlin**, con `u8tool` come riferimento.
+**Decisa il 13 dicembre 2026: Kotlin**, con `u8tool` del fork come riferimento, dopo la [valutazione di fattibilità](04-fattibilita-tutto-kotlin.md). La struttura di ogni file e il formato di uscita sono in [Analisi dei formati](07-analisi-dei-formati.md).
 
 ### 6.2 Shape: un PNG per fotogramma o un atlante per shape
 

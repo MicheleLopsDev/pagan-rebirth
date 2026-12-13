@@ -96,6 +96,7 @@ Dettagli in [Fase 2: porting da Rust a Kotlin](docs/06-fase-2-porting-rust-kotli
 | [Fattibilità: tutto in Kotlin?](docs/04-fattibilita-tutto-kotlin.md) | Cosa si porta, cosa si riscrive, le tre parti senza equivalente pronto |
 | [Fase 1: estrazione delle risorse](docs/05-fase-1-estrazione-risorse.md) | Ogni file originale, il formato di arrivo, il catalogo, la verifica |
 | [Fase 2: porting da Rust a Kotlin](docs/06-fase-2-porting-rust-kotlin.md) | Dai crate Rust ai moduli Kotlin, ordine, rischi, verifica |
+| [Analisi dei formati originali](docs/07-analisi-dei-formati.md) | Com'è fatto ogni file del gioco e il formato di uscita leggibile in Kotlin |
 
 ## Contribuire
 

@@ -10,6 +10,7 @@ Ogni aspetto del progetto ha il suo documento. Leggere nell'ordine:
 4. [Fattibilità: si può fare tutto in Kotlin?](04-fattibilita-tutto-kotlin.md): quanto codice c'è, cosa si porta, cosa si riscrive, le tre parti senza equivalente pronto.
 5. [Fase 1: estrazione delle risorse](05-fase-1-estrazione-risorse.md): ogni file originale, il formato di arrivo, il catalogo, i comandi, la verifica.
 6. [Fase 2: porting da Rust a Kotlin](06-fase-2-porting-rust-kotlin.md): dai crate ai moduli, ordine, rischi, verifica.
+7. [Analisi dei formati originali](07-analisi-dei-formati.md): com'è fatto ogni file del gioco e in quale formato lo scrive l'estrattore in Kotlin.
 
 ## Flusso di lavoro
 
