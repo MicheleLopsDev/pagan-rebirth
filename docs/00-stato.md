@@ -28,7 +28,7 @@ Il progetto è all'inizio: c'è solo la documentazione. **Tutto si fa in Kotlin*
 ## Prossimi passi
 
 1. Il maintainer sposta i file `E*.FLX` da `ENGSPCH\SOUND` a `ENGLISH\SOUND`.
-2. Scelte della fase 1: shape (consigliato: un atlante per shape), pixel (consigliato: PNG RGBA), mappe (consigliato: JSON), dove avviene l'estrazione (consigliato: nell'app).
+2. Scelte della fase 1 ancora aperte: shape (consigliato: un atlante per shape), mappe (consigliato: JSON), dove avviene l'estrazione (consigliato: nell'app).
 3. Il maintainer apre il progetto in Android Studio e prova il blocco 1a-1; poi il blocco 1a-2 (`LittleEndian`, `GameFiles`, `FlexArchive`).
 
 ## Decisioni aperte
