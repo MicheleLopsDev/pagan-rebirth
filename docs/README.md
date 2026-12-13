@@ -17,6 +17,7 @@ Ogni aspetto del progetto ha il suo documento. Leggere nell'ordine:
 11. [Sessione 1: scheletro, riconoscimento della 2.12 e archivi Flex](11-sessione-1-scheletro-e-flex.md): moduli, versioni, classi, test e blocchi della prima sessione di sviluppo.
 12. [Sessione 2: palette, shape e proprietà delle shape](12-sessione-2-palette-e-shape.md): numeri dei file veri, scelte su atlanti e PNG, classi, uscite, test e blocchi del blocco 1b.
 13. [Sessione 3: mappe, glob, animazioni e armi in mano](13-sessione-3-mappe.md): numeri dei file veri, scelte su mappe JSON e ordine di disegno, classi, uscite, test e blocchi del blocco 1c.
+14. [Sessione 4: usecode e testi da tradurre](14-sessione-4-usecode-e-testi.md): quanti testi ci sono (6.048 diversi, circa 95.000 parole), scelte sul foglio di traduzione, classi, uscite, test e blocchi del blocco 1d.
 
 ## Flusso di lavoro
 
