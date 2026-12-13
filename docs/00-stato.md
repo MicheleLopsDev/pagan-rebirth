@@ -21,6 +21,7 @@ Il progetto è all'inizio: c'è solo la documentazione. **Tutto si fa in Kotlin*
 | 2026-12-13 | Sessione 2, blocco 1b-2: `ShapeFrame`, `ShapeReader`; i 21.450 fotogrammi delle shape, le finestre, i caratteri e i puntatori si decodificano senza errori | [Sessione 2](12-sessione-2-palette-e-shape.md#blocco-1b-2-fatto-da-provare-in-android-studio) |
 | 2026-12-13 | Sessione 2, blocco 1b-3: `AtlasPacker`, JSON della grafica, `ExtractOutput`, `GraphicsExtractor` in Kotlin comune; 22 test verdi | [Sessione 2](12-sessione-2-palette-e-shape.md#blocco-1b-3-fatto-da-provare-in-android-studio) |
 | 2026-12-13 | Sessione 2, blocco 1b-4: `FolderOutput`, `--extract-only`, configurazione **estrai grafica**; sul CD 1.895 file e 24.850 fotogrammi in circa 2 secondi, nessuna shape rotta. Fine della sessione 2 | [Sessione 2](12-sessione-2-palette-e-shape.md#blocco-1b-4-fatto-da-provare-in-android-studio) |
+| 2026-12-13 | Documento della sessione 3 (blocco 1c: mappe, glob, `ANIM.DAT`, `WPNOVLAY.DAT`, `--map`): 42 mappe, 87.603 record, 671.943 oggetti con i glob; tre scelte per il maintainer | [Sessione 3](13-sessione-3-mappe.md) |
 | 2026-12-13 | Lista di classi e risorse della sessione 1 (scheletro, riconoscimento della 2.12, archivi Flex), in quattro blocchi | [Sessione 1](11-sessione-1-scheletro-e-flex.md) |
 | 2026-12-13 | Stima dei tempi: circa 19-32 giorni di lavoro, 4-7 settimane in calendario | [Stima dei tempi](10-stima-dei-tempi.md) |
 | 2026-12-13 | La patch 2.12: i dati del CD sono già aggiornati; le modifiche nel programma diventano requisiti del motore | [La patch 2.12](09-la-patch-2-12.md) |
@@ -36,8 +37,8 @@ Il progetto è all'inizio: c'è solo la documentazione. **Tutto si fa in Kotlin*
 ## Prossimi passi
 
 1. Il maintainer sposta i file `E*.FLX` da `ENGSPCH\SOUND` a `ENGLISH\SOUND`.
-2. Scelte della fase 1 ancora aperte: mappe (consigliato: JSON), dove avviene l'estrazione (consigliato: nell'app).
-3. Il maintainer lancia **estrai grafica** e guarda `games/u8/estratto/shapes/`; poi il documento della sessione 3 (blocco 1c: mappe, glob, `ANIM.DAT`, `WPNOVLAY.DAT`, `--map`).
+2. Scelte della fase 1 ancora aperte: dove avviene l'estrazione (consigliato: nell'app); per la sessione 3 vedi sotto.
+3. Il maintainer sceglie formato delle mappe, ordine di disegno e cosa disegnare in `--map` ([Sessione 3, punto 3](13-sessione-3-mappe.md#3-scelte-da-fare)); poi il blocco 1c-1 (`MapItem`, `Globs`, `MapReader`, `SaveGame`).
 
 ## Decisioni aperte
 

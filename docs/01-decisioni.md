@@ -26,7 +26,9 @@ Ogni scelta con data e motivo, le più recenti in cima. Una scelta superata rest
 
 | Domanda | Opzioni | Consigliata |
 | --- | --- | --- |
-| Mappe estratte | JSON; binario nostro | **JSON** ([Fase 1](05-fase-1-estrazione-risorse.md#63-mappe-json-o-binario-semplice)) |
+| Mappe estratte | JSON con i glob non espansi; JSON con i glob espansi; binario nostro | **JSON con i glob non espansi** ([Sessione 3](13-sessione-3-mappe.md#31-mappe-json-o-binario)) |
+| Ordine di disegno per `--map` | Porting dell'ordine del fork adesso; ordine semplice ora e porting nella fase 2 | **Porting adesso** ([Sessione 3](13-sessione-3-mappe.md#32-ordine-di-disegno-per---map)) |
+| Cosa si disegna in `--map` | Fissi, glob e oggetti mobili della partita nuova; solo fissi e glob | **Anche gli oggetti mobili** ([Sessione 3](13-sessione-3-mappe.md#33-cosa-si-disegna-in---map)) |
 | Dove avviene l'estrazione per chi gioca | Nell'app; solo sul PC | **Nell'app** ([Fase 1](05-fase-1-estrazione-risorse.md#64-dove-avviene-lestrazione-per-chi-gioca)) |
 | Musica su Android | Sintetizzatore in Kotlin; lettore MIDI di sistema; musica convertita in audio | **Sintetizzatore in Kotlin**, dopo il PC ([Fattibilità](04-fattibilita-tutto-kotlin.md#51-musica-su-android)) |
 | Upscaler | Solo su CPU; anche shader SkSL/AGSL | **Solo su CPU** ([Fattibilità](04-fattibilita-tutto-kotlin.md#52-upscaler-sulla-scheda-video)) |
