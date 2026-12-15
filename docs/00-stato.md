@@ -59,6 +59,8 @@
 
 ## In corso
 
+- **In pausa su richiesta del maintainer (15 dicembre 2026, 18:05 UTC)**, a metà del blocco 2c-1. Fatto e provato: contenuto dei contenitori (`ItemWithContents`, `Contained`, `WorldLayers`, `ExtractedGame.worldLayers`), il pacchetto `engine/world` (`World`, contenitori, ricerche, collisioni solo domande, scenario animato, uova, area veloce) con 12 test. Manca: il test sui file veri (il mondo della mappa 3 si carica come la zona in memoria), l'adattatore `WorldShapes` di `ExtractedGame`, la sezione del blocco in docs/19. Si riprende da lì quando il maintainer lo dice.
+
 - Revisione dei documenti da parte del maintainer.
 
 ## Prossimi passi

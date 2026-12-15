@@ -34,6 +34,22 @@ class ItemCache(private val entry0: ByteArray, private val npcData: ByteArray? =
     /** I personaggi che stanno sulla mappa [map], in ordine di numero (dall'1 al 255). */
     fun actors(map: Int): List<MapItem> = (1 until NPCS).mapNotNull { actor(it) }.filter { it.first == map }.map { it.second }
 
+    /** Tutto quello che sta dentro qualcosa (oggetti dal 256 in su con la flag CONTAINED): quello che i personaggi portano e che c'è nelle loro borse. */
+    fun contents(): List<Contained> {
+        if (entry0.size < OFFSETS[9]) return emptyList()
+        val n = minOf(OFFSETS[1] / 2, (entry0.size - OFFSETS[9]) / 2)
+        return (NPCS until n).mapNotNull { i ->
+            fun word(column: Int) = entry0.readUInt16(OFFSETS[column] + i * 2)
+            fun byte(column: Int) = entry0.readUInt8(OFFSETS[column] + i)
+            if (word(3) == 0 || word(5) and ItemFlag.CONTAINED == 0) return@mapNotNull null
+            val record = MapItem(
+                x = word(0), y = word(1), z = byte(2), shape = word(3), frame = byte(4), flags = word(5),
+                quality = word(6), npcnum = byte(7), mapnum = byte(8), objid = i,
+            )
+            Contained.of(i, record)
+        }
+    }
+
     companion object {
         const val NPCS = 256
         const val AVATAR = 1

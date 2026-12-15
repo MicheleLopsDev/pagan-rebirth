@@ -8,7 +8,13 @@ package io.github.michelelopsdev.paganrebirth.engine.data
  * colonna next della voce 0, e una seconda griglia (parole 4101-8196), non zero per ogni blocco tenuto.
  * Per quei blocchi gli oggetti giusti sono questi, non quelli di NONFIXED.DAT.
  */
-class CachedArea(val map: Int, val chunks: Set<Int>, val items: List<MapItem>) {
+class CachedArea(
+    val map: Int,
+    val chunks: Set<Int>,
+    val items: List<MapItem>,
+    /** Il numero di oggetto di ogni elemento di [items] nella voce 0 (il contenuto si aggancia a questo). */
+    val objects: List<Int> = List(items.size) { 0 },
+) {
 
     /**
      * Gli oggetti fissi e mobili della mappa con la zona in memoria al posto di quella dei file, come map_layers del fork.
@@ -16,6 +22,21 @@ class CachedArea(val map: Int, val chunks: Set<Int>, val items: List<MapItem>) {
      * (lo scenario animato si salva con il fotogramma del momento, quindi si confronta senza fotogramma).
      */
     fun merge(plain: List<MapItem>, fixed: List<MapItem>, movable: List<MapItem>, animates: (Int) -> Boolean): Pair<List<MapItem>, List<MapItem>> {
+        val (f, m) = mergeWithContents(plain, fixed.map(::ItemWithContents), movable.map(::ItemWithContents), emptyList(), animates)
+        return f.map { it.item } to m.map { it.item }
+    }
+
+    /**
+     * Lo stesso con il contenuto dei contenitori: gli oggetti in memoria tengono quello che la voce 0 ha dentro di loro
+     * ([inside], da [ItemCache.contents]); un baule svuotato resta vuoto.
+     */
+    fun mergeWithContents(
+        plain: List<MapItem>,
+        fixed: List<ItemWithContents>,
+        movable: List<ItemWithContents>,
+        inside: List<Contained>,
+        animates: (Int) -> Boolean,
+    ): Pair<List<ItemWithContents>, List<ItemWithContents>> {
         fun key(it: MapItem) = listOf(it.x, it.y, it.z, it.shape, if (animates(it.shape)) -1 else it.frame)
         fun held(it: MapItem) = chunkOf(it.x, it.y) in chunks
         val inCache = HashMap<List<Int>, Int>()
@@ -26,7 +47,7 @@ class CachedArea(val map: Int, val chunks: Set<Int>, val items: List<MapItem>) {
             val k = key(item)
             if ((inCache[k] ?: 0) > 0) inCache[k] = inCache.getValue(k) - 1 else changed.merge(k, 1, Int::plus)
         }
-        val newFixed = fixed.filter { item ->
+        val newFixed = fixed.filter { (item) ->
             val k = key(item)
             val n = changed[k] ?: 0
             if (n > 0 && held(item)) {
@@ -35,20 +56,30 @@ class CachedArea(val map: Int, val chunks: Set<Int>, val items: List<MapItem>) {
             } else {
                 true
             }
-        }
+        }.toMutableList()
         // Ciò che resta degli oggetti in memoria oltre a quelli fissi è lo strato mobile.
         val fixedHere = HashMap<List<Int>, Int>()
-        newFixed.filter(::held).forEach { fixedHere.merge(key(it), 1, Int::plus) }
-        val newMovable = movable.filterNot(::held).toMutableList()
-        for (item in items) {
+        newFixed.filter { held(it.item) }.forEach { fixedHere.merge(key(it.item), 1, Int::plus) }
+        val newMovable = movable.filterNot { held(it.item) }.toMutableList()
+        val slots = HashMap<List<Int>, MutableList<Int>>()
+        items.forEachIndexed { i, item ->
             val k = key(item)
             val n = fixedHere[k]
             when {
-                n != null && n > 0 -> fixedHere[k] = n - 1
+                n != null && n > 0 -> {
+                    fixedHere[k] = n - 1
+                    slots.getOrPut(k) { mutableListOf() } += objects[i]
+                }
                 // Una seconda copia di uno scenario animato nello stesso punto: si butta.
                 n != null && animates(item.shape) -> Unit
-                else -> newMovable += item
+                else -> newMovable += ItemWithContents(item, Contained.records(inside, objects[i]))
             }
+        }
+        for (i in newFixed.indices) {
+            val item = newFixed[i].item
+            if (!held(item)) continue
+            val o = slots[key(item)]?.removeLastOrNull() ?: continue
+            newFixed[i] = ItemWithContents(item, Contained.records(inside, o))
         }
         return newFixed to newMovable
     }
@@ -71,6 +102,7 @@ class CachedArea(val map: Int, val chunks: Set<Int>, val items: List<MapItem>) {
             fun word(i: Int) = entry1.readUInt16(2 * i)
             val chunks = (0 until GRID * GRID).filter { word(HEADS + it) != 0 || word(HELD + it) != 0 }.toSet()
             val items = mutableListOf<MapItem>()
+            val numbers = mutableListOf<Int>()
             val seen = HashSet<Int>()
             for (head in HEADS until HEADS + GRID * GRID) {
                 var o = word(head)
@@ -82,11 +114,12 @@ class CachedArea(val map: Int, val chunks: Set<Int>, val items: List<MapItem>) {
                             x = w(0), y = w(1), z = b(2), shape = w(3), frame = b(4),
                             flags = w(5) and IN_CACHE.inv(), quality = w(6), npcnum = b(7), mapnum = b(8),
                         )
+                        numbers += o
                     }
                     o = w(9)
                 }
             }
-            return if (items.isEmpty()) null else CachedArea(word(0), chunks, items)
+            return if (items.isEmpty()) null else CachedArea(word(0), chunks, items, numbers)
         }
     }
 }

@@ -57,6 +57,31 @@ object MapReader {
     fun fixed(records: List<MapItem>, globs: Globs, typeFlags: TypeFlags): List<MapItem> =
         withGlobs(onMap(records, typeFlags), globs, typeFlags)
 
+    /** Gli oggetti sulla mappa, ognuno con il suo contenuto (load_nonfixed_with_contents del fork). */
+    fun withContents(records: List<MapItem>, typeFlags: TypeFlags): List<ItemWithContents> {
+        val result = mutableListOf<Pair<MapItem, MutableList<ByteArray>>>()
+        var depth = 0
+        for (item in records) {
+            while (depth > 0 && item.x != depth) depth--
+            if (depth > 0 && result.isNotEmpty()) result.last().second += item.toRecord() else result += item to mutableListOf()
+            if (typeFlags[item.shape].family == ShapeFamily.CONTAINER) depth++
+        }
+        return result.map { (item, inside) -> ItemWithContents(item, inside.fold(ByteArray(0)) { a, b -> a + b }) }
+    }
+
+    /** Gli oggetti fissi con il loro contenuto, glob espansi prima di ogni uovo (load_fixed_with_contents del fork). */
+    fun fixedWithContents(records: List<MapItem>, globs: Globs, typeFlags: TypeFlags): List<ItemWithContents> {
+        val result = mutableListOf<ItemWithContents>()
+        for (placed in withContents(records, typeFlags)) {
+            val egg = placed.item
+            if (typeFlags[egg.shape].family == ShapeFamily.GLOBEGG) {
+                withGlobs(listOf(egg), globs, typeFlags).dropLast(1).forEach { result += ItemWithContents(it) }
+            }
+            result += placed
+        }
+        return result
+    }
+
     /** Gli oggetti mobili sulla mappa (NONFIXED.DAT), senza il contenuto dei contenitori. */
     fun nonFixed(bytes: ByteArray, typeFlags: TypeFlags): List<MapItem> = onMap(records(bytes), typeFlags)
 }

@@ -14,6 +14,7 @@ import io.github.michelelopsdev.paganrebirth.engine.data.MapItem
 import io.github.michelelopsdev.paganrebirth.engine.data.MapReader
 import io.github.michelelopsdev.paganrebirth.engine.data.SaveGame
 import io.github.michelelopsdev.paganrebirth.engine.data.TypeFlags
+import io.github.michelelopsdev.paganrebirth.engine.data.WorldLayers
 import io.github.michelelopsdev.paganrebirth.engine.render.MapScene
 import io.github.michelelopsdev.paganrebirth.engine.render.SpriteFrame
 import io.github.michelelopsdev.paganrebirth.engine.render.SpriteSheet
@@ -77,17 +78,24 @@ class ExtractedGame private constructor(private val source: ResourceSource, val 
 
     /** Gli oggetti della mappa [map]; vuoti se la mappa non c'è. */
     fun map(map: Int): MapLayers {
+        val layers = worldLayers(map)
+        return MapLayers(layers.fixed.map { it.item }, layers.movable.map { it.item }, layers.actors)
+    }
+
+    /** Gli oggetti della mappa [map] con il loro contenuto, come map_layers del fork: servono al mondo vivo. */
+    fun worldLayers(map: Int): WorldLayers {
         val records = json<MapJson>(mapFile(map))?.items.orEmpty().map {
             MapItem(it.x, it.y, it.z, it.shape, it.frame, it.flags, it.quality, it.npcnum, it.mapnum, it.objid)
         }
-        val fixed = MapReader.fixed(records, globs, typeFlags)
-        val movable = nonFixed?.entry(map)?.let { MapReader.nonFixed(it, typeFlags) }.orEmpty()
+        val fixed = MapReader.fixedWithContents(records, globs, typeFlags)
+        val movable = nonFixed?.entry(map)?.let { MapReader.withContents(MapReader.records(it), typeFlags) }.orEmpty()
         val actors = itemCache?.actors(map).orEmpty()
-        val area = cachedArea?.takeIf { it.map == map } ?: return MapLayers(fixed, movable, actors)
-        // Intorno all'Avatar valgono gli oggetti che il gioco aveva in memoria (vedi CachedArea).
+        val carried = itemCache?.contents().orEmpty()
         val plain = MapReader.fixed(records, Globs(emptyList()), typeFlags)
-        val (heldFixed, heldMovable) = area.merge(plain, fixed, movable, ::animates)
-        return MapLayers(heldFixed, heldMovable, actors)
+        val area = cachedArea?.takeIf { it.map == map } ?: return WorldLayers(map, fixed, movable, actors, carried, plain)
+        // Intorno all'Avatar valgono gli oggetti che il gioco aveva in memoria (vedi CachedArea).
+        val (heldFixed, heldMovable) = area.mergeWithContents(plain, fixed, movable, carried, ::animates)
+        return WorldLayers(map, heldFixed, heldMovable, actors, carried, plain)
     }
 
     /** Se la shape si anima, come MapScene.animates (servono i fotogrammi, dal suo JSON). */
