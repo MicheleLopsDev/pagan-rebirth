@@ -157,6 +157,21 @@ class UsecodeVmTest {
         assertEquals(0 to 0, vm.heapSize(), "la lista della ricerca si libera alla fine")
     }
 
+    @Test
+    fun processesOfAnItemAreCountedAndKilled() {
+        val vm = vmFor(bytesOf(0x53, 0x52, 0xFC, 0xFF)) // suspend; salta indietro: non finisce mai
+        val timer = vm.spawnTimer(256, 2)
+        val walk = vm.spawnExternal(300, UsecodeVm.PATHFINDER)
+        assertEquals(2, vm.countProcesses(256, UsecodeVm.PROC_TYPE_ALL))
+        assertEquals(1, vm.countProcesses(0, UsecodeVm.PATHFINDER))
+        vm.tick()
+        vm.tick()
+        assertEquals(false, vm.alive(timer), "il timer finisce da solo")
+        vm.killItemProcesses(256, UsecodeVm.PROC_TYPE_ALL, except = 0)
+        assertEquals(0, vm.countProcesses(256, UsecodeVm.PROC_TYPE_ALL))
+        assertTrue(vm.alive(walk), "la camminata di un altro oggetto resta")
+    }
+
     private companion object {
         /** Il codice comincia alla posizione dell'evento 0; uno spawn inline nomina il codice a `offset + delta` (+ BASE). */
         const val START = 32 * 4

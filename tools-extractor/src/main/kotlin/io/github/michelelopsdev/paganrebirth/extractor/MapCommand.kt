@@ -39,16 +39,19 @@ fun mapCommand(map: Int, gameFolder: File, png: File): MapDrawing.Image? {
  * Restituisce true se tutto è andato bene.
  */
 fun fullCheckCommand(gameFolder: File, outputFolder: File, map: Int = FULL_CHECK_MAP): Boolean {
-    println("== 1/3 Estrazione di tutto ==")
+    println("== 1/4 Estrazione di tutto ==")
     val all = extractAllCommand(gameFolder, outputFolder)
     println()
-    println("== 2/3 Disegno della mappa $map ==")
+    println("== 2/4 Disegno della mappa $map ==")
     val png = defaultMapFile(map)
     val image = mapCommand(map, gameFolder, png)
     println()
-    println("== 3/3 Foglio di traduzione ==")
+    println("== 3/4 Foglio di traduzione ==")
     val sheetOk = exportCsvCommand(gameFolder, DEFAULT_SHEET)
     val sheet = if (sheetOk) importCsvCommand(gameFolder, DEFAULT_SHEET) else null
+    println()
+    println("== 4/4 Script ==")
+    val scripts = runEventsCommand(outputFolder, null)
 
     val graphicsOk = all.graphics.brokenShapes.isEmpty() && all.graphics.warnings.isEmpty()
     val films = all.films
@@ -71,6 +74,10 @@ fun fullCheckCommand(gameFolder: File, outputFolder: File, map: Int = FULL_CHECK
         (all.weapons.weapons > 0) to "Armi: ${all.weapons.weapons} nella tabella di U8.EXE",
         (catalog.fileCount > 0 && all.originalWarnings.isEmpty()) to "Catalogo: ${catalog.fileCount} file, ${catalog.totalBytes / (1024 * 1024)} MB " +
             "(${all.originalWarnings.size} file originali mancanti) in ${outputFolder.resolve(CatalogOutput.FILE).absolutePath}",
+        (scripts != null && scripts.report.failed == 0 && scripts.sameAsFork) to (scripts?.let {
+            "Script: ${it.report.events} eventi, ${it.report.failed} con errori, " +
+                if (it.sameAsFork) "stesse chiamate del fork" else "chiamate DIVERSE dal fork"
+        } ?: "Script: EUSECODE.FLX non trovato"),
     )
     println()
     println("== Riepilogo ==")

@@ -24,8 +24,11 @@ private const val USAGE = """uso: tools-extractor <comando>
                         rilegge il foglio e lo controlla: quanto è tradotto, errori, avvisi
   --map <numero> [png] [cartella]
                         disegna una mappa intera in un PNG (senza png: games/u8/map-NNN.png)
+  --run-events [evento] [estratto]
+                        fa girare gli script di tutte le classi (un evento, per esempio look, o tutti)
+                        con le funzioni native finte e confronta la traccia con quella del fork
   --full-check [cartella] [uscita]
-                        prova completa: --extract, mappa 3, foglio, riepilogo
+                        prova completa: --extract, mappa 3, foglio, script, riepilogo
 Senza cartella si usa u8.game.dir di local.properties; senza uscita, games/u8/estratto."""
 
 private const val DEFAULT_OUTPUT = "games/u8/estratto"
@@ -57,6 +60,11 @@ fun main(args: Array<String>) {
             val map = argument?.toIntOrNull() ?: fail("--map vuole il numero della mappa, per esempio --map 3")
             val png = args.getOrNull(2)?.let(::File) ?: defaultMapFile(map)
             if (mapCommand(map, gameFolder(args.getOrNull(3)), png) == null) exitProcess(1)
+        }
+        "--run-events" -> {
+            val extracted = File(args.getOrNull(2) ?: DEFAULT_OUTPUT)
+            val run = runEventsCommand(extracted, argument?.takeIf { it != "all" })
+            if (run == null || run.report.failed > 0 || (run.allEvents && !run.sameAsFork)) exitProcess(1)
         }
         "--full-check" -> {
             val ok = fullCheckCommand(gameFolder(argument), File(args.getOrNull(2) ?: DEFAULT_OUTPUT))

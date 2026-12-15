@@ -127,3 +127,34 @@ Test nuovi: 9 in `UsecodeVmTest`. Sono portati da `vm_fuzz.rs`: 300 programmi a 
 fine fermati dal limite, la pila piena che diventa un errore, lo spawn inline con `implies` e le variabili da un byte con il segno.
 Il test della barra di `getSliderInput` è rifatto con una funzione nativa finta. In più ci sono la funzione nativa che manca, gli
 spostamenti e una ricerca `loop` completa. Nel container passano tutti i 209 test dei quattro moduli, senza avvisi del compilatore.
+
+## Blocco 2b-3: fatto
+
+| File | Cosa fa |
+| --- | --- |
+| `usecode/EventRunner.kt` (`:engine-u8`) | Fa girare ogni evento di ogni classe su una macchina nuova, in un mondo finto con un solo oggetto, al massimo 30 tick, e scrive una traccia: ogni chiamata a una funzione nativa (processo, numero, argomenti), poi errori, processi rimasti, stringhe e liste vive, globali cambiate |
+| `RunEventsCommand.kt` (`:tools-extractor`) | `--run-events [evento] [estratto]`: legge `original/EUSECODE.FLX` dalla cartella estratta, fa girare gli eventi due volte (funzioni native che rispondono 0, e che rispondono (numero + chiamate già fatte) % 3, così gli script prendono anche le altre strade), stampa il resoconto e le impronte SHA-256 delle due tracce e le confronta con quelle del fork |
+| `RealScriptRunTest.kt` | Il confronto con il fork sui file veri, come test |
+| `.run/prova script.run.xml` | La configurazione **prova script** (`--run-events`); le configurazioni diventano 14 |
+| `MapCommand.kt` | **prova completa** ha un quarto passo, gli script, e un'undicesima riga nel riepilogo |
+
+Il confronto: un programma Rust, solo nel container, usa il fork con le funzioni native cambiate in modo da registrare le
+chiamate e rispondere come sopra, e scrive la stessa traccia. Le due impronte sono nel codice (`FORK_TRACES_SHA256`).
+
+Risultato nel container, sull'EUSECODE.FLX della 2.12 inglese:
+
+- 923 eventi girati in tutto; con le risposte a 0 ne finiscono 768 e 155 sono ancora in corso dopo 30 tick; con le risposte varie ne finiscono 819 e 104 sono ancora in corso; nessuno finisce con un errore;
+- **le due tracce sono identiche a quelle del fork**, nelle stesse chiamate, nello stesso ordine e con gli stessi argomenti;
+- per controllare che il confronto si accorga degli sbagli ho cambiato apposta il resto della divisione a 16 bit: l'impronta è cambiata subito. Poi ho rimesso il codice com'era;
+- **prova completa** dà 11 righe `[OK]` su 11; i test sono 211 (141 in `engine-u8`, 53 in `content-pack`, 15 in `tools-extractor`, 2 in `shared-ui`), senza avvisi del compilatore.
+
+Le funzioni native più chiamate (rispondono 0 fino al passo 2.3) sono 0x031, 0x0D2, 0x049 e 0x0CB: saranno le prime da
+scrivere nel passo 2.3.
+
+## Fine della sessione 8
+
+La prova del maintainer sul PC:
+
+1. Nella cartella del progetto: `git fetch` e `git reset --hard origin/main`, poi **Sync Gradle** in Android Studio.
+2. Lanciare **prova completa**: tutte le 11 righe del riepilogo devono essere `[OK]`, compresa l'ultima, "Script: 923 eventi, 0 con errori, stesse chiamate del fork".
+3. Se si vuole guardare solo gli script: **prova script** stampa il resoconto, le funzioni native più chiamate e le due impronte.
