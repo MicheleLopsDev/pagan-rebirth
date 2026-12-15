@@ -19,6 +19,7 @@ Ogni aspetto del progetto ha il suo documento. Leggere nell'ordine:
 13. [Sessione 3: mappe, glob, animazioni e armi in mano](13-sessione-3-mappe.md): numeri dei file veri, scelte su mappe JSON e ordine di disegno, classi, uscite, test e blocchi del blocco 1c.
 14. [Sessione 4: usecode e testi da tradurre](14-sessione-4-usecode-e-testi.md): quanti testi ci sono (6.048 diversi, circa 95.000 parole), scelte sul foglio di traduzione, classi, uscite, test e blocchi del blocco 1d.
 15. [Sessione 5: suoni, parlato e musica](15-sessione-5-suoni-parlato-musica.md): numeri dei file audio veri, il parlato e la traduzione, scelte, classi, uscite, test e blocchi della parte audio del blocco 1e.
+16. [Sessione 6: filmati, armi, catalogo ed estrazione completa](16-sessione-6-filmati-armi-catalogo.md): l'ultima sessione della fase 1, con `--extract` che estrae tutto e scrive il catalogo.
 
 ## Flusso di lavoro
 

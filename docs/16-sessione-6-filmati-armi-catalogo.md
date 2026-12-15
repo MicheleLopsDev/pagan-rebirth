@@ -1,0 +1,107 @@
+# Sessione 6: filmati, armi, catalogo ed estrazione completa
+
+*Scritto il 15 dicembre 2026.* Sesta e ultima sessione della [fase 1](05-fase-1-estrazione-risorse.md#8-piano-a-blocchi): il blocco 1f, più i filmati e la tabella delle armi spostati dalla sessione 5. Alla fine **un solo comando, `--extract`, estrae tutto** e scrive il catalogo; con questo la fase 1 è conclusa.
+
+Il maintainer è fuori casa: l'assistente scrive tutti i blocchi di seguito, li prova sul CD nel container e lascia **una sola prova** sul PC per quando torna, con **prova completa**.
+
+## 1. Cosa deve succedere
+
+1. `--extract-only films` scrive i due filmati:
+   - ogni immagine come PNG già composto sulla precedente, con la sua palette;
+   - le battute registrate in WAV;
+   - eventi e sottotitoli in JSON.
+2. `--extract-only weapons` legge la tabella delle armi dentro `U8.EXE` e la scrive in `weapons.json`.
+3. `--extract [cartella] [uscita]`:
+   - riconosce la copia;
+   - estrae tutto: grafica, mondo, script e testi, audio, filmati, armi;
+   - scrive `catalog.json`, con l'elenco di ogni file estratto, la sua dimensione e la sua impronta.
+4. **prova completa** usa `--extract` e aggiunge le righe di filmati, armi e catalogo al riepilogo.
+
+## 2. I numeri dei file veri
+
+Letti sul CD inglese con uno script di prova.
+
+| Cosa | Numero |
+| --- | --- |
+| `STATIC/EINTRO.SKF` (introduzione) | 354 voci: 3 palette, **294 immagini**, 8 battute registrate (29 secondi), 8 sottotitoli (54 parole), 53 eventi |
+| `STATIC/ENDGAME.SKF` (finale) | 422 voci: 6 palette, **410 immagini**, 2 battute (8 secondi), 2 sottotitoli vuoti, 25 eventi |
+| Schermo dei filmati | 320 x 200 pixel, 15 immagini al secondo (come ScummVM) |
+| Battute dei filmati | PCM 8 bit **con segno**, mono, 11.111 Hz, da 34 byte |
+| Tabella delle armi in `U8.EXE` | firma trovata una volta sola, a 888.924 byte; **7 impugnature** (shape 241, 243, 244, 245, 398, 399, 400) e **15 armi** |
+
+### 2.1 Come si compone un filmato
+
+Il fork legge i filmati con `u8data/src/skf.rs`; il lettore che li suona è in `u8engine` e riprende `SKFPlayer` di ScummVM. Le regole:
+
+- Si parte da uno schermo nero di 320 x 200 indici di palette.
+- A ogni immagine del filmato si leggono le voci in ordine:
+  - una **palette** (tipo 1) cambia i colori;
+  - un'**immagine** (tipo 2) è un fotogramma di shape, disegnato **sopra** lo schermo precedente nel suo punto di aggancio. Le parti trasparenti lasciano quello che c'era.
+- Gli **eventi** scattano al numero di immagine. Fanno partire musica, effetti e battute, cambiano velocità, sfumano in nero o in bianco, aspettano un certo numero di immagini e tolgono i sottotitoli.
+- Il **sottotitolo** di una battuta è la voce subito prima della battuta.
+
+Il lettore `ShapeReader.frameAt` scritto nella sessione 2 legge già questi fotogrammi: hanno 2 byte di tipo invece degli 8 delle shape.
+
+### 2.2 I sottotitoli e la traduzione
+
+Gli 8 sottotitoli dell'introduzione (54 parole) **non sono nello script**, quindi non sono nel foglio di traduzione. Escono in `films/intro.json`. Nella fase 3 vanno aggiunti al foglio con tipo `filmato`. È poco lavoro e non cambia il formato.
+
+## 3. Scelte (lasciate all'assistente: facilità e velocità)
+
+| Domanda | Scelta | Perché |
+| --- | --- | --- |
+| Un PNG per immagine o un video | **Un PNG per immagine**, già composto | Nessun codec da scrivere; il motore li mostra in fila a 15 al secondo; circa 700 PNG piccoli |
+| Le dissolvenze | **Non calcolate nei PNG**, solo negli eventi del JSON | Le fa il motore mentre suona, come ScummVM e il fork |
+| Il catalogo | **Un elenco piatto**: percorso, byte, impronta SHA-256 di ogni file estratto, più la copia del gioco e la versione dell'estrattore | Basta all'app per capire se l'estrazione è completa e aggiornata; niente di più complicato |
+| `--compare` con `u8tool` del fork | **Tolto** | Ogni decodifica è già stata confrontata con il fork, impronta per impronta (shape, ordine di disegno, suoni, musica). Rifarlo con un comando chiede Rust sul PC e non aggiunge niente |
+| Prova di prestazioni sul telefono | **Spostata alla fase 4** | Senza l'app Android non c'è niente da misurare |
+
+## 4. Classi e risorse
+
+| N. | Classe | Modulo | Cosa fa | Dal fork | Difficoltà |
+| --- | --- | --- | --- | --- | --- |
+| 1 | `Skf` | `:engine-u8` | Legge un filmato: eventi (`SkfEvent`), voci per tipo (palette, immagine, battuta, sottotitolo) | `skf.rs` | Facile |
+| 2 | `FilmScreen` | `:engine-u8` | Lo schermo 320 x 200: disegna un'immagine sopra la precedente, dà i pixel ARGB con la palette del momento | `SKFPlayer` di ScummVM | Facile |
+| 3 | `WeaponTable` | `:engine-u8` | Cerca la firma in `U8.EXE` e legge impugnature e armi | `weapons.rs` | Facile |
+| 4 | `FilmJson`, `WeaponsJson` | `:content-pack` | Le classi dei JSON di filmati e armi | Nuovo | Facile |
+| 5 | `FilmExtractor` | `:content-pack` | Scrive PNG, WAV e JSON dei filmati, e `weapons.json` | Nuovo | Facile |
+| 6 | `CatalogOutput` | `:content-pack` | Un'uscita che passa i file a quella vera e intanto prende nota di percorso, byte e impronta | Nuovo | Facile |
+| 7 | `CatalogJson` | `:content-pack` | `catalog.json`: copia del gioco, versione dell'estrattore, data, file | Nuovo | Facile |
+| 8 | `Main` | `:tools-extractor` | `--extract-only films` e `weapons`; `--extract`; `--full-check` usa `--extract`; configurazione **estrai tutto** | Si allarga | Facile |
+
+## 5. Formati di uscita
+
+| File | Contenuto |
+| --- | --- |
+| `films/intro/NNNN.png`, `films/endgame/NNNN.png` | Lo schermo dopo l'immagine numero NNNN (da 0001) |
+| `films/intro/line-NNN.wav` | La battuta della voce NNN del filmato, convertita in PCM 8 bit senza segno |
+| `films/intro.json`, `films/endgame.json` | Misure, immagini al secondo, eventi (immagine, azione con il nome, dato), voci (numero, tipo, PNG o WAV, sottotitolo con la posizione) |
+| `weapons.json` | Le shape delle impugnature e le 15 armi: shape, impugnatura, danno base e variabile, bonus di destrezza, armatura, tipo di danno |
+| `catalog.json` | Copia del gioco riconosciuta, versione dell'estrattore, numero di file, byte totali, e per ogni file percorso, byte e SHA-256 |
+
+## 6. Test
+
+| Test | Modulo | File del gioco? |
+| --- | --- | --- |
+| `Skf`: eventi fino a `0xFFFF`, voci per tipo, battuta stereo mescolata in mono | `:engine-u8` | No |
+| `FilmScreen`: un'immagine con buchi lascia sotto la precedente; la palette nuova cambia i colori | `:engine-u8` | No |
+| `WeaponTable`: il caso del test del fork (pugnale, 5 impugnature); senza firma niente | `:engine-u8` | No |
+| Byte a caso non fanno cadere niente | `:engine-u8` | No |
+| `FilmExtractor` e `CatalogOutput` su un gioco finto | `:content-pack` | No |
+| I file veri: 294 e 410 immagini, 10 battute, 15 armi | `:engine-u8` | Sì |
+| `--extract` sul CD: il catalogo elenca tutti i file scritti, con le impronte giuste | `:tools-extractor` | Sì |
+
+## 7. Casi limite
+
+- **Immagine che esce dallo schermo**: si taglia ai bordi.
+- **Voce di tipo sconosciuto** (40 nell'introduzione sono voci vuote): si salta, come ScummVM.
+- **`U8.EXE` mancante o di un'altra edizione senza firma**: `weapons.json` non si scrive e l'estrazione lo dice. Il fork cerca la firma apposta, così anche altre lingue dovrebbero funzionare.
+- **Copia non riconosciuta** con `--extract`: l'estrazione si fa lo stesso, ma il catalogo lo scrive e il riepilogo dà `[KO]`.
+
+## 8. Blocchi
+
+| Blocco | Cosa | Si vede |
+| --- | --- | --- |
+| 1f-1 | `Skf`, `FilmScreen`, `WeaponTable` con i loro test | Test verdi, anche i numeri veri |
+| 1f-2 | `FilmJson`, `WeaponsJson`, `FilmExtractor`, `--extract-only films` e `weapons` | I PNG dei filmati nel container |
+| 1f-3 | `CatalogOutput`, `catalog.json`, `--extract`, prova completa con `--extract`, configurazione **estrai tutto**, documenti | **Prova completa** quando il maintainer torna |

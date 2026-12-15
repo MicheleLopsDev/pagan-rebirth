@@ -34,6 +34,7 @@
 | 2026-12-13 | Sessione 5, blocco 1e-1: `Sample`, `Sonarc`, `SoundArchive`, `WavFile`; 132 effetti e 172 battute decodificati identici al fork. Trovato e corretto un errore del fork che perdeva 7 battute lunghe | [Sessione 5](15-sessione-5-suoni-parlato-musica.md#blocco-1e-1-fatto) |
 | 2026-12-13 | Sessione 5, blocco 1e-2: `XMidi`, `MidiFile`; i 33 brani si leggono identici al fork e si scrivono in MIDI standard con gli strumenti General MIDI | [Sessione 5](15-sessione-5-suoni-parlato-musica.md#blocco-1e-2-fatto) |
 | 2026-12-13 | Sessione 5, blocco 1e-3: `AudioExtractor`, `--extract-only audio`, configurazione **estrai audio**, prova completa con l'audio (sette righe). Fine della sessione 5 | [Sessione 5](15-sessione-5-suoni-parlato-musica.md#blocco-1e-3-fatto-da-provare-con-prova-completa) |
+| 2026-12-15 | Documento della sessione 6 (filmati, armi, catalogo, `--extract`): 294 + 410 immagini dei filmati, 15 armi in `U8.EXE`; `--compare` tolto, prova sul telefono spostata alla fase 4 | [Sessione 6](16-sessione-6-filmati-armi-catalogo.md) |
 | 2026-12-13 | Lista di classi e risorse della sessione 1 (scheletro, riconoscimento della 2.12, archivi Flex), in quattro blocchi | [Sessione 1](11-sessione-1-scheletro-e-flex.md) |
 | 2026-12-13 | Stima dei tempi: circa 19-32 giorni di lavoro, 4-7 settimane in calendario | [Stima dei tempi](10-stima-dei-tempi.md) |
 | 2026-12-13 | La patch 2.12: i dati del CD sono già aggiornati; le modifiche nel programma diventano requisiti del motore | [La patch 2.12](09-la-patch-2-12.md) |
