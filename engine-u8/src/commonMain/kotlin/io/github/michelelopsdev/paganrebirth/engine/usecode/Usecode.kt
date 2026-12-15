@@ -24,7 +24,12 @@ class Usecode(private val flex: FlexArchive) {
     val classCount: Int get() = maxOf(flex.entryCount - 2, 0)
 
     /** I byte della classe, o null se è vuota o troppo corta per avere gli eventi. */
-    fun classBytes(c: Int): ByteArray? = flex.entry(c + 2)?.takeIf { it.size > CODE_START }
+    fun classBytes(c: Int): ByteArray? = classes.getOrNull(c)
+
+    // Le classi lette una volta sola: la macchina degli script le legge a ogni istruzione.
+    private val classes: Array<ByteArray?> by lazy {
+        Array(classCount) { c -> flex.entry(c + 2)?.takeIf { it.size > CODE_START } }
+    }
 
     /** Il nome della classe ("ORLOK"), o null se la classe non c'è. */
     fun className(c: Int): String? {

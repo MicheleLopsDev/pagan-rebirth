@@ -112,3 +112,18 @@ solo le funzioni native.
 Test nuovi: 10 (pila, heap, globali, ricerche), tra cui quelli del fork portati (`overflow_and_underflow_are_errors`,
 `call_and_return`, `string_lists_dedupe_and_remove_by_text`, `search_scripts_read_as_scummvm_does`).
 Nel container passano tutti i 200 test dei quattro moduli, senza avvisi del compilatore.
+
+## Blocco 2b-2: fatto
+
+| File | Cosa fa |
+| --- | --- |
+| `usecode/UsecodeVm.kt` | I processi (script, nativi, a tempo), il tick con turni da 20.000 istruzioni, lo spawn che gira subito (al massimo 64 livelli), le attese, `terminate`, `killItemProcesses`, `countProcesses`, al massimo 1.024 processi, i puntatori a 32 bit (pila di un processo, oggetti, globali, stringhe), `eventClass` |
+| `usecode/Interpreter.kt` | Le istruzioni da 0x00 a 0x7A come `exec.rs`, con le correzioni del fork: salti che girano su 16 bit, spostamenti con gli operandi al contrario, flag degli Antichi, variabile del `loop` a 0 alla fine |
+| `usecode/Intrinsics.kt` | L'interfaccia delle funzioni native: una funzione che manca vale 0 e si conta in `missing` |
+| `usecode/Usecode.kt` | Le classi si leggono una volta sola (prima ogni lettura copiava i byte dall'archivio) |
+| `usecode/UsecodeStack.kt` | Nuovo `copy()` per lo spawn inline |
+
+Test nuovi: 9 in `UsecodeVmTest`. Sono portati da `vm_fuzz.rs`: 300 programmi a caso che non fanno cadere niente, gli spawn senza
+fine fermati dal limite, la pila piena che diventa un errore, lo spawn inline con `implies` e le variabili da un byte con il segno.
+Il test della barra di `getSliderInput` è rifatto con una funzione nativa finta. In più ci sono la funzione nativa che manca, gli
+spostamenti e una ricerca `loop` completa. Nel container passano tutti i 209 test dei quattro moduli, senza avvisi del compilatore.

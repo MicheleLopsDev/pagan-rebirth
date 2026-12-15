@@ -72,6 +72,15 @@ class UsecodeStack {
     /** L'indirizzo di bp + [offset]; fuori dai limiti dà -1, che non corrisponde a niente. */
     fun bpAt(offset: Int): Int = (bp + offset).takeIf { it >= 0 } ?: -1
 
+    /** Una copia indipendente (lo spawn inline fa girare il resto della funzione su una copia del frame). */
+    fun copy() = UsecodeStack().also {
+        it.classId = classId
+        it.ip = ip
+        it.bp = bp
+        it.sp = sp
+        memory.copyInto(it.memory)
+    }
+
     fun call(classId: Int, ip: Int) {
         push2(this.classId)
         push2(this.ip)
