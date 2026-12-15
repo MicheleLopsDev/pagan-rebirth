@@ -49,7 +49,7 @@ class CatalogOutput(private val output: ExtractOutput) : ExtractOutput {
 
     companion object {
         /** Si alza quando cambia il formato di uscita: l'app capisce che deve estrarre di nuovo. */
-        const val EXTRACTOR_VERSION = 1
+        const val EXTRACTOR_VERSION = 2
         const val FILE = "catalog.json"
     }
 }

@@ -69,8 +69,8 @@ fun fullCheckCommand(gameFolder: File, outputFolder: File, map: Int = FULL_CHECK
         (films.films > 0 && films.warnings.isEmpty()) to "Filmati: ${films.films}, ${films.pictures} immagini, " +
             "${films.lines} battute, ${films.subtitles} sottotitoli, ${films.warnings.size} avvisi",
         (all.weapons.weapons > 0) to "Armi: ${all.weapons.weapons} nella tabella di U8.EXE",
-        (catalog.fileCount > 0) to "Catalogo: ${catalog.fileCount} file, ${catalog.totalBytes / (1024 * 1024)} MB in " +
-            outputFolder.resolve(CatalogOutput.FILE).absolutePath,
+        (catalog.fileCount > 0 && all.originalWarnings.isEmpty()) to "Catalogo: ${catalog.fileCount} file, ${catalog.totalBytes / (1024 * 1024)} MB " +
+            "(${all.originalWarnings.size} file originali mancanti) in ${outputFolder.resolve(CatalogOutput.FILE).absolutePath}",
     )
     println()
     println("== Riepilogo ==")

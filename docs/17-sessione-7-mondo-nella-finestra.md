@@ -70,7 +70,7 @@ Dalla [valutazione di fattibilità](04-fattibilita-tutto-kotlin.md#5-le-tre-scel
 | N. | Classe | Modulo | Cosa fa | Dal fork | Difficoltà |
 | --- | --- | --- | --- | --- | --- |
 | 1 | `ItemCache` | `:engine-u8` | I personaggi di una mappa da `ITEMCACH.DAT` (voce 0, colonne di numeri); l'Avatar è il numero 1 | `load_actors` | Facile |
-| 2 | `Globs.expand` | `:engine-u8` | L'espansione dei glob su una lista di oggetti, usata sia da `MapReader` sia dalla lettura del JSON | Già in `MapReader`, si sposta | Facile |
+| 2 | `Globs` e `MapReader.fixed` | `:engine-u8` | L'espansione dei glob anche su una lista di oggetti letta dal JSON (fatto: senza una `Globs.expand` nuova, vedi blocco 2a-1) | Già in `MapReader` | Facile |
 | 3 | `OriginalFiles` | `:content-pack` | Copia `U8SAVE.000` e `EUSECODE.FLX` in `original/`, dentro `--extract`; il catalogo li elenca | Nuovo | Facile |
 | 4 | `ExtractedGame` | `:content-pack` | Apre la cartella estratta: controlla il catalogo e la versione; dà `TypeFlags`, gli oggetti di una mappa (fissi più glob, mobili, personaggi), la posizione dell'Avatar, il JSON di una shape | Nuovo | Media |
 | 5 | `Camera` | `:engine-u8` | Centro della vista, gradini dello zoom (1, 1,25, 1,5, 1,75, 2, 2,5, 3, 3,5, 4, 5, 6, 7, 8), al massimo 1.920 x 1.200 pixel visti, il rettangolo visto per una finestra | `view.rs` | Facile |
@@ -123,3 +123,21 @@ L'ultimo confronto è il più importante: `MapRenderer` è stato confrontato con
 | 2a-3 | `:shared-ui`, `:desktop`, `WorldScreen`, configurazione **finestra**, documenti | **Prova del maintainer**: **prova completa**, poi **finestra** |
 
 Come al solito l'assistente scrive tutto il codice, a blocchi, con un commit e un push alla fine di ognuno, e lascia una sola prova a fine sessione.
+
+## Blocco 2a-1: fatto
+
+- **File in `:engine-u8`** (`engine/data`):
+  - `ItemCache.kt`: `ItemCache(voce 0 di ITEMCACH.DAT, voce 0 di NPCDATA.DAT)`; `actor(numero)` dà mappa e oggetto (con la parte alta del fotogramma), `actors(mappa)` i personaggi di una mappa.
+  - `CachedArea.kt` (**nuovo rispetto al piano**): la zona che il gioco aveva in memoria quando ha salvato, dalla voce 1 di `ITEMCACH.DAT`. Anche la partita nuova ce l'ha, intorno all'Avatar: 908 blocchi della mappa 3, con 2.823 oggetti. `merge` mette quegli oggetti al posto di quelli dei file, come `map_layers` del fork: un oggetto fisso che non c'è più sparisce, uno nuovo diventa mobile. La mappa PNG della fase 1 non ne teneva conto. Nella partita nuova cambia poco, ma nei salvataggi servirà.
+  - `Globs` si costruisce anche da una lista già letta, e `MapReader.fixed` anche dai record già letti. Così l'espansione dei glob resta in un posto solo e non serve una `Globs.expand` nuova.
+- **File in `:content-pack`**:
+  - `OriginalFiles.kt`: copia `SAVEGAME/U8SAVE.000` e `USECODE/EUSECODE.FLX` in `original/`.
+  - `ExtractedGame.kt`: `ExtractedGame.open(sorgente)` dà `Opening.Ready`, `Missing` o `Outdated`. Poi ci sono `maps`, `typeFlags`, `map(numero)` (`MapLayers` con fissi, mobili e personaggi, con la zona in memoria), `avatar()`, `shapeSheet(shape)`, `animates(shape)` e `read(percorso)`. `ResourceSource` è l'interfaccia che legge un file della cartella: sul PC da disco, su Android dalla memoria dell'app.
+  - `CatalogOutput.EXTRACTOR_VERSION` passa a 2.
+- **File in `:tools-extractor`**: `--extract` copia i file originali e il riepilogo di **prova completa** li conta nella riga del catalogo.
+- **Test**:
+  - `ItemCacheTest` 2, `CachedAreaTest` 4 (in `:engine-u8`);
+  - `ExtractedGameTest` 4 (in `:content-pack`): oggetti di una mappa con glob, contenitori, mobili e personaggi; cartella mancante o vecchia; senza partita nuova; copia dei file originali;
+  - `RealExtractedGameTest` 1 (in `:tools-extractor`, sui file veri): la mappa 3 dalla cartella estratta ha gli stessi oggetti di quella dai file originali fuori dalla zona in memoria, e dentro ci sono gli oggetti della memoria.
+- **Numeri veri**: mappa 3 con 20.775 oggetti fissi, 127 mobili e 9 personaggi. L'**Avatar** parte dalla mappa 3, a x 14.527, y 5.887, z 8. Gli altri personaggi della partita nuova sono su altre mappe o li mettono a posto gli script, che arrivano nel passo 2.2.
+- **Provato**: tutti i test dei tre moduli passano, senza avvisi del compilatore; `--extract` scrive `original/` e il catalogo con la versione 2.

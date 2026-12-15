@@ -51,8 +51,11 @@ object MapReader {
     }
 
     /** Gli oggetti fissi di una mappa, glob espansi, come li vede il gioco. */
-    fun fixed(bytes: ByteArray, globs: Globs, typeFlags: TypeFlags): List<MapItem> =
-        withGlobs(onMap(records(bytes), typeFlags), globs, typeFlags)
+    fun fixed(bytes: ByteArray, globs: Globs, typeFlags: TypeFlags): List<MapItem> = fixed(records(bytes), globs, typeFlags)
+
+    /** Lo stesso, dai record già letti (maps/NNN.json della cartella estratta). */
+    fun fixed(records: List<MapItem>, globs: Globs, typeFlags: TypeFlags): List<MapItem> =
+        withGlobs(onMap(records, typeFlags), globs, typeFlags)
 
     /** Gli oggetti mobili sulla mappa (NONFIXED.DAT), senza il contenuto dei contenitori. */
     fun nonFixed(bytes: ByteArray, typeFlags: TypeFlags): List<MapItem> = onMap(records(bytes), typeFlags)
