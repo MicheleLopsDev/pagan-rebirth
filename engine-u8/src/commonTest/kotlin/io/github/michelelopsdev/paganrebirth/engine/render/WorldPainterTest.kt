@@ -17,7 +17,7 @@ class WorldPainterTest {
     fun `disegna nella vista con l'ordine della scena`() {
         // La shape 2 sta più avanti (x e y più grandi): si disegna dopo e copre la 1 dove si toccano.
         val items = listOf(MapItem(x = 64, y = 64, shape = 2), MapItem(x = 32, y = 32, shape = 1))
-        val scene = MapScene(items, TypeFlags(ByteArray(3 * TypeFlags.RECORD_SIZE))) { sheets[it]?.frames.orEmpty() }
+        val scene = MapScene(items, TypeFlags(ByteArray(3 * TypeFlags.RECORD_SIZE)), { sheets[it]?.frames.orEmpty() })
         val view = ScreenRect(-4, 0, 8, 20)
         val target = FrameBuffer(view.width, view.height)
         val drawn = WorldPainter(scene) { sheets[it] }.paint(view, target)

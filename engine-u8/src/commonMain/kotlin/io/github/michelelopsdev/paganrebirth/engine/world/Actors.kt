@@ -1,5 +1,5 @@
-// Porting di facing di crates/u8engine/src/world/actors.rs e facing_by di avatar.rs. Il resto dei personaggi
-// (animazioni, code, combattimento) arriva con il passo 2.4.
+// Porting di facing di crates/u8engine/src/world/actors.rs e facing_by di avatar.rs. Le azioni dei personaggi sono
+// in Acting.kt.
 package io.github.michelelopsdev.paganrebirth.engine.world
 
 import io.github.michelelopsdev.paganrebirth.engine.data.ActorAction
@@ -21,10 +21,10 @@ fun World.facingBy(item: MapItem, exact: Boolean): Int? {
 }
 
 /**
- * Dove guarda [id]: come lo mostra il suo fotogramma. (Il fork guarda anche la direzione dell'ultima azione, per i
- * fotogrammi che non sono di camminata o di riposo: arriva con le azioni dei personaggi, al passo 2.4.)
+ * Dove guarda [id]: come lo mostra il suo fotogramma o (un fotogramma che non è di camminata o di riposo, come quello
+ * di un incantesimo) la direzione dell'ultima azione, come la tiene l'originale.
  */
 fun World.facing(id: Int): Int? {
     val it = get(id) ?: return null
-    return facingBy(it, true) ?: facingBy(it, false)
+    return facingBy(it, true) ?: lastDir(id) ?: facingBy(it, false)
 }

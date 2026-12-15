@@ -1,4 +1,4 @@
-// Porting di World di crates/u8engine/src/world.rs (senza le parti dei personaggi, che arrivano con il passo 2.4).
+// Porting di World di crates/u8engine/src/world.rs.
 package io.github.michelelopsdev.paganrebirth.engine.world
 
 import io.github.michelelopsdev.paganrebirth.engine.data.Contained
@@ -42,6 +42,12 @@ class World internal constructor(val map: Int, internal val shapes: WorldShapes)
      * solo il posto di quello che ha dentro (almeno 1), non la sua misura. Falso: come il DOS ([roomTaken]).
      */
     var roomyBags = false
+
+    /** Chi combatte, le azioni dei personaggi in corso e in coda, l'ultima azione di ognuno ([Acting.kt]). */
+    val people = ActorState()
+
+    /** Gli effetti a tempo in corso ([Sprites.kt]). */
+    val sprites = Sprites()
 
     val size: Int get() = entries.size
 

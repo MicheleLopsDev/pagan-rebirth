@@ -3,6 +3,7 @@ package io.github.michelelopsdev.paganrebirth.engine.usecode
 import io.github.michelelopsdev.paganrebirth.engine.world.Stats
 import io.github.michelelopsdev.paganrebirth.engine.world.World
 import io.github.michelelopsdev.paganrebirth.engine.world.searchArea
+import io.github.michelelopsdev.paganrebirth.engine.world.tickActing
 
 /** Com'è andata la prova sul mondo: quante cose, quanti eventi, quante frasi e domande, errori, funzioni mancanti. */
 data class WorldRunReport(val items: Int, val events: Int, val barks: Int, val asks: Int, val errors: Int, val missing: Map<Int, Int>)
@@ -12,8 +13,9 @@ data class WorldRunReport(val items: Int, val events: Int, val barks: Int, val a
  * le funzioni native vere, e scrive una traccia riga per riga, uguale a quella del programma di confronto con il fork
  * (docs/19, punto 3.2): `A` le cose, `I` ogni evento, `C` e `=` ogni chiamata con il suo risultato, `U` quello che
  * vede il giocatore (le frasi si leggono subito, alle domande si dà l'ultima risposta), `Q` il lavoro per il gioco,
- * `R` errori e processi alla fine, `D` le cose cambiate. Le funzioni della palette non ci sono ancora (sessione 10)
- * e il fork per il confronto le lascia fuori.
+ * `R` errori e processi alla fine, `D` le cose cambiate. Le azioni dei personaggi vanno avanti davvero, un passo per
+ * tick prima degli script ([tickActing]); camminate, telecamera ed effetti si danno per fatti subito
+ * ([InstantRequests]). Le funzioni della palette non ci sono ancora e il fork per il confronto le lascia fuori.
  */
 object WorldRunner {
     const val RANGE = 2048
@@ -58,6 +60,9 @@ object WorldRunner {
             drain()
             var t = 0
             while (vm.running() > 0 && t < MAX_TICKS) {
+                // Le azioni in corso, come il tick del gioco prima degli script.
+                world.tickActing()
+                for (pid in world.people.ended.toList().also { world.people.ended.clear() }) vm.finish(pid, 0)
                 vm.tick()
                 t++
                 drain()

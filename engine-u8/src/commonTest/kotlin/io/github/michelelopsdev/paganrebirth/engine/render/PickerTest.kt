@@ -24,7 +24,7 @@ class PickerTest {
     private val items = listOf(MapItem(x = 32, y = 32, shape = 1), MapItem(x = 40, y = 40, shape = 2))
 
     private fun pick(sheets: Map<Int, SpriteSheet>, x: Int, y: Int, typeFlags: TypeFlags = flags()): Int? {
-        val scene = MapScene(items, typeFlags) { sheets[it]?.frames.orEmpty() }
+        val scene = MapScene(items, typeFlags, { sheets[it]?.frames.orEmpty() })
         return Picker.pick(scene, { sheets[it] }, x, y)?.index
     }
 
@@ -59,7 +59,7 @@ class PickerTest {
         assertTrue(sheet.opaque(0, 3, 0, flip = true))
         assertTrue(!sheet.opaque(0, -1, 0, flip = true))
         val flipped = MapItem(x = 32, y = 32, shape = 1, flags = ItemFlag.FLIPPED)
-        val scene = MapScene(listOf(flipped), flags()) { sheet.frames }
+        val scene = MapScene(listOf(flipped), flags(), { sheet.frames })
         assertEquals(0, Picker.pick(scene, { sheet }, 3, 8)?.index)
         assertNull(Picker.pick(scene, { sheet }, -2, 8))
     }

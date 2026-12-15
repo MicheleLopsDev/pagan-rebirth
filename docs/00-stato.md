@@ -36,6 +36,7 @@
 | 2026-12-13 | Sessione 5, blocco 1e-3: `AudioExtractor`, `--extract-only audio`, configurazione **estrai audio**, prova completa con l'audio (sette righe). Fine della sessione 5 | [Sessione 5](15-sessione-5-suoni-parlato-musica.md#blocco-1e-3-fatto-da-provare-con-prova-completa) |
 | 2026-12-15 | Documento della sessione 6 (filmati, armi, catalogo, `--extract`): 294 + 410 immagini dei filmati, 15 armi in `U8.EXE`; `--compare` tolto, prova sul telefono spostata alla fase 4 | [Sessione 6](16-sessione-6-filmati-armi-catalogo.md) |
 | 2026-12-15 | Sessione 6, blocco 1f-1: `Skf`, `FilmScreen`, `WeaponTable`; i due filmati e le 15 armi si leggono | [Sessione 6](16-sessione-6-filmati-armi-catalogo.md#blocco-1f-1-fatto) |
+| 2026-12-15 | Sessione 10, blocco 2d-1: le azioni dei personaggi (`Acting`), le 14 funzioni dei personaggi nel `WorldHost`, gli effetti a tempo (`Sprites`), la scena che si aggiorna a pezzi; `--run-world` con le azioni vere è ancora uguale al fork. Suono sul PC: Java Sound | [Sessione 10](20-sessione-10-mondo-che-si-muove.md#blocco-2d-1-fatto) |
 | 2026-12-15 | Documento della sessione 10: il mondo che si muove (azioni dei personaggi, scenario, uova, effetti, telecamera, colori, audio). Prova completa della sessione 9 fatta sul PC via Remote Control: 266 test e 12 righe [OK] | [Sessione 10](20-sessione-10-mondo-che-si-muove.md) |
 | 2026-12-15 | Sessione 9, blocco 2c-4: nella **finestra** un clic guarda e un doppio clic usa; frasi, domande e letture con i caratteri del gioco; sessione 9 finita nel codice | [Sessione 9](19-sessione-9-funzioni-native-e-mondo-vivo.md#blocco-2c-4-fatto) |
 | 2026-12-15 | Sessione 9, blocco 2c-3: le altre funzioni native (185 su 192, manca la palette), `--run-world` e **prova mondo**: guarda e usa su 192 cose della mappa 3 fanno le stesse cose del fork, riga per riga | [Sessione 9](19-sessione-9-funzioni-native-e-mondo-vivo.md#blocco-2c-3-fatto) |
@@ -65,13 +66,13 @@
 ## In corso
 
 - Sessione 9 finita: prova completa riuscita sul PC (266 test, 12 righe [OK]); manca la prova a mano della **finestra**.
-- Sessione 10: documento scritto, in attesa delle scelte del maintainer.
+- Sessione 10: blocco 2d-1 fatto; prossimo il blocco 2d-2 (tick del gioco, telecamera, inizio della partita, `--run-opening`).
 - Revisione dei documenti da parte del maintainer.
 
 ## Prossimi passi
 
 1. Il maintainer prova la **finestra** (passi 3-5 di [Fine della sessione 9](19-sessione-9-funzioni-native-e-mondo-vivo.md#fine-della-sessione-9)).
-2. Il maintainer sceglie come suona il PC (punto 3.3 della [sessione 10](20-sessione-10-mondo-che-si-muove.md#33-da-scegliere-per-il-maintainer)); poi blocco 2d-1.
+2. Blocchi 2d-2, 2d-3 e 2d-4 della [sessione 10](20-sessione-10-mondo-che-si-muove.md#8-blocchi), poi una sola prova del maintainer.
 
 ## Decisioni aperte
 

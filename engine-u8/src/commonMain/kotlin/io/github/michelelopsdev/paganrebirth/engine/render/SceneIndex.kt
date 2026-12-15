@@ -9,8 +9,14 @@ class SceneIndex(rects: List<ScreenRect?>) {
     private val cells = HashMap<Long, MutableList<Int>>()
 
     init {
-        rects.forEachIndexed { i, rect -> if (rect != null) forCells(rect) { key -> cells.getOrPut(key) { mutableListOf() } += i } }
+        rects.forEachIndexed { i, rect -> if (rect != null) add(i, rect) }
     }
+
+    /** Mette l'oggetto [i] nelle celle che [rect] tocca. */
+    fun add(i: Int, rect: ScreenRect) = forCells(rect) { key -> cells.getOrPut(key) { mutableListOf() } += i }
+
+    /** Toglie l'oggetto [i] dalle celle che [rect] tocca (il rettangolo con cui era stato messo). */
+    fun remove(i: Int, rect: ScreenRect) = forCells(rect) { key -> cells[key]?.remove(i) }
 
     /** Gli oggetti che possono toccare [view], senza doppioni, in ordine di posizione nella lista di partenza. */
     fun within(view: ScreenRect): List<Int> {

@@ -14,11 +14,11 @@ data class WorldRun(val report: WorldRunReport, val fingerprint: String) {
 
 /**
  * L'impronta SHA-256 della traccia di "guarda" e "usa" su tutte le cose entro 2048 dall'Avatar nella mappa 3 della
- * partita nuova, fatta dal fork (open-ultima8-italian 0.8.11) con le sue funzioni native vere, tranne quelle della
- * palette e dei personaggi che si muovono (sessione 10). Il programma Rust che la calcola sta solo nel container
- * dell'assistente (docs/19, punto 3.2).
+ * partita nuova, fatta dal fork (open-ultima8-italian 0.8.11) con le sue funzioni native vere (tranne quelle della
+ * palette) e le azioni dei personaggi che vanno avanti un passo per tick (docs/20, blocco 2d-1). Il programma Rust che
+ * la calcola sta solo nel container dell'assistente (docs/19, punto 3.2).
  */
-const val FORK_WORLD_TRACE_SHA256 = "5677711be580674738a00ef85193488d5627ac2589e093ada4df8322c4249c9c"
+const val FORK_WORLD_TRACE_SHA256 = "95f0194819a65b237f7e0b915e49abcb6b03b73a5ddcbc96f7fdf8614575e19e"
 
 /** La mappa della prova sul mondo. */
 const val RUN_WORLD_MAP = 3

@@ -77,10 +77,6 @@ class WorldView(private val game: ExtractedGame, private val decode: (ByteArray)
         val target = buffer?.takeIf { it.width == view.width && it.height == view.height } ?: FrameBuffer(view.width, view.height)
         buffer = target
         val live = liveSession()
-        if (session.scene !== scene) {
-            scene = session.scene
-            painter = WorldPainter(scene) { sheet(it) }
-        }
         painter.paint(view, target, cutaway)
         live?.overlay?.draw(target) { id -> live.rectOf(id)?.let { ScreenRect(it.x - view.x, it.y - view.y, it.width, it.height) } }
         // Il rettangolo comincia a un pixel intero: lo spostamento rimette il centro nel mezzo della finestra.

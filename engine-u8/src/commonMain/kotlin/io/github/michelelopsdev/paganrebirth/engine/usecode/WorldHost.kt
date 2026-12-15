@@ -4,9 +4,11 @@ package io.github.michelelopsdev.paganrebirth.engine.usecode
 import io.github.michelelopsdev.paganrebirth.engine.data.ItemFlag
 import io.github.michelelopsdev.paganrebirth.engine.data.MapItem
 import io.github.michelelopsdev.paganrebirth.engine.world.Equip
+import io.github.michelelopsdev.paganrebirth.engine.world.Monsters
 import io.github.michelelopsdev.paganrebirth.engine.world.Npc
 import io.github.michelelopsdev.paganrebirth.engine.world.Stats
 import io.github.michelelopsdev.paganrebirth.engine.world.World
+import io.github.michelelopsdev.paganrebirth.engine.world.animFrame
 import io.github.michelelopsdev.paganrebirth.engine.world.ascend
 import io.github.michelelopsdev.paganrebirth.engine.world.canAdd
 import io.github.michelelopsdev.paganrebirth.engine.world.canExistAt
@@ -18,25 +20,35 @@ import io.github.michelelopsdev.paganrebirth.engine.world.contents
 import io.github.michelelopsdev.paganrebirth.engine.world.destroy
 import io.github.michelelopsdev.paganrebirth.engine.world.etherealTop
 import io.github.michelelopsdev.paganrebirth.engine.world.facing
+import io.github.michelelopsdev.paganrebirth.engine.world.fighters
 import io.github.michelelopsdev.paganrebirth.engine.world.holds
+import io.github.michelelopsdev.paganrebirth.engine.world.inCombat
+import io.github.michelelopsdev.paganrebirth.engine.world.isActing
 import io.github.michelelopsdev.paganrebirth.engine.world.isVoid
+import io.github.michelelopsdev.paganrebirth.engine.world.lastAnim
 import io.github.michelelopsdev.paganrebirth.engine.world.moveToMap
+import io.github.michelelopsdev.paganrebirth.engine.world.play
 import io.github.michelelopsdev.paganrebirth.engine.world.pushEthereal
 import io.github.michelelopsdev.paganrebirth.engine.world.putInto
+import io.github.michelelopsdev.paganrebirth.engine.world.queue
+import io.github.michelelopsdev.paganrebirth.engine.world.queued
 import io.github.michelelopsdev.paganrebirth.engine.world.rangeBetween
 import io.github.michelelopsdev.paganrebirth.engine.world.searchArea
 import io.github.michelelopsdev.paganrebirth.engine.world.searchSurface
+import io.github.michelelopsdev.paganrebirth.engine.world.setInCombat
+import io.github.michelelopsdev.paganrebirth.engine.world.setTarget
 import io.github.michelelopsdev.paganrebirth.engine.world.setVoid
 import io.github.michelelopsdev.paganrebirth.engine.world.slotFree
 import io.github.michelelopsdev.paganrebirth.engine.world.slotOf
+import io.github.michelelopsdev.paganrebirth.engine.world.stopActing
 import io.github.michelelopsdev.paganrebirth.engine.world.sweep
+import io.github.michelelopsdev.paganrebirth.engine.world.target
+import io.github.michelelopsdev.paganrebirth.engine.world.waitOnActing
 import io.github.michelelopsdev.paganrebirth.engine.world.weight
 import io.github.michelelopsdev.paganrebirth.engine.world.wornZ
+import kotlin.math.abs
 
-/**
- * [Host] sopra un [World] vivo e i numeri dei personaggi. Le parti dei personaggi che si muovono e combattono
- * (animazioni, code, bersagli, createActor) restano alle risposte di riserva di [Host] fino al passo 2.4.
- */
+/** [Host] sopra un [World] vivo e i numeri dei personaggi, con le loro azioni ([Acting.kt]). */
 class WorldHost(val world: World, val stats: Stats) : Host {
     override fun item(id: Int): MapItem? = world.get(id)
 
@@ -169,4 +181,63 @@ class WorldHost(val world: World, val stats: Stats) : Host {
     override fun moveTo(id: Int, x: Int, y: Int, z: Int) = world.moveToMap(id, x, y, z)
 
     override fun dir(id: Int): Int = world.facing(id) ?: 4
+
+    override fun createActor(id: Int, shape: Int, frame: Int): Boolean {
+        val av = world.get(World.AVATAR) ?: return false
+        val taken = world.get(id)?.let { it.flags and ItemFlag.ETHEREAL == 0 || !world.isVoid(id) } == true
+        if (taken) return false // preso da quando è stata fatta la lista
+        world.putActor(MapItem(shape = shape, frame = frame, flags = ItemFlag.IN_NPC_LIST, npc = id, npcnum = id and 0xFF, mapnum = av.mapnum))
+        world.pushEthereal(id)
+        val kind = Monsters[shape]
+        fun roll(range: Pair<Int, Int>) = range.first + world.roll(maxOf(range.second - range.first, 0) + 1)
+        val hp = kind?.let { roll(it.hp) } ?: 0
+        val dex = kind?.let { roll(it.dex) } ?: 0
+        if (stats[id] != null) {
+            stats[id] = Npc(hp = hp, dex = dex, alignment = (kind?.alignment ?: 0) and 0xF, enemies = (kind?.alignment ?: 0) shr 4)
+        }
+        return true
+    }
+
+    override fun inCombat(id: Int): Boolean = world.inCombat(id)
+
+    override fun setInCombat(id: Int, on: Boolean) = world.setInCombat(id, on)
+
+    /** Il bersaglio di [id]; 0 se è morto. */
+    override fun target(id: Int): Int {
+        val t = world.target(id).now
+        return if (stats[t]?.dead == true) 0 else t
+    }
+
+    override fun setTarget(id: Int, target: Int) = world.setTarget(id, target)
+
+    override fun fightingNear(id: Int, range: Int): Boolean {
+        val me = world.get(id) ?: return false
+        fun up(t: Int) = stats[t]?.let { !it.dead && it.feigning == 0 } == true
+        return world.fighters().any { t ->
+            t != id && up(t) && world.get(t)?.let { maxOf(abs(it.x - me.x), abs(it.y - me.y)) <= range } == true
+        }
+    }
+
+    override fun busy(id: Int): Boolean = world.isActing(id)
+
+    override fun lastAnim(id: Int): Int = world.lastAnim(id)
+
+    override fun stopActing(id: Int) = world.stopActing(id)
+
+    override fun play(id: Int, action: Int, dir: Int): Int? = if (stats[id]?.animLock == true) 0 else world.play(id, action, dir)
+
+    override fun waitOnActing(id: Int, pid: Int) = world.waitOnActing(id, pid)
+
+    override fun queued(id: Int): Int = world.queued(id)
+
+    override fun queue(id: Int, action: Int, dir: Int, pid: Int): Boolean {
+        if (stats[id]?.animLock == true) return false
+        world.queue(id, action, dir, pid)
+        return true
+    }
+
+    override fun animFrame(shape: Int, action: Int, dir: Int, step: Int): AnimFrame? {
+        val len = world.shapes.anim(shape, action)?.frames?.getOrNull(dir)?.size ?: return null
+        return world.animFrame(shape, action, dir, step)?.let { (frame, flip) -> AnimFrame(frame, flip, len) }
+    }
 }

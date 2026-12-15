@@ -67,7 +67,9 @@ L'audio non si confronta: si prova a orecchio.
 
 Consiglio **A**: niente da installare, ed è abbastanza per sentire il gioco. Se più avanti la musica non piace, si può aggiungere un SoundFont scelto da te, senza cambiare il resto.
 
-**2. Quanto è grande la sessione.** Propongo **una sessione sola con quattro blocchi** (sotto), con l'audio per ultimo. Se preferisci arrivare prima alla prova, l'audio può diventare la sessione 11. La do per buona salvo obiezioni.
+**Scelto il 15 dicembre 2026: A**, Java Sound (il maintainer ha detto di proseguire con la proposta).
+
+**2. Quanto è grande la sessione.** Propongo **una sessione sola con quattro blocchi** (sotto), con l'audio per ultimo. Se preferisci arrivare prima alla prova, l'audio può diventare la sessione 11. La do per buona salvo obiezioni. **Tenuta così**: l'audio è il blocco 2d-4.
 
 ## 4. Classi e risorse
 
@@ -117,3 +119,30 @@ Nessun formato nuovo. Si leggono dalla cartella estratta `anim.json` (già letto
 | 2d-4 | `GameAudio` e `JvmAudio`: effetti, musica, voce | Si sente il gioco. **Prova del maintainer**: **prova completa** e la **finestra** (l'inizio della partita, Devon, suoni e musica) |
 
 Come al solito l'assistente scrive tutto il codice, a blocchi, con un commit e un push alla fine di ognuno, e lascia una sola prova a fine sessione.
+
+## Blocco 2d-1: fatto
+
+**Codice** (tutto in `:engine-u8`, salvo dove detto):
+
+| File | Cosa c'è |
+| --- | --- |
+| `world/Moves.kt` | `Point`, `WALK_STEP` e le mosse che controllano gli urti: `tryMoveAir`, `tryMove`, `tryWalk`, `frameStep`, `stepFrom` (da `collision.rs`) |
+| `world/Acting.kt` | `ActorState` (chi combatte, azioni in corso e in coda, chi le aspetta, ultima azione e direzione, suoni dei passi) e le funzioni del mondo: `play`, `playPart`, `playBackwards`, `queue`, `queued`, `waitOnActing`, `stopActing`, `tickActing`, `animFrame`, combattimento e bersagli (da `world/actors.rs`) |
+| `world/Monsters.kt` | I 29 mostri del gioco (punti ferita, destrezza, schieramento...) che `createActor` usa per i personaggi creati dagli script |
+| `world/Sprites.kt` | Gli effetti a tempo: `startSprite` mette una cosa usa e getta, `tickSprites` ne cambia il fotogramma e la toglie alla fine, svegliando lo script che aspetta (da `sprites.rs`, senza le fiamme del Flame Sting, che sono del combattimento) |
+| `world/World.kt`, `world/Actors.kt` | `people` e `sprites` nel mondo; la direzione di un personaggio tiene quella della sua ultima azione quando il fotogramma non la dice |
+| `usecode/WorldHost.kt` | Le 14 funzioni dei personaggi ora vere: `createActor`, `inCombat`, `setInCombat`, `target`, `setTarget`, `fightingNear`, `busy`, `lastAnim`, `stopActing`, `play`, `waitOnActing`, `queued`, `queue`, `animFrame` |
+| `usecode/WorldRunner.kt` | A ogni tick, prima degli script, le azioni vanno avanti di un passo e chi le aspettava viene svegliato, come `Game::tick` del fork |
+| `render/MapScene.kt`, `render/SceneIndex.kt` | `MapScene.update(posto, cosa, sparita)`: cambia una cosa sola (anche nuova, in fondo) e solo le sue celle dell'indice; gli spaccati dei tetti si rifanno solo se cambia un tetto |
+| `:shared-ui` `GameSession.kt`, `WorldView.kt` | La scena ha un posto per ogni voce del mondo e si aggiorna solo dove il mondo è cambiato (prima si rifaceva tutta, circa 13 ms); a ogni tick azioni ed effetti vanno avanti; gli effetti chiesti dagli script partono davvero. Camminate e telecamera restano "fatte subito" fino al blocco 2d-2 |
+
+**Confronto con il fork**: il programma Rust è tornato al `host.rs` originale del fork, con lo stesso passo delle azioni prima degli script. Le due tracce di `--run-world` (192 cose, 384 eventi, 1.400 righe) sono uguali; la nuova impronta è in `FORK_WORLD_TRACE_SHA256`.
+
+**Test**: 278 in tutto (`:engine-u8` 182, `:content-pack` 53, `:tools-extractor` 36, `:shared-ui` 7). Nuovi:
+
+- `ActingRangeTest` (5): i fotogrammi delle azioni semplici, che girano in tondo e a due passi; lo spostamento di un fotogramma.
+- `MapSceneUpdateTest` (3): spostare, togliere e aggiungere una cosa dà lo stesso disegno di una scena rifatta da capo.
+- `RealActingTest` (4, con il gioco vero, dai test del fork `tests/people.rs`): una guardia di Tenebrae cammina e resta girata dove cammina; una posa da incantesimo tiene la sua direzione; un'azione in coda sveglia lo script che la aspetta; un effetto mostra i fotogrammi giusti per il tempo giusto e poi sparisce.
+
+**Nella finestra** (provata nel container): la mappa 3 si disegna come prima, il doppio clic su Devon apre il suo saluto.
+
