@@ -105,3 +105,23 @@ Gli 8 sottotitoli dell'introduzione (54 parole) **non sono nello script**, quind
 | 1f-1 | `Skf`, `FilmScreen`, `WeaponTable` con i loro test | Test verdi, anche i numeri veri |
 | 1f-2 | `FilmJson`, `WeaponsJson`, `FilmExtractor`, `--extract-only films` e `weapons` | I PNG dei filmati nel container |
 | 1f-3 | `CatalogOutput`, `catalog.json`, `--extract`, prova completa con `--extract`, configurazione **estrai tutto**, documenti | **Prova completa** quando il maintainer torna |
+
+## Blocco 1f-1: fatto
+
+- **File in `:engine-u8`**:
+  - Pacchetto nuovo `engine/film/`:
+    - `Skf.kt`: `Skf(flex)` con `events` (`SkfEvent`, con i nomi delle azioni), `objectCount`, e `objectAt(voce)`. Quest'ultimo dà uno dei `SkfObject`: `PaletteChange`, `Picture`, `Line`, `Subtitle` o `Other`.
+    - `FilmScreen.kt`: lo schermo 320 x 200. `draw(fotogramma)` disegna sopra la precedente, `palette` è quella del momento, `argb()` dà i pixel; `FRAME_RATE = 15`.
+  - `engine/data/WeaponTable.kt`: `WeaponTable.parse(byte di U8.EXE)` dà `holdShapes` (le shape delle impugnature) e `weapons` (`Weapon`).
+- **Test**:
+  - `SkfTest` 5 (in `commonTest`):
+    - eventi;
+    - voci per tipo, con la battuta stereo mescolata come nel fork;
+    - un'immagine con un buco sopra la precedente, e la palette che cambia i colori;
+    - la tabella delle armi con il caso del test del fork;
+    - byte a caso.
+  - `RealFilmFilesTest` 2 (in `jvmTest`):
+    - introduzione: 3 palette, 294 immagini, 8 battute, 8 sottotitoli, 53 eventi;
+    - finale: 6 palette, 410 immagini, 2 battute, 2 sottotitoli, 25 eventi;
+    - 15 armi e 7 impugnature in `U8.EXE`.
+- **Provato**: 107 test su 107 in `engine-u8`, senza avvisi del compilatore.
