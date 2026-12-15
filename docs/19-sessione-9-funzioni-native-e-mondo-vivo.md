@@ -140,3 +140,27 @@ Nessun formato nuovo. Si leggono dalla cartella estratta le mappe, `typeflag.jso
 | 2c-4 | `Picker`, `TextPainter`, `GameSession`, clic e doppio clic nella finestra, frasi, domande e letture | **Prova del maintainer**: **prova completa** e la **finestra** (aprire una porta, leggere un cartello, parlare con qualcuno) |
 
 Come al solito l'assistente scrive tutto il codice, a blocchi, con un commit e un push alla fine di ognuno, e lascia una sola prova a fine sessione.
+
+## Blocco 2c-1: fatto
+
+Fatto in due parti, con una pausa chiesta dal maintainer in mezzo.
+
+| File | Cosa fa |
+| --- | --- |
+| `data/ItemWithContents.kt` | `ItemWithContents` (una cosa con i record di quello che contiene) e `Contained` (una cosa dentro qualcos'altro, dalla cache degli oggetti) |
+| `data/WorldLayers.kt` | Tutto quello che serve per costruire il mondo di una mappa, contenuto compreso |
+| `data/ItemCache.kt`, `CachedArea.kt`, `MapReader.kt` | Il contenuto dei contenitori: quello che portano i personaggi, quello che c'è nei bauli della zona in memoria e nei file. `MapLayers` per il disegno resta com'era e ora si ricava da `WorldLayers` |
+| `world/World.kt` | Il mondo vivo: le cose per numero, la griglia da 256 unità, aggiungere, togliere, cambiare, le cose cambiate per ridisegnare |
+| `world/WorldEntry.kt`, `Bounds.kt`, `WorldShapes.kt` | Una cosa con la sua scatola e le sue caratteristiche; quello che il mondo deve sapere delle shape |
+| `world/WorldContents.kt` | Dentro e fuori dai contenitori, le cose portate, distruggere con il contenuto che cade, il vuoto e la pila eterea |
+| `world/WorldSearch.kt` | Ricerche per zona e per superficie nell'ordine delle liste dei blocchi, distanze, `canReach` |
+| `world/Collision.kt` | Le domande: `canExistAt`, `fits`, `roomFor`, `clearAt`, `freeAt`, `landSupport`, `floorUnder`, `onATop`, `groundBelow`, `ceiling`, `sameFloor`, `contacts` |
+| `world/Scenery.kt`, `Eggs.kt`, `FastArea.kt` | Lo scenario animato, quando parte un uovo, l'area veloce intorno all'Avatar |
+| `ExtractedGame` | `worldLayers(map)`, `worldShapes`, `world(map)` |
+
+Test nuovi: 12 in `WorldTest` (con un mondo piccolo scritto a mano, compresi i test del fork sul raggio delle uova e
+sull'area veloce) e `RealWorldTest`. Questo carica il mondo della mappa 3 della partita nuova e lo confronta con il fork
+(`World::build` con `U8SAVE.000`, un programma Rust solo nel container). Risultato: 20.940 voci, 20.911 sulla mappa, 29 dentro
+qualcosa, 18.940 venute da un glob, 31 uova, 31 cose animate, una somma di controllo di posizioni, shape, fotogrammi, numeri e
+contenitori, e la ricerca intorno all'Avatar con le stesse 13 cose nello stesso ordine. **Tutto è uguale al fork.** Il mondo si
+carica in circa 170 ms. Nel container passano tutti i 224 test dei quattro moduli, senza avvisi del compilatore.

@@ -36,6 +36,7 @@
 | 2026-12-13 | Sessione 5, blocco 1e-3: `AudioExtractor`, `--extract-only audio`, configurazione **estrai audio**, prova completa con l'audio (sette righe). Fine della sessione 5 | [Sessione 5](15-sessione-5-suoni-parlato-musica.md#blocco-1e-3-fatto-da-provare-con-prova-completa) |
 | 2026-12-15 | Documento della sessione 6 (filmati, armi, catalogo, `--extract`): 294 + 410 immagini dei filmati, 15 armi in `U8.EXE`; `--compare` tolto, prova sul telefono spostata alla fase 4 | [Sessione 6](16-sessione-6-filmati-armi-catalogo.md) |
 | 2026-12-15 | Sessione 6, blocco 1f-1: `Skf`, `FilmScreen`, `WeaponTable`; i due filmati e le 15 armi si leggono | [Sessione 6](16-sessione-6-filmati-armi-catalogo.md#blocco-1f-1-fatto) |
+| 2026-12-15 | Sessione 9, blocco 2c-1: il mondo vivo (`World`: cose, contenitori, ricerche, collisioni, scenario, uova, area veloce); la mappa 3 della partita nuova si carica uguale al fork | [Sessione 9](19-sessione-9-funzioni-native-e-mondo-vivo.md#blocco-2c-1-fatto) |
 | 2026-12-15 | Documento della sessione 9: funzioni native e mondo vivo (porte, cartelli, dialoghi con il mouse nella finestra), confrontati con il fork | [Sessione 9](19-sessione-9-funzioni-native-e-mondo-vivo.md) |
 | 2026-12-15 | Sessione 8, blocco 2b-3: `--run-events` e **prova script**; i 923 eventi degli script fanno le stesse chiamate del fork (due impronte uguali); prova completa con 11 righe `[OK]`. Sessione 8 finita nel codice | [Sessione 8](18-sessione-8-macchina-usecode.md#blocco-2b-3-fatto) |
 | 2026-12-15 | Sessione 8, blocco 2b-2: la macchina degli script (`UsecodeVm`, `Interpreter`, `Intrinsics`) con i test del fork portati | [Sessione 8](18-sessione-8-macchina-usecode.md#blocco-2b-2-fatto) |
@@ -59,7 +60,6 @@
 
 ## In corso
 
-- **In pausa su richiesta del maintainer (15 dicembre 2026, 18:05 UTC)**, a metà del blocco 2c-1. Fatto e provato: contenuto dei contenitori (`ItemWithContents`, `Contained`, `WorldLayers`, `ExtractedGame.worldLayers`), il pacchetto `engine/world` (`World`, contenitori, ricerche, collisioni solo domande, scenario animato, uova, area veloce) con 12 test. Manca: il test sui file veri (il mondo della mappa 3 si carica come la zona in memoria), l'adattatore `WorldShapes` di `ExtractedGame`, la sezione del blocco in docs/19. Si riprende da lì quando il maintainer lo dice.
 
 - Revisione dei documenti da parte del maintainer.
 

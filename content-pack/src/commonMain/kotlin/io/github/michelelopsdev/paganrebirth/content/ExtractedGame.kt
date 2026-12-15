@@ -18,6 +18,8 @@ import io.github.michelelopsdev.paganrebirth.engine.data.WorldLayers
 import io.github.michelelopsdev.paganrebirth.engine.render.MapScene
 import io.github.michelelopsdev.paganrebirth.engine.render.SpriteFrame
 import io.github.michelelopsdev.paganrebirth.engine.render.SpriteSheet
+import io.github.michelelopsdev.paganrebirth.engine.world.World
+import io.github.michelelopsdev.paganrebirth.engine.world.WorldShapes
 
 /** Legge un file della cartella estratta, per percorso relativo ("maps/003.json"); null se non c'è. */
 fun interface ResourceSource {
@@ -97,6 +99,16 @@ class ExtractedGame private constructor(private val source: ResourceSource, val 
         val (heldFixed, heldMovable) = area.mergeWithContents(plain, fixed, movable, carried, ::animates)
         return WorldLayers(map, heldFixed, heldMovable, actors, carried, plain)
     }
+
+    /** Le shape come le vuole il mondo vivo: TYPEFLAG e fotogrammi dagli atlanti estratti. */
+    val worldShapes: WorldShapes = object : WorldShapes {
+        override val typeFlags: TypeFlags get() = this@ExtractedGame.typeFlags
+        override fun frameCount(shape: Int) = frames(shape).size
+        override fun hasPixels(shape: Int, frame: Int) = (frames(shape).getOrNull(frame)?.width ?: 0) > 0
+    }
+
+    /** Il mondo vivo della mappa [map] nella partita nuova. */
+    fun world(map: Int): World = World.build(worldLayers(map), worldShapes)
 
     /** Se la shape si anima, come MapScene.animates (servono i fotogrammi, dal suo JSON). */
     fun animates(shape: Int): Boolean {
