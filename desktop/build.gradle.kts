@@ -33,6 +33,7 @@ val extractedDir: String = run {
 compose.desktop {
     application {
         mainClass = "io.github.michelelopsdev.paganrebirth.desktop.MainKt"
-        jvmArgs("-Du8.extracted.dir=$extractedDir", "-Dstdout.encoding=UTF-8")
+        // --enable-native-access: Skiko (la grafica di Compose) usa codice nativo, e senza Java 24+ stampa un avviso.
+        jvmArgs("-Du8.extracted.dir=$extractedDir", "-Dstdout.encoding=UTF-8", "--enable-native-access=ALL-UNNAMED")
     }
 }

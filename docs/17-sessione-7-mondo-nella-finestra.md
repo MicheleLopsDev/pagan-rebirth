@@ -185,3 +185,5 @@ La prova del maintainer sul PC:
    - la rotella o + e - per lo zoom;
    - PagSu e PagGiù per cambiare mappa;
    - T per togliere i tetti.
+
+**Provata sul PC del maintainer il 15 dicembre 2026**: 190 test superati (121 in `engine-u8`, 53 in `content-pack`, 14 in `tools-extractor`, 2 in `shared-ui`), 10 righe `[OK]` in **prova completa**, e la finestra mostra l'inizio del gioco come nel container. Dopo la prova ho aggiunto `--enable-native-access=ALL-UNNAMED` ai `jvmArgs` di `:desktop`, per togliere l'avviso di Java su Skiko, la libreria grafica di Compose.
