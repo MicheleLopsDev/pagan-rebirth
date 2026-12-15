@@ -1,0 +1,94 @@
+# Sessione 8: la macchina virtuale dell'Usecode
+
+*Scritto il 15 dicembre 2026.* Seconda sessione della [fase 2](06-fase-2-porting-rust-kotlin.md#3-ordine-del-porting): il passo 2.2, **la macchina virtuale dell'Usecode senza grafica**. È il blocco 2b.
+
+## 1. Cosa deve succedere
+
+L'Usecode è il codice compilato degli script del gioco, in `EUSECODE.FLX`. Lo legge già la fase 1 (`Usecode`, `Opcodes`, `Disassembler`), che ne ha estratto i testi. In questa sessione lo si fa **girare**:
+
+- una macchina virtuale in Kotlin esegue le istruzioni, come `u8engine/src/usecode` del fork;
+- gli script sono **processi cooperativi**: ognuno ha la sua pila, ne gira un pezzo a ogni tick, può aspettare un altro processo e può farne partire di nuovi;
+- la macchina ha la sua memoria per **stringhe e liste** (heap), i **flag globali** del gioco e le **ricerche di oggetti** dell'istruzione `loop`;
+- le **funzioni native** (intrinsics: muovere un oggetto, far parlare qualcuno, aprire una porta) arrivano nel passo 2.3. Per ora sono un'interfaccia: chi chiama decide cosa rispondono. Nei test le registra e risponde 0.
+
+**La prova**: lo stesso script del gioco, eseguito dal fork e da Pagan Rebirth, deve fare **le stesse chiamate alle funzioni native, nello stesso ordine e con gli stessi argomenti**. Si confronta su tutti gli eventi di tutte le classi, con un'impronta SHA-256, come per i suoni e la musica della fase 1.
+
+Nella finestra non cambia niente: è lavoro sotto il cofano.
+
+## 2. Cosa c'è nel fork
+
+| File del fork | Righe | Cosa fa |
+| --- | --- | --- |
+| `usecode/stack.rs` | 126 | La pila di un processo: push e pop da 1, 2, 4 byte, variabili locali, chiamata e ritorno |
+| `usecode/heap.rs` | 217 | Stringhe e liste, con un numero ciascuna: crea, copia, unisci, togli, confronta |
+| `usecode/vm/memory.rs` | 74 | Puntatori a 32 bit (segmento e posizione): pila di un processo, oggetto, flag globali, stringhe |
+| `usecode/vm.rs` | 245 | La macchina: processi, tick, `event_class` (quale classe risponde a un evento) |
+| `usecode/vm/procs.rs` | 259 | Far partire, aspettare, finire e uccidere i processi |
+| `usecode/vm/exec.rs` | 427 | L'interprete: le circa 110 istruzioni |
+| `usecode/vm/messages.rs` | 151 | Cosa gli script chiedono all'interfaccia (`UiEvent`) e al gioco (`Request`) |
+| `usecode/search.rs` | 150 | Le ricerche di `loop`: oggetti in un'area, sopra o sotto un oggetto, in un contenitore |
+| `usecode/host.rs` (solo l'interfaccia `Host`) | circa 200 | Cosa gli script vedono del mondo: oggetti, proprietà delle shape, aree |
+| `tests/vm_fuzz.rs` | 182 | Programmi a caso che non devono far cadere niente, e programmi scritti a mano controllati con `UCMachine` di ScummVM |
+
+In tutto circa 1.850 righe di Rust. Le funzioni native (`usecode/intrinsics`, circa 1.800 righe) e `WorldHost`, che collega la macchina al mondo vero, restano per il passo 2.3.
+
+## 3. Scelte
+
+### 3.1 Scelte dell'assistente (facilità e velocità)
+
+| Domanda | Scelta | Perché |
+| --- | --- | --- |
+| Come sono fatte le funzioni native adesso | **Un'interfaccia `Intrinsics`** con un solo metodo: numero, argomenti, contesto. Il fork restituisce 0 per quelle che non ha, e qui si fa lo stesso | Nel passo 2.3 si scrive la tabella vera senza toccare la macchina |
+| Dove sta il disegno del mondo per gli script | **Un'interfaccia `Host`**, come nel fork; per ora la implementano solo i test | Il collegamento al mondo vero (`WorldHost`) ha bisogno delle funzioni native e delle collisioni |
+| Byte o numeri | **La pila resta un array di byte**, come nell'originale: gli script leggono e scrivono a metà delle variabili | Lo fa il fork, lo fa ScummVM; è l'unico modo per essere uguali in tutti i casi |
+| Interi senza segno | Maschere esplicite (`and 0xFFFF`) in poche funzioni di lettura e scrittura della pila | È il rischio segnato nel [documento della fase 2](06-fase-2-porting-rust-kotlin.md#4-rischi-principali): si tiene tutto in un posto |
+| Il confronto con il fork | Un piccolo programma Rust **solo nel container**, che non va nel repository, fa girare gli eventi con il fork e scrive l'impronta. Nel repository finisce solo l'impronta | Come per i suoni: niente Rust sul PC del maintainer, niente dati del gioco nel repository |
+
+### 3.2 Niente da scegliere per il maintainer
+
+Questa sessione è un porting fedele: c'è un modo solo di fare le cose, cioè quello del fork. Se durante il lavoro salta fuori una scelta vera, la chiedo con una scheda.
+
+## 4. Classi e risorse
+
+| N. | Classe | Modulo | Cosa fa | Dal fork | Difficoltà |
+| --- | --- | --- | --- | --- | --- |
+| 1 | `UsecodeStack` | `:engine-u8` | La pila di un processo | `stack.rs` | Facile |
+| 2 | `UsecodeHeap` | `:engine-u8` | Stringhe e liste | `heap.rs` | Media |
+| 3 | `GlobalFlags` | `:engine-u8` | I flag globali, letti a bit | `vm/memory.rs` | Facile |
+| 4 | `UiEvent`, `Request` | `:engine-u8` | Cosa gli script chiedono all'interfaccia e al gioco | `vm/messages.rs` | Facile |
+| 5 | `Host`, `Intrinsics` | `:engine-u8` | Le due interfacce verso il mondo e verso le funzioni native | `host.rs`, `intrinsics/mod.rs` (solo `call`) | Facile |
+| 6 | `UsecodeVm` | `:engine-u8` | Processi, tick, attese, `eventClass` | `vm.rs`, `vm/procs.rs` | Media |
+| 7 | `Interpreter` | `:engine-u8` | Le istruzioni, una per una | `vm/exec.rs`, `vm/memory.rs` | Difficile |
+| 8 | `ItemSearch` | `:engine-u8` | Le ricerche di `loop` | `search.rs` | Media |
+| 9 | `--run-events` | `:tools-extractor` | Fa girare un evento (per esempio `look`) di tutte le classi con le funzioni native finte. Stampa quanti finiscono, quanti aspettano, quanti sbagliano, le funzioni native più chiamate e l'impronta | Nuovo | Facile |
+
+## 5. Formati
+
+Nessun formato nuovo. La macchina legge `original/EUSECODE.FLX` dalla cartella estratta, copiata lì nella sessione 7.
+
+## 6. Test
+
+| Test | Modulo | Con i file veri |
+| --- | --- | --- |
+| `UsecodeStack`: push e pop, locali, chiamata e ritorno, pila piena | `:engine-u8` | No |
+| `UsecodeHeap`: stringhe e liste, copie, unioni, confronti, numeri mai usati | `:engine-u8` | No |
+| `vm_fuzz.rs` portato: programmi a caso senza cadute, troppi processi fermati, pila piena come errore, le istruzioni controllate con ScummVM | `:engine-u8` | No |
+| Processi: uno aspetta l'altro, uno finisce, quelli di un oggetto si uccidono | `:engine-u8` | No |
+| **Tutti gli eventi di tutte le classi: stesse chiamate alle funzioni native del fork** (impronta SHA-256) | `:tools-extractor` | Sì |
+
+## 7. Casi limite
+
+- **Bytecode rotto o istruzione sconosciuta**: il processo finisce con un errore contato, la macchina va avanti, come nel fork.
+- **Script che girano all'infinito**: dopo 20.000 istruzioni il processo cede il turno.
+- **Troppi processi** (più di 1.024) o troppo annidati (più di 64): i nuovi si rifiutano, con un errore contato.
+- **Funzione nativa sconosciuta**: restituisce 0 e si conta, come nel fork.
+
+## 8. Blocchi
+
+| Blocco | Cosa | Si vede |
+| --- | --- | --- |
+| 2b-1 | `UsecodeStack`, `UsecodeHeap`, `GlobalFlags`, `UiEvent`, `Request`, `Host`, `Intrinsics`, con i loro test | Test verdi |
+| 2b-2 | `UsecodeVm`, `Interpreter`, `ItemSearch`, i test di `vm_fuzz.rs` portati | Programmi scritti a mano girano come in ScummVM |
+| 2b-3 | `--run-events`, il confronto con il fork sui file veri, la configurazione **prova script**, una riga in più in **prova completa**, i documenti | **Prova del maintainer**: **prova completa** |
+
+Come al solito l'assistente scrive tutto il codice, a blocchi, con un commit e un push alla fine di ognuno, e lascia una sola prova a fine sessione.

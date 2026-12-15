@@ -36,6 +36,7 @@
 | 2026-12-13 | Sessione 5, blocco 1e-3: `AudioExtractor`, `--extract-only audio`, configurazione **estrai audio**, prova completa con l'audio (sette righe). Fine della sessione 5 | [Sessione 5](15-sessione-5-suoni-parlato-musica.md#blocco-1e-3-fatto-da-provare-con-prova-completa) |
 | 2026-12-15 | Documento della sessione 6 (filmati, armi, catalogo, `--extract`): 294 + 410 immagini dei filmati, 15 armi in `U8.EXE`; `--compare` tolto, prova sul telefono spostata alla fase 4 | [Sessione 6](16-sessione-6-filmati-armi-catalogo.md) |
 | 2026-12-15 | Sessione 6, blocco 1f-1: `Skf`, `FilmScreen`, `WeaponTable`; i due filmati e le 15 armi si leggono | [Sessione 6](16-sessione-6-filmati-armi-catalogo.md#blocco-1f-1-fatto) |
+| 2026-12-15 | Documento della sessione 8: la macchina virtuale dell'Usecode, confrontata con il fork | [Sessione 8](18-sessione-8-macchina-usecode.md) |
 | 2026-12-15 | Sessione 7, blocco 2a-3: moduli `:shared-ui` e `:desktop`, configurazione **finestra** con il mondo, zoom, mappe e tetti | [Sessione 7](17-sessione-7-mondo-nella-finestra.md#blocco-2a-3-fatto) |
 | 2026-12-15 | Sessione 7, blocco 2a-2: telecamera, indice, atlanti e `WorldPainter`; la mappa 3 disegnata dal motore nuovo è identica al PNG della fase 1, una vista grande si disegna in 12-25 ms | [Sessione 7](17-sessione-7-mondo-nella-finestra.md#blocco-2a-2-fatto) |
 | 2026-12-15 | Sessione 7, blocco 2a-1: il mondo si legge dalla cartella estratta (`ExtractedGame`), con personaggi, Avatar e zona in memoria della partita nuova | [Sessione 7](17-sessione-7-mondo-nella-finestra.md#blocco-2a-1-fatto) |
@@ -58,7 +59,7 @@
 ## Prossimi passi
 
 1. Il maintainer prova la sessione 7 sul PC: **prova completa**, poi **finestra** ([passi](17-sessione-7-mondo-nella-finestra.md#fine-della-sessione-7)).
-2. Documento della sessione 8, passo 2.2: la macchina virtuale dell'Usecode senza grafica.
+2. Sessione 8, blocchi 2b-1, 2b-2, 2b-3: la macchina virtuale dell'Usecode.
 
 ## Decisioni aperte
 
