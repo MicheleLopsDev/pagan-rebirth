@@ -66,7 +66,7 @@
 ## In corso
 
 - Sessione 9 finita: prova completa riuscita sul PC (266 test, 12 righe [OK]); manca la prova a mano della **finestra**.
-- Sessione 10: blocco 2d-1 fatto; prossimo il blocco 2d-2 (tick del gioco, telecamera, inizio della partita, `--run-opening`).
+- Sessione 10: blocco 2d-1 fatto. **In pausa** su richiesta del maintainer (15 dicembre 2026, sera): il blocco 2d-2 (tick del gioco, telecamera, inizio della partita, `--run-opening`) non è iniziato.
 - Revisione dei documenti da parte del maintainer.
 
 ## Prossimi passi
