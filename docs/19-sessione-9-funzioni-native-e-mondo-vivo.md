@@ -82,6 +82,8 @@ Le due tracce devono essere uguali. Così si controllano insieme le funzioni nat
 
 Consiglio la **A**: resta fedele al gioco, usa quello che la fase 1 ha già estratto e serve proprio per controllare la traduzione.
 
+**Scelta del maintainer (15 dicembre 2026): A, con i caratteri del gioco.**
+
 **Come si divide il passo 2.3.** Propongo **due sessioni**: questa (mondo, cose, uova, dialoghi, clic nella finestra) e la sessione 10 (le funzioni dei personaggi che muovono e animano, suoni e musica, colori, telecamera), che si appoggia sull'inizio del passo 2.4. Una sessione sola sarebbe troppo lunga per una prova sola. La do per buona salvo obiezioni.
 
 ## 4. Classi e risorse

@@ -64,7 +64,7 @@
 ## Prossimi passi
 
 1. Il maintainer fa la prova della sessione 8 (**prova completa**, vedi [Fine della sessione 8](18-sessione-8-macchina-usecode.md#fine-della-sessione-8)) e prova a mano spostamento, zoom, mappe e tetti nella **finestra**.
-2. Il maintainer sceglie come scrivere frasi e domande ([Sessione 9](19-sessione-9-funzioni-native-e-mondo-vivo.md#33-da-scegliere-per-il-maintainer)); poi la sessione 9, blocchi 2c-1, 2c-2, 2c-3, 2c-4.
+2. Sessione 9, blocchi 2c-1, 2c-2, 2c-3, 2c-4 (frasi con i caratteri del gioco, scelta A).
 
 ## Decisioni aperte
 
