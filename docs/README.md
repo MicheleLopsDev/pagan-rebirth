@@ -22,6 +22,7 @@ Ogni aspetto del progetto ha il suo documento. Leggere nell'ordine:
 16. [Sessione 6: filmati, armi, catalogo ed estrazione completa](16-sessione-6-filmati-armi-catalogo.md): l'ultima sessione della fase 1, con `--extract` che estrae tutto e scrive il catalogo.
 17. [Sessione 7: il mondo in una finestra del PC](17-sessione-7-mondo-nella-finestra.md): la prima sessione della fase 2, con la mappa nella finestra, lo zoom e lo spostamento.
 18. [Sessione 8: la macchina virtuale dell'Usecode](18-sessione-8-macchina-usecode.md): gli script del gioco girano in Kotlin, confrontati con il fork, ancora senza funzioni native.
+19. [Sessione 9: funzioni native e mondo vivo](19-sessione-9-funzioni-native-e-mondo-vivo.md): le cose si guardano e si usano con il mouse, porte, cartelli e dialoghi, confrontati con il fork.
 
 ## Flusso di lavoro
 

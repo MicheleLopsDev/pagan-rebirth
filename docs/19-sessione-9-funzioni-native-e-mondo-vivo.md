@@ -1,0 +1,140 @@
+# Sessione 9: funzioni native e mondo vivo
+
+*Scritto il 15 dicembre 2026.* Terza sessione della [fase 2](06-fase-2-porting-rust-kotlin.md#3-ordine-del-porting): il passo 2.3, **funzioni native, eventi e uova**. È il blocco 2c. Parte da quello che ha fatto la [sessione 8](18-sessione-8-macchina-usecode.md): la macchina degli script gira e fa le stesse chiamate del fork, ma ogni funzione nativa risponde 0.
+
+## 1. Cosa deve succedere
+
+Alla fine della sessione, nella **finestra**:
+
+- un clic su una cosa la **guarda**: compare il suo nome sopra di lei, come nel gioco;
+- un doppio clic la **usa**: le porte si aprono e si chiudono, le leve si muovono, i cartelli e le lapidi si leggono, i libri si aprono;
+- un doppio clic su un personaggio fa partire il suo **dialogo**: le sue frasi compaiono sopra di lui, e le domande hanno le risposte da scegliere con il mouse;
+- le **uova** di script vicino all'Avatar (che non si muove ancora) partono da sole, come nel gioco;
+- il mondo **cambia mentre si guarda**: quello che gli script spostano, creano o distruggono si ridisegna subito.
+
+Per farlo servono tre cose che oggi non ci sono:
+
+1. un **mondo che si può cambiare**. Oggi `CachedArea` e `MapLayers` si leggono e basta;
+2. il **collegamento tra la macchina e il mondo** (`WorldHost`) e le **richieste all'interfaccia** (`UiEvent`, rinviate dalla sessione 8);
+3. la **tabella delle funzioni native**, con il loro codice.
+
+L'Avatar che cammina, le animazioni, la gravità e il combattimento sono il passo 2.4. In questa sessione l'Avatar resta fermo dove comincia la partita, e le funzioni che hanno bisogno di quelle parti rispondono come il fork quando quelle parti mancano.
+
+## 2. Cosa c'è nel fork
+
+| File del fork | Righe | Cosa fa | In questa sessione |
+| --- | --- | --- | --- |
+| `usecode/intrinsics/mod.rs` | 357 | La tabella: 192 funzioni, numero, nome, codice (188 scritte, 4 solo per nome) | Tutta |
+| `usecode/intrinsics/item.rs` | 554 | 71 funzioni sulle cose: posizione, shape, fotogramma, qualità, contenitori, creare, distruggere, spostare | Tutta |
+| `usecode/intrinsics/misc.rs` | 251 | 39 funzioni: tempo, numeri a caso, processi, stasi, liste | Tutta |
+| `usecode/intrinsics/ui.rs` | 69 | 7 funzioni: frasi (bark), domande, letture, barra dei numeri | Tutta |
+| `usecode/intrinsics/egg.rs` | 40 | 8 funzioni sulle uova | Tutta |
+| `usecode/intrinsics/actor.rs` | 374 | 49 funzioni sui personaggi | Solo quelle che leggono (mappa, direzione, morto o vivo, numeri): circa 20. Le altre (animazioni, combattimento) nella sessione 10 |
+| `usecode/intrinsics/audio.rs`, `palette.rs`, `camera.rs` | 149 | Suoni e musica, colori e dissolvenze, telecamera | Sessione 10 |
+| `usecode/host.rs` | 502 | L'interfaccia `Host` intera e `WorldHost`, che la implementa sopra il mondo | Tutta l'interfaccia; `WorldHost` senza le parti del passo 2.4 |
+| `usecode/vm/messages.rs` | 151 | `UiEvent` (cosa mostrare) e `Request` (lavoro per il gioco) | Tutta |
+| `world.rs` | 699 | Il mondo vivo: le cose per numero, una griglia da 256 unità per cercarle, le modifiche segnate per ridisegnare | Tutto tranne i personaggi |
+| `world/contents.rs` | 255 | Contenitori, cose portate, il vuoto etereo | Tutto |
+| `world/search.rs` | 173 | Ricerche per zona e per superficie, distanze | Tutto |
+| `world/collision.rs` | 586 | Collisioni | Solo le domande ("ci sta qui?", "cosa c'è sotto?"): circa 250 righe. Gli spostamenti nel passo 2.4 |
+| `world/scenery.rs` | 87 | Le cose animate dello sfondo (fuochi, acqua) | Tutto |
+| `eggs.rs` | 97 | Quando un uovo parte | Tutto |
+| `u8render/painter.rs` (`hit`, `pick`) | circa 60 | Quale cosa c'è sotto il mouse, al pixel | Tutto |
+| `u8render/text.rs` e `u8view/src/ui.rs` (la parte delle frasi) | circa 300 | Le frasi e le domande disegnate con i caratteri del gioco | Vedi scelta 3.3 |
+
+In tutto sono circa 3.300 righe di Rust da portare.
+
+## 3. Scelte
+
+### 3.1 Scelte dell'assistente (facilità e velocità)
+
+| Domanda | Scelta | Perché |
+| --- | --- | --- |
+| Il mondo vivo | **Una classe `World`** in `:engine-u8`, come nel fork: le cose in una mappa per numero (personaggi da 1 a 255, le altre da 256), una griglia da 256 unità per le ricerche, l'elenco delle cose cambiate | È la struttura che le funzioni native si aspettano; la griglia rende veloci le ricerche |
+| Da dove parte il mondo | Dalla cartella estratta, come la finestra: le mappe di `ExtractedGame` più la zona in memoria della partita nuova (`original/U8SAVE.000`) | Niente di nuovo da estrarre |
+| Il disegno dopo una modifica | `WorldPainter` riceve le cose cambiate e aggiorna solo quelle nell'indice | Ridisegnare tutto a ogni porta aperta sarebbe uno spreco |
+| Il tempo | La finestra fa un tick della macchina 30 volte al secondo, come l'originale | È il ritmo che gli script si aspettano (attese, timer) |
+| Le funzioni del passo 2.4 | `WorldHost` risponde come il fork quando quelle parti mancano (per esempio "ci sta sempre", "nessuna animazione") | Gli script vanno avanti senza bloccarsi; nel passo 2.4 si sostituiscono |
+
+### 3.2 Il confronto con il fork
+
+Come nella sessione 8, ma con il **mondo vero** al posto di quello finto:
+
+- si prende la partita nuova, mappa 3, con la zona in memoria;
+- per **ogni cosa e ogni personaggio della zona** si fanno partire gli eventi `look` e `use`, uno alla volta, ciascuno su un mondo appena caricato;
+- la traccia ha le chiamate alle funzioni native con i loro **risultati**, gli `UiEvent` (frasi, domande con le loro risposte, letture) e le **cose cambiate** alla fine;
+- alle domande si risponde sempre con la prima risposta, come fa `vm_fuzz.rs`;
+- il programma Rust resta solo nel container; nel repository va solo l'impronta.
+
+Le due tracce devono essere uguali. Così si controllano insieme le funzioni native, il mondo e le ricerche.
+
+### 3.3 Da scegliere per il maintainer
+
+**Come si scrivono frasi, domande e letture nella finestra.** Ci sono due modi:
+
+| | A. Con i caratteri del gioco (consigliata) | B. Con il testo di Compose |
+| --- | --- | --- |
+| Come appare | Come nell'originale e nel fork: i caratteri estratti nella sessione 2 (`fonts/NN.png`), disegnati nel buffer di pixel insieme al mondo | Un testo moderno sopra il mondo, nitido a ogni zoom |
+| Cosa si porta | `text.rs` del fork e la parte delle frasi di `ui.rs` | Niente dal fork: si scrive da zero |
+| Traduzione (fase 3) | Si vede subito se una frase italiana entra nel fumetto e se usa solo lettere che il gioco ha | Si vede la frase, ma non come la vedrà il giocatore |
+| Android (fase 4) | Uguale al PC, perché è nel buffer | Uguale, ma con un aspetto diverso dal gioco |
+| Lavoro | Un po' di più (circa mezzo blocco) | Un po' di meno |
+
+Consiglio la **A**: resta fedele al gioco, usa quello che la fase 1 ha già estratto e serve proprio per controllare la traduzione.
+
+**Come si divide il passo 2.3.** Propongo **due sessioni**: questa (mondo, cose, uova, dialoghi, clic nella finestra) e la sessione 10 (le funzioni dei personaggi che muovono e animano, suoni e musica, colori, telecamera), che si appoggia sull'inizio del passo 2.4. Una sessione sola sarebbe troppo lunga per una prova sola. La do per buona salvo obiezioni.
+
+## 4. Classi e risorse
+
+| N. | Classe | Modulo | Cosa fa | Dal fork | Difficoltà |
+| --- | --- | --- | --- | --- | --- |
+| 1 | `World`, `WorldEntry` | `:engine-u8` | Le cose per numero, la griglia, aggiungere, togliere, cambiare, le cose cambiate | `world.rs` | Media |
+| 2 | `World` (contenitori) | `:engine-u8` | Dentro e fuori dai contenitori, cose portate, vuoto etereo | `world/contents.rs` | Media |
+| 3 | `World` (ricerche) | `:engine-u8` | Zona, superficie, distanze; `Host.searchArea` e `searchSurface` veri | `world/search.rs` | Media |
+| 4 | `Collision` | `:engine-u8` | Le domande: ci sta, cosa c'è sotto, c'è posto | Parte di `world/collision.rs` | Difficile |
+| 5 | `Scenery` | `:engine-u8` | Le cose animate dello sfondo | `world/scenery.rs` | Facile |
+| 6 | `Host` (intera), `WorldHost` | `:engine-u8` | Quello che le funzioni native vedono del mondo | `usecode/host.rs` | Media |
+| 7 | `UiEvent`, `Request` | `:engine-u8` | Cosa mostrare e cosa fare | `usecode/vm/messages.rs` | Facile |
+| 8 | `IntrinsicTable` e le famiglie `ItemIntrinsics`, `MiscIntrinsics`, `UiIntrinsics`, `EggIntrinsics`, `ActorIntrinsics` (solo lettura) | `:engine-u8` | Le funzioni native, una tabella sola come nel fork | `usecode/intrinsics/*.rs` | Media, ma lunga |
+| 9 | `Eggs` | `:engine-u8` | Quando un uovo parte | `eggs.rs` | Facile |
+| 10 | `Picker` | `:engine-u8` | La cosa sotto il mouse, al pixel | `painter.rs` (`hit`, `pick`) | Facile |
+| 11 | `TextPainter` (scelta A) | `:engine-u8` | Frasi e domande con i caratteri del gioco | `text.rs`, parte di `ui.rs` | Media |
+| 12 | `GameSession` | `:shared-ui` | Tiene insieme mondo, macchina, tick a 30 al secondo e `UiEvent` da mostrare | Nuovo, sul modello di `u8view` | Media |
+| 13 | `WorldScreen` | `:shared-ui` | Clic e doppio clic, frasi, domande, letture | Esiste: si allarga | Media |
+| 14 | `--run-world` | `:tools-extractor` | Il confronto del punto 3.2: stampa eventi, frasi, domande, cose cambiate e l'impronta | Nuovo | Facile |
+
+I file grandi si dividono per argomento, come nel fork (una famiglia di funzioni native per file), così nessun file supera le 500 righe circa.
+
+## 5. Formati
+
+Nessun formato nuovo. Si leggono dalla cartella estratta le mappe, `typeflag.json`, `globs.json`, le shape, i caratteri (`fonts/`), le finestre (`gumps/`, per libri e lapidi) e i due file originali (`U8SAVE.000`, `EUSECODE.FLX`).
+
+## 6. Test
+
+| Test | Modulo | Con i file veri |
+| --- | --- | --- |
+| I test del fork sul mondo, i contenitori, le ricerche, le collisioni (solo le domande), lo sfondo e le uova, portati | `:engine-u8` | No |
+| I test del fork delle funzioni native di questa sessione, portati (con un mondo piccolo scritto nel test) | `:engine-u8` | No |
+| Il mondo della partita nuova si carica con le stesse cose di `CachedArea` e `MapLayers` | `:tools-extractor` | Sì |
+| **`look` e `use` di tutte le cose della zona iniziale: stessa traccia del fork** (impronta SHA-256) | `:tools-extractor` | Sì |
+| Il clic trova la cosa giusta, anche specchiata e sotto i tetti | `:engine-u8` | No |
+| Una frase e una domanda si disegnano nel buffer (scelta A) | `:engine-u8` | No |
+
+## 7. Casi limite
+
+- **Una funzione che manca** (le 4 senza codice, più quelle della sessione 10): risponde 0 e si conta, come adesso.
+- **Uno script che cambia mappa** (le uova di teletrasporto): in questa sessione si segnala e non si fa; cambiare mappa con l'Avatar è del passo 2.4.
+- **Una domanda senza risposta**: dopo 30,8 secondi lo script riceve una risposta vuota, come nel DOS (`ASK_TIMEOUT` del fork).
+- **Troppe cose create** (numeri finiti): la creazione fallisce e lo script riceve 0, come nel fork.
+- **Una cosa fuori dalla zona in memoria**: gli script la vedono come nel fork (la cercano anche nelle altre mappe conosciute).
+
+## 8. Blocchi
+
+| Blocco | Cosa | Si vede |
+| --- | --- | --- |
+| 2c-1 | `World` (cose, griglia, contenitori, ricerche), `Collision` (le domande), `Scenery`, `Eggs`, con i test del fork | Test verdi; il mondo della partita nuova si carica come la zona in memoria |
+| 2c-2 | `Host` intera, `WorldHost`, `UiEvent`, `Request`, la tabella e le funzioni delle cose (`item.rs`) | Test verdi |
+| 2c-3 | Le altre funzioni (`misc`, `ui`, `egg`, `actor` che leggono), `--run-world` e il confronto con il fork | Stessa traccia del fork su `look` e `use` di tutta la zona iniziale |
+| 2c-4 | `Picker`, `TextPainter`, `GameSession`, clic e doppio clic nella finestra, frasi, domande e letture | **Prova del maintainer**: **prova completa** e la **finestra** (aprire una porta, leggere un cartello, parlare con qualcuno) |
+
+Come al solito l'assistente scrive tutto il codice, a blocchi, con un commit e un push alla fine di ognuno, e lascia una sola prova a fine sessione.

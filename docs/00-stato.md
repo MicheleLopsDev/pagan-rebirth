@@ -36,6 +36,7 @@
 | 2026-12-13 | Sessione 5, blocco 1e-3: `AudioExtractor`, `--extract-only audio`, configurazione **estrai audio**, prova completa con l'audio (sette righe). Fine della sessione 5 | [Sessione 5](15-sessione-5-suoni-parlato-musica.md#blocco-1e-3-fatto-da-provare-con-prova-completa) |
 | 2026-12-15 | Documento della sessione 6 (filmati, armi, catalogo, `--extract`): 294 + 410 immagini dei filmati, 15 armi in `U8.EXE`; `--compare` tolto, prova sul telefono spostata alla fase 4 | [Sessione 6](16-sessione-6-filmati-armi-catalogo.md) |
 | 2026-12-15 | Sessione 6, blocco 1f-1: `Skf`, `FilmScreen`, `WeaponTable`; i due filmati e le 15 armi si leggono | [Sessione 6](16-sessione-6-filmati-armi-catalogo.md#blocco-1f-1-fatto) |
+| 2026-12-15 | Documento della sessione 9: funzioni native e mondo vivo (porte, cartelli, dialoghi con il mouse nella finestra), confrontati con il fork | [Sessione 9](19-sessione-9-funzioni-native-e-mondo-vivo.md) |
 | 2026-12-15 | Sessione 8, blocco 2b-3: `--run-events` e **prova script**; i 923 eventi degli script fanno le stesse chiamate del fork (due impronte uguali); prova completa con 11 righe `[OK]`. Sessione 8 finita nel codice | [Sessione 8](18-sessione-8-macchina-usecode.md#blocco-2b-3-fatto) |
 | 2026-12-15 | Sessione 8, blocco 2b-2: la macchina degli script (`UsecodeVm`, `Interpreter`, `Intrinsics`) con i test del fork portati | [Sessione 8](18-sessione-8-macchina-usecode.md#blocco-2b-2-fatto) |
 | 2026-12-15 | Sessione 8, blocco 2b-1: pila, heap, flag globali, interfaccia `Host` e ricerche di `loop` della macchina degli script | [Sessione 8](18-sessione-8-macchina-usecode.md#blocco-2b-1-fatto) |
@@ -63,7 +64,7 @@
 ## Prossimi passi
 
 1. Il maintainer fa la prova della sessione 8 (**prova completa**, vedi [Fine della sessione 8](18-sessione-8-macchina-usecode.md#fine-della-sessione-8)) e prova a mano spostamento, zoom, mappe e tetti nella **finestra**.
-2. Documento della sessione 9: passo 2.3, le funzioni native e il collegamento degli script al mondo vero.
+2. Il maintainer sceglie come scrivere frasi e domande ([Sessione 9](19-sessione-9-funzioni-native-e-mondo-vivo.md#33-da-scegliere-per-il-maintainer)); poi la sessione 9, blocchi 2c-1, 2c-2, 2c-3, 2c-4.
 
 ## Decisioni aperte
 
