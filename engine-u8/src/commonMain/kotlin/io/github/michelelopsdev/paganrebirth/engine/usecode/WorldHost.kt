@@ -1,0 +1,169 @@
+// Porting di WorldHost di crates/u8engine/src/usecode/host.rs (una mappa sola; le altre mappe arrivano con i cambi di mappa).
+package io.github.michelelopsdev.paganrebirth.engine.usecode
+
+import io.github.michelelopsdev.paganrebirth.engine.data.ItemFlag
+import io.github.michelelopsdev.paganrebirth.engine.data.MapItem
+import io.github.michelelopsdev.paganrebirth.engine.world.Equip
+import io.github.michelelopsdev.paganrebirth.engine.world.Npc
+import io.github.michelelopsdev.paganrebirth.engine.world.Stats
+import io.github.michelelopsdev.paganrebirth.engine.world.World
+import io.github.michelelopsdev.paganrebirth.engine.world.ascend
+import io.github.michelelopsdev.paganrebirth.engine.world.canAdd
+import io.github.michelelopsdev.paganrebirth.engine.world.canExistAt
+import io.github.michelelopsdev.paganrebirth.engine.world.canReach
+import io.github.michelelopsdev.paganrebirth.engine.world.clearAt
+import io.github.michelelopsdev.paganrebirth.engine.world.contacts
+import io.github.michelelopsdev.paganrebirth.engine.world.container
+import io.github.michelelopsdev.paganrebirth.engine.world.contents
+import io.github.michelelopsdev.paganrebirth.engine.world.destroy
+import io.github.michelelopsdev.paganrebirth.engine.world.etherealTop
+import io.github.michelelopsdev.paganrebirth.engine.world.holds
+import io.github.michelelopsdev.paganrebirth.engine.world.isVoid
+import io.github.michelelopsdev.paganrebirth.engine.world.moveToMap
+import io.github.michelelopsdev.paganrebirth.engine.world.pushEthereal
+import io.github.michelelopsdev.paganrebirth.engine.world.putInto
+import io.github.michelelopsdev.paganrebirth.engine.world.rangeBetween
+import io.github.michelelopsdev.paganrebirth.engine.world.searchArea
+import io.github.michelelopsdev.paganrebirth.engine.world.searchSurface
+import io.github.michelelopsdev.paganrebirth.engine.world.setVoid
+import io.github.michelelopsdev.paganrebirth.engine.world.slotFree
+import io.github.michelelopsdev.paganrebirth.engine.world.slotOf
+import io.github.michelelopsdev.paganrebirth.engine.world.sweep
+import io.github.michelelopsdev.paganrebirth.engine.world.weight
+import io.github.michelelopsdev.paganrebirth.engine.world.wornZ
+
+/**
+ * [Host] sopra un [World] vivo e i numeri dei personaggi. Le parti dei personaggi che si muovono e combattono
+ * (animazioni, code, bersagli, createActor) restano alle risposte di riserva di [Host] fino al passo 2.4.
+ */
+class WorldHost(val world: World, val stats: Stats) : Host {
+    override fun item(id: Int): MapItem? = world.get(id)
+
+    override fun setItem(id: Int, item: MapItem) = world.set(id, item)
+
+    /** Via per sempre, ma mai l'Avatar; quello che c'era dentro passa al contenitore di sopra o sulla mappa (Container::destroy). */
+    override fun destroy(id: Int) {
+        if (id != World.AVATAR) world.destroy(id)
+    }
+
+    override fun create(item: MapItem, onMap: Boolean): Int {
+        val id = world.add(item, onMap)
+        if (!onMap) world.pushEthereal(id)
+        return id
+    }
+
+    override fun typeflag(shape: Int): ByteArray = world.shapes.typeFlags.raw(shape)
+
+    override fun frameCount(shape: Int): Int = world.shapes.frameCount(shape)
+
+    override fun area(x: Int, y: Int, range: Int): List<Int> = world.area(x, y, range)
+
+    override fun searchArea(x: Int, y: Int, range: Int, recurse: Boolean): List<Int> = world.searchArea(x, y, range, 0 to 0, recurse)
+
+    override fun searchSurface(id: Int, above: Boolean, below: Boolean): List<Int> = world.searchSurface(id, above, below, false)
+
+    override fun ascend(id: Int, dz: Int): Pair<Boolean, List<Int>> = world.ascend(id, dz)
+
+    override fun surfaceWeight(id: Int): Int = world.searchSurface(id, above = true, below = false, recurse = true).sumOf { world.weight(it) }
+
+    override fun grab(id: Int): List<Int> = world.searchSurface(id, above = true, below = false, recurse = true)
+
+    override fun contents(container: Int): List<Int> = world.contents(container)
+
+    override fun container(id: Int): Int? = world.container(id)
+
+    override fun mapNum(): Int = world.map
+
+    override fun here(id: Int): Boolean = world.get(id) != null
+
+    override fun home(id: Int): Int? = world.map.takeIf { here(id) }
+
+    override fun setEthereal(id: Int, on: Boolean) = world.setVoid(id, on)
+
+    override fun pushEthereal(id: Int) = world.pushEthereal(id)
+
+    override fun etherealTop(): Int? = world.etherealTop()
+
+    override fun popEthereal(to: Pop): Int? {
+        val id = world.etherealTop() ?: return null
+        when (to) {
+            Pop.Back -> world.setVoid(id, false)
+            is Pop.At -> world.moveToMap(id, to.x, to.y, to.z)
+            is Pop.Into -> popInto(id, to.container)
+        }
+        return id
+    }
+
+    /** Dentro [c] (se non ci va resta nel vuoto); sulla mappa dove sta [c] se non tiene niente; via se [c] non c'è (popToContainer). */
+    private fun popInto(id: Int, c: Int) {
+        val it = world.get(c)
+        when {
+            it == null -> world.remove(id) // (nessun posto dove andare)
+            c < 256 || world.holds(c) -> moveInto(id, c, false)
+            else -> world.moveToMap(id, it.x, it.y, it.z)
+        }
+    }
+
+    override fun canExistAt(shape: Int, x: Int, y: Int, z: Int): Boolean = world.clearAt(shape, x, y, z)
+
+    override fun existsAt(shape: Int, x: Int, y: Int, z: Int, flags: Int, mover: Int?): Boolean =
+        world.canExistAt(shape, x, y, z, flags, mover)
+
+    override fun stats(id: Int): Npc? = stats[id]?.takeIf { world.get(id)?.npc?.let { it != 0 } == true }
+
+    override fun setStats(id: Int, npc: Npc) {
+        stats[id] = npc
+    }
+
+    override fun weight(id: Int): Int = world.weight(id)
+
+    override fun npcDead(id: Int): Boolean? = if (id < 256) stats[id]?.dead else null
+
+    override fun collideMove(id: Int, x: Int, y: Int, z: Int, abort: Boolean): Collide? {
+        var it = world.get(id) ?: return null
+        if (world.container(id) != null || world.isVoid(id)) {
+            // Da una borsa (o dal vuoto) conta solo dove arriva (ScummVM la teletrasporta).
+            world.moveToMap(id, x, y, z)
+            it = world.get(id) ?: return null
+        }
+        val before = world.contacts(id)
+        val blocked = world.sweep(id, x, y, z) != null
+        if (blocked && abort) {
+            world.set(id, it)
+            return null
+        }
+        return Collide(!blocked, before, world.contacts(id))
+    }
+
+    override fun moveInto(id: Int, into: Int, check: Boolean): Boolean {
+        val holder = into < 256 || world.holds(into)
+        val strength = stats[World.AVATAR]?.str ?: 15
+        if (!holder || world.canAdd(id, into, check, strength) != null) return false
+        world.putInto(id, into)
+        return true
+    }
+
+    override fun canReach(id: Int, other: Int, range: Int): Boolean = world.canReach(id, other, range)
+
+    override fun rangeBetween(id: Int, other: Int): Int? = world.rangeBetween(id, other)
+
+    override fun enterFast(id: Int): Boolean? {
+        world.get(id) ?: return null
+        world.setFast(id, true)
+        return stats[id]?.dead != true
+    }
+
+    override fun inFastArea(x: Int, y: Int): Boolean = world.inFastArea(x, y)
+
+    override fun setEquip(who: Int, id: Int): Boolean {
+        val it = world.get(id) ?: return false
+        if (!world.slotFree(who, id) || !moveInto(id, who, false)) return false
+        val spot = world.slotOf(it.shape)?.spot ?: Equip.BACKPACK_SPOT
+        world.get(id)?.let { now ->
+            world.set(id, now.copy(x = spot.first, y = spot.second, z = world.wornZ(now.shape), flags = now.flags or ItemFlag.EQUIPPED))
+        }
+        return true
+    }
+
+    override fun moveTo(id: Int, x: Int, y: Int, z: Int) = world.moveToMap(id, x, y, z)
+}

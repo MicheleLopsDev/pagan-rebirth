@@ -42,6 +42,12 @@ class UsecodeVm(
     val heap = UsecodeHeap()
     val globals = GlobalFlags.of(usecode, savedGlobals)
 
+    /** Quello che l'interfaccia deve mostrare, in ordine (frasi, domande, finestre, suoni). */
+    val events = ArrayDeque<UiEvent>()
+
+    /** Il lavoro che gli script passano al gioco, in ordine. */
+    val requests = mutableListOf<Request>()
+
     /** Funzioni native chiamate che non ci sono (numero -> volte). */
     val missing = HashMap<Int, Int>()
 

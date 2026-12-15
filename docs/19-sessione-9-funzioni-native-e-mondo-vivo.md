@@ -164,3 +164,31 @@ sull'area veloce) e `RealWorldTest`. Questo carica il mondo della mappa 3 della 
 qualcosa, 18.940 venute da un glob, 31 uova, 31 cose animate, una somma di controllo di posizioni, shape, fotogrammi, numeri e
 contenitori, e la ricerca intorno all'Avatar con le stesse 13 cose nello stesso ordine. **Tutto è uguale al fork.** Il mondo si
 carica in circa 170 ms. Nel container passano tutti i 224 test dei quattro moduli, senza avvisi del compilatore.
+
+## Blocco 2c-2: fatto
+
+| File | Cosa fa |
+| --- | --- |
+| `world/Geom.kt` | La direzione verso un punto come l'originale (`dirTowards`), la forza di un urto (`force`), la mira di un lancio (`missile`) |
+| `world/Stats.kt` | `Npc` e `Stats`: forza, destrezza, intelligenza, vita, mana e stato dei personaggi, letti da NPCDATA e riscritti uguali |
+| `world/Equip.kt` | Pesi (con le quantità e i reagenti), posto nei contenitori (`canAdd`, `hasRoom`), cose indossate (`Slot`, `slotFree`, `wornZ`). Armi, armature e bambola arrivano con il combattimento |
+| `world/Collision.kt` | In più gli spostamenti che servono agli script: `sweep` (va fin dove può, collideMove di ScummVM) e `ascend` (i montacarichi con quello che ci sta sopra) |
+| `usecode/Host.kt` | L'interfaccia intera, con tutte le risposte di riserva del fork, più `Pop`, `Collide` e `AnimFrame` |
+| `usecode/WorldHost.kt` | L'`Host` vero sopra il mondo vivo e i numeri dei personaggi. Le parti dei personaggi che si muovono e combattono (animazioni, code, bersagli, `createActor`) restano alle risposte di riserva fino al passo 2.4. Per ora una mappa sola: le altre mappe arrivano con i cambi di mappa |
+| `usecode/Messages.kt` | `UiEvent` (frasi, domande, letture, finestre, suoni) e `Request` (il lavoro che gli script passano al gioco) |
+| `usecode/Intrinsics.kt`, `IntrinsicTable.kt` | La chiamata con i suoi aiuti per leggere gli argomenti, e la tabella di tutte le 196 funzioni native che conosce il fork, in ordine di numero |
+| `usecode/ItemIntrinsics.kt` | Le 70 funzioni `Item::` di `item.rs` (71 righe: `popToContainer` vale anche per `popToEnd`) |
+| `usecode/UsecodeEvent.kt` | I numeri degli eventi (`LOOK`, `USE`, `JUST_MOVED`...) |
+| `ExtractedGame` | `usecode` (lo script del gioco) e `stats()` (i numeri dei personaggi della partita nuova) |
+
+La macchina ora ha le code `events` (per l'interfaccia) e `requests` (per il gioco).
+
+Test nuovi: `IntrinsicTableTest`, `GeomTest`, `StatsTest` e `RealIntrinsicsTest`, che porta 10 test del fork
+(`tests/intrinsics.rs`, quelli che il fork confronta con ScummVM) sul mondo vero della mappa 3: `destroy` che rovescia il
+contenuto e risparmia l'Avatar, `destroyContents`, `move` fuori dalle borse, qualità secondo la famiglia, `create`,
+`legalMoveToPoint` che si ferma ai muri, contenitori secondo posto e peso, portata, distanza, peso sopra, `grab` e area
+veloce, `ascend` con un montacarichi, `openGump` e `closeGump`. I test sul gioco vero ora fanno una sola estrazione per tutti
+(`ExtractedForTests`). Nel container passano tutti i 241 test dei quattro moduli, senza avvisi del compilatore.
+
+Le funzioni che usano i personaggi in movimento (`setEquip` delle funzioni `Actor::`, `createActor`) si provano nel 2c-3 e
+nella sessione 10.

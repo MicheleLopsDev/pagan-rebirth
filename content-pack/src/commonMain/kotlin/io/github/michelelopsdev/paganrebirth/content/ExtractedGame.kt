@@ -18,6 +18,8 @@ import io.github.michelelopsdev.paganrebirth.engine.data.WorldLayers
 import io.github.michelelopsdev.paganrebirth.engine.render.MapScene
 import io.github.michelelopsdev.paganrebirth.engine.render.SpriteFrame
 import io.github.michelelopsdev.paganrebirth.engine.render.SpriteSheet
+import io.github.michelelopsdev.paganrebirth.engine.usecode.Usecode
+import io.github.michelelopsdev.paganrebirth.engine.world.Stats
 import io.github.michelelopsdev.paganrebirth.engine.world.World
 import io.github.michelelopsdev.paganrebirth.engine.world.WorldShapes
 
@@ -117,6 +119,12 @@ class ExtractedGame private constructor(private val source: ResourceSource, val 
 
     /** La mappa e la posizione dell'Avatar nella partita nuova; null se manca la partita. */
     fun avatar(): Pair<Int, MapItem>? = itemCache?.actor(ItemCache.AVATAR)
+
+    /** Lo script del gioco (original/EUSECODE.FLX); null se manca. */
+    val usecode: Usecode? by lazy { source.read(OriginalFiles.USECODE)?.let { Usecode(FlexArchive(it)) } }
+
+    /** I numeri dei personaggi all'inizio della partita nuova (NPCDATA.DAT di U8SAVE.000), nuovi a ogni chiamata. */
+    fun stats(): Stats = Stats.load(newGame?.get(NPCDATA)?.let(::FlexArchive)?.entry(0))
 
     /** Il JSON dei fotogrammi della shape; null se la shape non è stata estratta. */
     fun shapeSheet(shape: Int): ShapeSheetJson? = json(shapeFile(shape, "json"))

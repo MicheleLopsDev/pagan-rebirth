@@ -37,6 +37,12 @@ class World internal constructor(val map: Int, internal val shapes: WorldShapes)
     var fastReach = FastArea.DOS_REACH
     var fastAt: Pair<Int, Int>? = null
 
+    /**
+     * Contenitori "comodi" (nostri, non del DOS): una borsa, uno zaino o un baule dentro un altro, o che ci entra, prende
+     * solo il posto di quello che ha dentro (almeno 1), non la sua misura. Falso: come il DOS ([roomTaken]).
+     */
+    var roomyBags = false
+
     val size: Int get() = entries.size
 
     fun entry(index: Int): WorldEntry = entries[index]

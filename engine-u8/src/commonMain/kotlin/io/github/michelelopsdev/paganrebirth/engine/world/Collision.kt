@@ -1,8 +1,9 @@
-// Porting della parte "domande" di crates/u8engine/src/world/collision.rs: ci sta, cosa c'è sotto, c'è posto.
-// Gli spostamenti (sweep, shift_to, step_from, anim_trial, ascend) arrivano con il passo 2.4.
+// Porting di crates/u8engine/src/world/collision.rs: ci sta, cosa c'è sotto, c'è posto, e gli spostamenti che servono
+// agli script (sweep, ascend). Quelli dei personaggi (shift_to, step_from, anim_trial) arrivano con il passo 2.4.
 package io.github.michelelopsdev.paganrebirth.engine.world
 
 import io.github.michelelopsdev.paganrebirth.engine.data.ItemFlag
+import io.github.michelelopsdev.paganrebirth.engine.data.MapItem
 import io.github.michelelopsdev.paganrebirth.engine.data.ShapeFlag
 
 /** Le flag di canExistAt (MOTRAK.H): può stare sulla terra, sull'acqua, non gli serve niente sotto, può cadere fino a 9. */
@@ -190,4 +191,102 @@ fun World.contacts(id: Int): List<Int> {
         val o = e.bounds()
         k != i && e.present() && !e.traits.egg && o.overlapsXy(b) && (o.overlaps(b) || o.z1 == b.z0)
     }.toSortedSet().map { ids[it] }
+}
+
+/** Dove si è fermato uno spostamento e cosa l'ha fermato: la voce e da che parte (1 x, 2 y, 4 z). */
+data class Stop(val id: Int, val axes: Int)
+
+/**
+ * Item::ascend di ScummVM: [id] sale (o scende) di [dz], fin dove può, portando quello che gli sta sopra (non le cose
+ * fisse): ognuna rimessa [dz] più su se c'è posto, se no dov'era. Restituisce se è arrivato fino in fondo, e cosa è
+ * rimasto dov'era scendendo (deve cadere).
+ */
+fun World.ascend(id: Int, dz: Int): Pair<Boolean, List<Int>> {
+    val it = get(id)?.takeIf { dz != 0 } ?: return (dz == 0) to emptyList()
+    fun fixed(o: Int) = get(o)?.let { i -> shapes.typeFlags[i.shape].has(ShapeFlag.FIXED) } ?: true
+    val riders = searchSurface(id, above = true, below = false).filter { !fixed(it) }
+    val was = riders.mapNotNull { o -> get(o)?.let { o to it } }
+    for ((o, _) in was) setVoid(o, true) // (fuori dai piedi mentre si muove)
+    val allTheWay = sweep(id, it.x, it.y, it.z + dz) == null
+    val moved = get(id)?.let { now -> now.z - it.z } ?: 0
+    val left = mutableListOf<Int>()
+    for ((o, r) in was) {
+        val i = index(o)!!
+        if (!room(r.shape, r.x, r.y, r.z + moved, i).first) {
+            moveToMap(o, r.x, r.y, r.z + moved)
+        } else {
+            moveToMap(o, r.x, r.y, r.z)
+            if (dz < 0) left += o
+        }
+    }
+    return allTheWay to left
+}
+
+/**
+ * Sposta [id] verso (x, y, z) fin dove arriva (collideMove di ScummVM, a passi di al più 8 unità): null se ci è
+ * arrivato, se no cosa l'ha fermato e da che parte, con la cosa lasciata appena prima.
+ */
+fun World.sweep(id: Int, x: Int, y: Int, z: Int): Stop? {
+    val i = index(id) ?: return null
+    val it = entries[i].item
+    // (Quello in cui comincia non lo ferma: una cosa lanciata dal mezzo di chi la lancia.)
+    val b = entries[i].bounds()
+    val inside = near(b.x0, b.y0, b.x1, b.y1).filter { j -> j != i && entries[j].bounds().overlaps(b) }.toList()
+    val (at, stopped) = sweepFrom(it.shape, i, Triple(it.x, it.y, it.z), Triple(x, y, z), inside)
+    set(id, it.copy(x = at.first, y = at.second, z = at.third))
+    return stopped?.let { Stop(ids[it.id], it.axes) }
+}
+
+/** [sweep] per una cosa di [shape] in [from] (voce [i], lasciando fuori quello in cui sta): dove arriva e cosa la ferma (voce, assi). */
+private fun World.sweepFrom(
+    shape: Int,
+    i: Int,
+    from: Triple<Int, Int, Int>,
+    to: Triple<Int, Int, Int>,
+    inside: List<Int>,
+): Pair<Triple<Int, Int, Int>, Stop?> {
+    val dx = to.first - from.first
+    val dy = to.second - from.second
+    val dz = to.third - from.third
+    val steps = (maxOf(kotlin.math.abs(dx), kotlin.math.abs(dy), kotlin.math.abs(dz)) + 7) / 8
+    val n = maxOf(steps, 1)
+    var at = from
+    for (k in 1..n) {
+        val q = Triple(from.first + dx * k / n, from.second + dy * k / n, from.third + dz * k / n)
+        val j = blocker(shape, q, at.third, i, inside)
+        if (j == null) {
+            at = q
+            continue
+        }
+        // Da che parte (o parti) lo spostamento l'ha incontrato.
+        val tries = listOf(Triple(q.first, at.second, at.third), Triple(at.first, q.second, at.third), Triple(at.first, at.second, q.third))
+        var axes = 0
+        tries.forEachIndexed { a, p -> if (p != at && blocker(shape, p, at.third, i, inside) != null) axes = axes or (1 shl a) }
+        if (axes == 0) axes = 7
+        // Scendendoci sopra: si posa sulla sua cima, non appena prima.
+        val top = entries[j].z1
+        if (axes and 4 != 0 && dz < 0 && top in q.third..at.third &&
+            blocker(shape, Triple(at.first, at.second, top), top, i, inside) == null
+        ) {
+            at = Triple(at.first, at.second, top)
+        }
+        return at to Stop(j, axes)
+    }
+    return at to null
+}
+
+/**
+ * La prima cosa solida sulla strada di una cosa di [shape] che va in [at] dall'altezza [fromZ] (conta tutta l'altezza
+ * che attraversa: i pavimenti sono piatti), lasciando fuori la voce [skip] e quelle in cui sta.
+ */
+private fun World.blocker(shape: Int, at: Triple<Int, Int, Int>, fromZ: Int, skip: Int, inside: List<Int>): Int? {
+    val me: MapItem? = entries.getOrNull(skip)?.item
+    val flipped = me != null && me.shape == shape && me.flags and ItemFlag.FLIPPED != 0
+    val pad = shapes.typeFlags[shape].footpad(flipped)
+    val (x, y, z) = at
+    val to = Bounds(x - pad.x, y - pad.y, minOf(z, fromZ), x, y, maxOf(z, fromZ) + maxOf(pad.z, 1))
+    return near(to.x0, to.y0, to.x1, to.y1).filter { j -> j != skip && j !in inside }.firstOrNull { j ->
+        val p = entries[j]
+        p.physical() && p.traits.solid && p.bounds().overlapsXy(to) && p.z1 > to.z0 && p.item.z < to.z1
+    }
 }
