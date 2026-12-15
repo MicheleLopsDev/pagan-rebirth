@@ -1,0 +1,66 @@
+// Porting di Canvas::blit di crates/u8render/src/lib.rs, sugli atlanti della cartella estratta.
+package io.github.michelelopsdev.paganrebirth.engine.render
+
+import io.github.michelelopsdev.paganrebirth.engine.data.FrameBox
+import io.github.michelelopsdev.paganrebirth.engine.data.Palette
+
+/** Un fotogramma dentro un atlante: dove sta ([x], [y]) e le sue misure. */
+data class SpriteFrame(
+    val x: Int,
+    val y: Int,
+    override val width: Int,
+    override val height: Int,
+    override val xoff: Int,
+    override val yoff: Int,
+) : FrameBox
+
+/** Un buffer di pixel ARGB opachi, in pixel del gioco: la vista che si disegna. */
+class FrameBuffer(val width: Int, val height: Int) {
+    val argb = IntArray(width * height)
+
+    fun fill(color: Int) = argb.fill(color)
+}
+
+/**
+ * L'atlante di una shape: i pixel ARGB ([width] x [height]) e i fotogrammi. Alfa 0 è trasparente, 255 opaco;
+ * gli altri valori sono i pixel semitrasparenti delle shape TRANSL, già calcolati dall'estrattore.
+ */
+class SpriteSheet(val width: Int, val height: Int, private val argb: IntArray, val frames: List<SpriteFrame>) {
+    init {
+        require(argb.size == width * height) { "atlante ${width}x$height con ${argb.size} pixel" }
+    }
+
+    /**
+     * Disegna il fotogramma [frame] con il punto di aggancio in ([originX], [originY]) del buffer, specchiato se [flip].
+     * Ciò che esce dal buffer non si disegna.
+     */
+    fun draw(frame: Int, originX: Int, originY: Int, flip: Boolean, target: FrameBuffer) {
+        val f = frames.getOrNull(frame)?.takeUnless { it.isEmpty } ?: return
+        val top = originY - f.yoff
+        val left = originX + f.left(flip)
+        val y0 = maxOf(0, -top)
+        val y1 = minOf(f.height, target.height - top)
+        val x0 = maxOf(0, -left)
+        val x1 = minOf(f.width, target.width - left)
+        for (y in y0 until y1) {
+            val row = (top + y) * target.width + left
+            for (x in x0 until x1) {
+                // Specchiato: la colonna x del buffer prende la colonna di destra dell'atlante.
+                val sx = if (flip) f.width - 1 - x else x
+                val src = argb[(f.y + y) * width + f.x + sx]
+                val alpha = src ushr 24
+                if (alpha == 0) continue
+                target.argb[row + x] = if (alpha == 255) src else over(src, target.argb[row + x])
+            }
+        }
+    }
+
+    companion object {
+        /** Il colore [src] (con la sua trasparenza) sopra il colore opaco [dst], come MapRenderer della fase 1. */
+        fun over(src: Int, dst: Int): Int {
+            val a = src ushr 24
+            fun mix(shift: Int) = ((src shr shift and 0xFF) * a + (dst shr shift and 0xFF) * (255 - a) + 127) / 255
+            return Palette.argb(mix(16), mix(8), mix(0))
+        }
+    }
+}

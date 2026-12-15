@@ -9,7 +9,7 @@ Alla fine della sessione la configurazione nuova **finestra** apre la finestra *
 - si apre la **mappa 3** com'è all'inizio di una partita nuova, centrata sull'**Avatar**: oggetti fissi, glob, oggetti mobili e personaggi fermi al loro posto;
 - **frecce** o **WASD** spostano la vista, la **rotella** o **+** e **-** cambiano lo zoom, sugli stessi gradini del fork (da 1x a 8x);
 - **PagSu** e **PagGiù** passano alla mappa piena precedente o successiva;
-- **T** toglie i tetti: si vede dentro gli edifici, come nello spaccato del fork;
+- **T** toglie i tetti a gradini di altezza (sopra 40, 80, 120 unità, poi di nuovo tutto): si vede dentro gli edifici, come nello spaccato del fork. Il fork taglia proprio al soffitto sopra l'Avatar, ma per trovarlo servono le collisioni, che arrivano nel passo 2.4;
 - in alto ci sono il numero della mappa, la posizione nel mondo al centro della vista e lo zoom.
 
 La finestra legge **solo la cartella estratta** (`games/u8/estratto`), mai i file originali del gioco. Se la cartella manca o è di una versione vecchia, la finestra lo dice e consiglia di lanciare **estrai tutto**.
@@ -141,3 +141,20 @@ Come al solito l'assistente scrive tutto il codice, a blocchi, con un commit e u
   - `RealExtractedGameTest` 1 (in `:tools-extractor`, sui file veri): la mappa 3 dalla cartella estratta ha gli stessi oggetti di quella dai file originali fuori dalla zona in memoria, e dentro ci sono gli oggetti della memoria.
 - **Numeri veri**: mappa 3 con 20.775 oggetti fissi, 127 mobili e 9 personaggi. L'**Avatar** parte dalla mappa 3, a x 14.527, y 5.887, z 8. Gli altri personaggi della partita nuova sono su altre mappe o li mettono a posto gli script, che arrivano nel passo 2.2.
 - **Provato**: tutti i test dei tre moduli passano, senza avvisi del compilatore; `--extract` scrive `original/` e il catalogo con la versione 2.
+
+## Blocco 2a-2: fatto
+
+- **File in `:engine-u8`**:
+  - `engine/data/FrameBox.kt` (nuovo): le misure di un fotogramma senza i pixel. Le hanno `ShapeFrame` (file originali) e `SpriteFrame` (atlanti estratti), così `Projection.spriteRect` e `MapScene` funzionano con tutti e due.
+  - `engine/render/Camera.kt`: centro, gradini dello zoom del fork, zoom minimo per la finestra (al massimo 1.920 x 1.200 pixel visti), `view(larghezza, altezza)`, `zoomIn`, `zoomOut`, `move` con i limiti, `lookAt(x, y, z)`.
+  - `engine/render/SceneIndex.kt`: celle da 128 pixel; `within(vista)` dà gli oggetti vicini, nell'ordine della scena. `MapScene.drawOrder` ora lo usa, e l'ordine resta identico (il test della sessione 3 sui file veri passa ancora).
+  - `engine/render/SpriteSheet.kt`: `SpriteFrame`, `FrameBuffer` (i pixel della vista) e `SpriteSheet.draw(fotogramma, x, y, specchiato, buffer)`. L'alfa 0 non si disegna, 255 si copia, il resto si mescola come in `MapRenderer`.
+  - `engine/render/WorldPainter.kt`: `paint(vista, buffer, maxZ)` riempie di nero e disegna gli oggetti nell'ordine giusto.
+- **File in `:content-pack`**: `ExtractedGame` ha anche `frames(shape)`, `scene(mappa)` e `spriteSheet(shape, decodifica)`. La decodifica del PNG la passa chi chiama: ImageIO sul PC, Compose nella finestra.
+- **Test**:
+  - in `:engine-u8`: `CameraTest` 3, `SceneIndexTest` 1 (50 scene a caso, confrontate con la ricerca su tutti), `SpriteSheetTest` 3, `WorldPainterTest` 1;
+  - in `:tools-extractor`, sui file veri, `RealWorldPainterTest` 2. Il test estrae da sé le parti che servono in una cartella temporanea:
+    - **la mappa 3 disegnata dal motore nuovo con gli atlanti estratti è uguale pixel per pixel alla mappa PNG della fase 1**: 0 pixel diversi su 41,7 milioni, con lo stesso numero di oggetti disegnati;
+    - una vista di 1.920 x 1.200 intorno all'Avatar si disegna in **12-25 millisecondi** nel container. Il limite del test è 50.
+- **Provato**: tutti i test dei tre moduli passano, senza avvisi del compilatore.
+- **Nota**: i nomi dei test con lettere accentate non vanno bene se dentro c'è una lambda, perché Kotlin crea un file `.class` con quel nome. Quei test hanno nomi senza accenti.

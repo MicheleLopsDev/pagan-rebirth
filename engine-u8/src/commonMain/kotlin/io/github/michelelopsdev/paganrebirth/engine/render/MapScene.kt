@@ -1,11 +1,11 @@
 // Porting delle parti di Painter (in_view, sort) e di Entry (crates/u8engine/src/world.rs) che servono a disegnare una mappa.
 package io.github.michelelopsdev.paganrebirth.engine.render
 
+import io.github.michelelopsdev.paganrebirth.engine.data.FrameBox
 import io.github.michelelopsdev.paganrebirth.engine.data.ItemFlag
 import io.github.michelelopsdev.paganrebirth.engine.data.MapItem
 import io.github.michelelopsdev.paganrebirth.engine.data.ShapeFamily
 import io.github.michelelopsdev.paganrebirth.engine.data.ShapeFlag
-import io.github.michelelopsdev.paganrebirth.engine.data.ShapeFrame
 import io.github.michelelopsdev.paganrebirth.engine.data.ShapeInfo
 import io.github.michelelopsdev.paganrebirth.engine.data.TypeFlags
 
@@ -22,7 +22,7 @@ class SceneItem(val item: MapItem, val info: ShapeInfo, val animated: Boolean, v
  * Gli oggetti di una mappa pronti per il disegno. [frames] dà i fotogrammi di una shape
  * (chi chiama tiene la cache). Gli oggetti dentro i contenitori non vanno passati.
  */
-class MapScene(items: List<MapItem>, typeFlags: TypeFlags, frames: (Int) -> List<ShapeFrame>) {
+class MapScene(items: List<MapItem>, typeFlags: TypeFlags, frames: (Int) -> List<FrameBox>) {
     val entries: List<SceneItem> = items.map { item ->
         val info = typeFlags[item.shape]
         val shapeFrames = frames(item.shape)
@@ -31,6 +31,7 @@ class MapScene(items: List<MapItem>, typeFlags: TypeFlags, frames: (Int) -> List
     }
 
     private val roofCovers = HashMap<Int?, RoofCover>()
+    private val index by lazy { SceneIndex(entries.map { it.rect }) }
 
     /** Il rettangolo che contiene tutto ciò che si vede da fuori; null se la mappa non ha niente da mostrare. */
     fun bounds(): ScreenRect? {
@@ -48,7 +49,8 @@ class MapScene(items: List<MapItem>, typeFlags: TypeFlags, frames: (Int) -> List
      */
     fun drawOrder(view: ScreenRect, maxZ: Int? = null): List<SceneItem> {
         val cover = cover(maxZ)
-        val visible = entries.filter {
+        // L'indice dà subito gli oggetti vicini al rettangolo, nell'ordine della scena: così l'ordine finale non cambia.
+        val visible = index.within(view).map { entries[it] }.filter {
             it.shown && it.rect!!.overlaps(view) && cover.underCut(it.item, it.info) && !cover.hides(it.item, it.info)
         }
         return DrawOrder.order(visible.map { it.box }, visible.map { it.rect!! }).map { visible[it] }

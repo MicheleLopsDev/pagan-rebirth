@@ -3,7 +3,7 @@ package io.github.michelelopsdev.paganrebirth.engine.render
 
 import io.github.michelelopsdev.paganrebirth.engine.data.ItemFlag
 import io.github.michelelopsdev.paganrebirth.engine.data.MapItem
-import io.github.michelelopsdev.paganrebirth.engine.data.ShapeFrame
+import io.github.michelelopsdev.paganrebirth.engine.data.FrameBox
 
 /** Un rettangolo sullo schermo, in pixel del gioco. */
 data class ScreenRect(val x: Int, val y: Int, val width: Int, val height: Int) {
@@ -24,7 +24,7 @@ object Projection {
      * Il rettangolo dello sprite dell'oggetto sullo schermo; con [allFrames] copre tutti i fotogrammi
      * (così un'animazione non esce mai dal rettangolo usato per l'ordine). Null se non ha pixel.
      */
-    fun spriteRect(item: MapItem, frames: List<ShapeFrame>, allFrames: Boolean): ScreenRect? {
+    fun spriteRect(item: MapItem, frames: List<FrameBox>, allFrames: Boolean): ScreenRect? {
         val flip = item.flags and ItemFlag.FLIPPED != 0
         var left = Int.MAX_VALUE
         var top = Int.MAX_VALUE

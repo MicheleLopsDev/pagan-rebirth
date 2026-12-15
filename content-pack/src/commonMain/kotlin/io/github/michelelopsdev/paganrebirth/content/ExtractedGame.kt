@@ -15,6 +15,8 @@ import io.github.michelelopsdev.paganrebirth.engine.data.MapReader
 import io.github.michelelopsdev.paganrebirth.engine.data.SaveGame
 import io.github.michelelopsdev.paganrebirth.engine.data.TypeFlags
 import io.github.michelelopsdev.paganrebirth.engine.render.MapScene
+import io.github.michelelopsdev.paganrebirth.engine.render.SpriteFrame
+import io.github.michelelopsdev.paganrebirth.engine.render.SpriteSheet
 
 /** Legge un file della cartella estratta, per percorso relativo ("maps/003.json"); null se non c'è. */
 fun interface ResourceSource {
@@ -71,7 +73,7 @@ class ExtractedGame private constructor(private val source: ResourceSource, val 
         val flex = itemCacheFlex ?: return@lazy null
         CachedArea.parse(flex.entry(0) ?: return@lazy null, flex.entry(1) ?: return@lazy null)
     }
-    private val frameCounts = HashMap<Int, Int>()
+    private val spriteFrames = HashMap<Int, List<SpriteFrame>>()
 
     /** Gli oggetti della mappa [map]; vuoti se la mappa non c'è. */
     fun map(map: Int): MapLayers {
@@ -90,8 +92,7 @@ class ExtractedGame private constructor(private val source: ResourceSource, val 
 
     /** Se la shape si anima, come MapScene.animates (servono i fotogrammi, dal suo JSON). */
     fun animates(shape: Int): Boolean {
-        val frames = frameCounts.getOrPut(shape) { shapeSheet(shape)?.frames?.size ?: 0 }
-        return MapScene.animates(typeFlags[shape], frames)
+        return MapScene.animates(typeFlags[shape], frames(shape).size)
     }
 
     /** La mappa e la posizione dell'Avatar nella partita nuova; null se manca la partita. */
@@ -99,6 +100,25 @@ class ExtractedGame private constructor(private val source: ResourceSource, val 
 
     /** Il JSON dei fotogrammi della shape; null se la shape non è stata estratta. */
     fun shapeSheet(shape: Int): ShapeSheetJson? = json(shapeFile(shape, "json"))
+
+    /** I fotogrammi della shape nel suo atlante (vuoti se la shape non è stata estratta), tenuti in memoria. */
+    fun frames(shape: Int): List<SpriteFrame> = spriteFrames.getOrPut(shape) {
+        shapeSheet(shape)?.frames.orEmpty().map { SpriteFrame(it.x, it.y, it.width, it.height, it.xoff, it.yoff) }
+    }
+
+    /** La scena della mappa [map], pronta per l'ordine di disegno. */
+    fun scene(map: Int): MapScene = MapScene(map(map).all, typeFlags, ::frames)
+
+    /**
+     * L'atlante della shape; [decodePng] trasforma i byte del PNG in pixel ARGB (lo fa la piattaforma).
+     * Null se la shape non è stata estratta o se il PNG non ha le misure del suo JSON.
+     */
+    fun spriteSheet(shape: Int, decodePng: (ByteArray) -> IntArray?): SpriteSheet? {
+        val sheet = shapeSheet(shape) ?: return null
+        val argb = source.read(shapeFile(shape, "png"))?.let(decodePng) ?: return null
+        if (argb.size != sheet.atlasWidth * sheet.atlasHeight) return null
+        return SpriteSheet(sheet.atlasWidth, sheet.atlasHeight, argb, frames(shape))
+    }
 
     /** I byte di un file della cartella (per esempio il PNG di una shape). */
     fun read(path: String): ByteArray? = source.read(path)

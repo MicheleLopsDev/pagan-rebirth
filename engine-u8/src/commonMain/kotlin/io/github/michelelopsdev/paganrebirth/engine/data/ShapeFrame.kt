@@ -7,22 +7,18 @@ package io.github.michelelopsdev.paganrebirth.engine.data
  * il fotogramma va in (x - xoff, y - yoff).
  */
 class ShapeFrame(
-    val width: Int,
-    val height: Int,
-    val xoff: Int,
-    val yoff: Int,
+    override val width: Int,
+    override val height: Int,
+    override val xoff: Int,
+    override val yoff: Int,
     private val pixels: ByteArray,
     private val opaque: BooleanArray,
-) {
-    val isEmpty: Boolean get() = width == 0 || height == 0
+) : FrameBox {
 
     /** L'indice della palette del pixel (0-255). */
     fun index(x: Int, y: Int): Int = pixels[y * width + x].toInt() and 0xFF
 
     fun isOpaque(x: Int, y: Int): Boolean = opaque[y * width + x]
-
-    /** Il bordo sinistro rispetto alla x dell'oggetto sullo schermo; specchiato, gira attorno al pixel di aggancio. */
-    fun left(flip: Boolean): Int = if (flip) xoff + 1 - width else -xoff
 
     /** Il pixel (x, y) del fotogramma è opaco? Fuori dal fotogramma no. */
     fun hit(x: Int, y: Int): Boolean = x in 0 until width && y in 0 until height && isOpaque(x, y)
