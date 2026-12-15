@@ -23,6 +23,7 @@ Ogni aspetto del progetto ha il suo documento. Leggere nell'ordine:
 17. [Sessione 7: il mondo in una finestra del PC](17-sessione-7-mondo-nella-finestra.md): la prima sessione della fase 2, con la mappa nella finestra, lo zoom e lo spostamento.
 18. [Sessione 8: la macchina virtuale dell'Usecode](18-sessione-8-macchina-usecode.md): gli script del gioco girano in Kotlin, confrontati con il fork, ancora senza funzioni native.
 19. [Sessione 9: funzioni native e mondo vivo](19-sessione-9-funzioni-native-e-mondo-vivo.md): le cose si guardano e si usano con il mouse, porte, cartelli e dialoghi, confrontati con il fork.
+20. [Sessione 10: il mondo che si muove](20-sessione-10-mondo-che-si-muove.md): azioni dei personaggi, scenario animato, uova, effetti, telecamera, colori e audio; l'inizio della partita nuova come nel gioco.
 
 ## Flusso di lavoro
 
