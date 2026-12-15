@@ -26,6 +26,7 @@ class ItemCache(private val entry0: ByteArray, private val npcData: ByteArray? =
             npcnum = byte(7),
             mapnum = byte(8),
             objid = word(9),
+            npc = npc,
         )
         return byte(8) to item
     }

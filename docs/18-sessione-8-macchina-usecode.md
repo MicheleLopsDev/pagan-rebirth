@@ -55,7 +55,7 @@ Questa sessione è un porting fedele: c'è un modo solo di fare le cose, cioè q
 | 1 | `UsecodeStack` | `:engine-u8` | La pila di un processo | `stack.rs` | Facile |
 | 2 | `UsecodeHeap` | `:engine-u8` | Stringhe e liste | `heap.rs` | Media |
 | 3 | `GlobalFlags` | `:engine-u8` | I flag globali, letti a bit | `vm/memory.rs` | Facile |
-| 4 | `UiEvent`, `Request` | `:engine-u8` | Cosa gli script chiedono all'interfaccia e al gioco | `vm/messages.rs` | Facile |
+| 4 | `UiEvent`, `Request` | `:engine-u8` | Cosa gli script chiedono all'interfaccia e al gioco. Spostati al passo 2.3: li producono solo le funzioni native | `vm/messages.rs` | Facile |
 | 5 | `Host`, `Intrinsics` | `:engine-u8` | Le due interfacce verso il mondo e verso le funzioni native | `host.rs`, `intrinsics/mod.rs` (solo `call`) | Facile |
 | 6 | `UsecodeVm` | `:engine-u8` | Processi, tick, attese, `eventClass` | `vm.rs`, `vm/procs.rs` | Media |
 | 7 | `Interpreter` | `:engine-u8` | Le istruzioni, una per una | `vm/exec.rs`, `vm/memory.rs` | Difficile |
@@ -87,8 +87,28 @@ Nessun formato nuovo. La macchina legge `original/EUSECODE.FLX` dalla cartella e
 
 | Blocco | Cosa | Si vede |
 | --- | --- | --- |
-| 2b-1 | `UsecodeStack`, `UsecodeHeap`, `GlobalFlags`, `UiEvent`, `Request`, `Host`, `Intrinsics`, con i loro test | Test verdi |
-| 2b-2 | `UsecodeVm`, `Interpreter`, `ItemSearch`, i test di `vm_fuzz.rs` portati | Programmi scritti a mano girano come in ScummVM |
+| 2b-1 | `UsecodeStack`, `UsecodeHeap`, `GlobalFlags`, `Host`, `ItemSearch`, con i loro test | Test verdi |
+| 2b-2 | `UsecodeVm`, `Intrinsics`, `Interpreter`, i test di `vm_fuzz.rs` portati | Programmi scritti a mano girano come in ScummVM |
 | 2b-3 | `--run-events`, il confronto con il fork sui file veri, la configurazione **prova script**, una riga in più in **prova completa**, i documenti | **Prova del maintainer**: **prova completa** |
 
 Come al solito l'assistente scrive tutto il codice, a blocchi, con un commit e un push alla fine di ognuno, e lascia una sola prova a fine sessione.
+
+## Blocco 2b-1: fatto
+
+Cambiato rispetto al piano: `ItemSearch` è arrivato qui perché non dipende dalla macchina; l'interfaccia `Intrinsics`
+passa al blocco 2b-2, dove si vede bene cosa le serve; `UiEvent` e `Request` passano al passo 2.3, perché li producono
+solo le funzioni native.
+
+| File | Cosa fa |
+| --- | --- |
+| `usecode/UsecodeStack.kt` | La pila da 4 KB di un processo: push e pop controllati, letture e scritture fuori dai limiti innocue, `call` e `ret` |
+| `usecode/UsecodeHeap.kt` | Stringhe e liste con numeri a 16 bit (mai 0); le liste di stringhe sono padrone delle loro stringhe |
+| `usecode/GlobalFlags.kt` | Il blocco delle globali (almeno 1.024 byte), letto a byte e a bit come `global_bits` del fork |
+| `usecode/Host.kt` | Quello che la macchina vede del mondo: oggetto, TYPEFLAG grezzo, contenitore, contenuto, ricerca per zona e per superficie |
+| `usecode/ItemSearch.kt` | Le ricerche di `loop`: candidati per tipo (2-6) e script di filtro come `checkLoopScript` di ScummVM |
+| `data/MapItem.kt` | Nuovo campo `npc` (il numero del personaggio, dato da ITEMCACH.DAT), che gli script di ricerca leggono con `#` |
+| `usecode/Usecode.kt` | Nuovo `globalsSize`, come `globals_size` del fork |
+
+Test nuovi: 10 (pila, heap, globali, ricerche), tra cui quelli del fork portati (`overflow_and_underflow_are_errors`,
+`call_and_return`, `string_lists_dedupe_and_remove_by_text`, `search_scripts_read_as_scummvm_does`).
+Nel container passano tutti i 200 test dei quattro moduli, senza avvisi del compilatore.

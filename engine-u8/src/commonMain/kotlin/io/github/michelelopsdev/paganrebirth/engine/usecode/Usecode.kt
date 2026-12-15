@@ -17,6 +17,9 @@ data class UsecodeGlobal(val name: String, val offset: Int, val size: Int)
 class Usecode(private val flex: FlexArchive) {
     val globals: List<UsecodeGlobal> = readGlobals(flex.entry(0))
 
+    /** Dove finisce l'ultima globale, almeno 0x1000 (globals_size del fork). */
+    val globalsSize: Int get() = maxOf(globals.maxOfOrNull { it.offset + it.size } ?: 0, 0x1000)
+
     /** Quante classi può contenere il file (comprese quelle vuote). */
     val classCount: Int get() = maxOf(flex.entryCount - 2, 0)
 

@@ -27,7 +27,7 @@ class ItemCacheTest {
         put(7, 300, 400, 8, 301, 2, 3)
         val npcData = ByteArray(8 * ItemCache.NPC_RECORD).also { it[7 * ItemCache.NPC_RECORD + 7] = 1 }
         val cache = ItemCache(entry0, npcData)
-        assertEquals(3 to MapItem(x = 9000, y = 12000, z = 16, shape = 1, frame = 3, mapnum = 3), cache.actor(ItemCache.AVATAR))
+        assertEquals(3 to MapItem(x = 9000, y = 12000, z = 16, shape = 1, frame = 3, mapnum = 3, npc = 1), cache.actor(ItemCache.AVATAR))
         assertEquals(listOf(1, 301), cache.actors(3).map { it.shape })
         assertEquals(256 + 2, cache.actors(3)[1].frame)
         assertEquals(listOf(300), cache.actors(4).map { it.shape })

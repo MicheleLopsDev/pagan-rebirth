@@ -19,6 +19,8 @@ data class MapItem(
     val mapnum: Int = 0,
     /** Byte 14 e 15: il numero dell'oggetto nell'originale (serve ai salvataggi). */
     val objid: Int = 0,
+    /** Il numero del personaggio (1 = l'Avatar), 0 per le cose. Non sta nel record: lo dà ITEMCACH.DAT. */
+    val npc: Int = 0,
 ) {
     /** Il record da 16 byte; le coordinate fuori dai limiti del formato si fermano ai limiti. */
     fun toRecord(): ByteArray {
