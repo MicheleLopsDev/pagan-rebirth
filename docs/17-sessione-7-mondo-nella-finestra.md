@@ -1,0 +1,125 @@
+# Sessione 7: il mondo in una finestra del PC
+
+*Scritto il 15 dicembre 2026.* Prima sessione della [fase 2](06-fase-2-porting-rust-kotlin.md#3-ordine-del-porting): il passo 2.1, **mondo statico e disegno isometrico**. È il blocco 2a. La fase 1 è finita e provata sul PC del maintainer il 15 dicembre 2026: 167 test superati e 10 righe `[OK]` su 10 in **prova completa**.
+
+## 1. Cosa deve succedere
+
+Alla fine della sessione la configurazione nuova **finestra** apre la finestra *Pagan Rebirth* con il mondo del gioco:
+
+- si apre la **mappa 3** com'è all'inizio di una partita nuova, centrata sull'**Avatar**: oggetti fissi, glob, oggetti mobili e personaggi fermi al loro posto;
+- **frecce** o **WASD** spostano la vista, la **rotella** o **+** e **-** cambiano lo zoom, sugli stessi gradini del fork (da 1x a 8x);
+- **PagSu** e **PagGiù** passano alla mappa piena precedente o successiva;
+- **T** toglie i tetti: si vede dentro gli edifici, come nello spaccato del fork;
+- in alto ci sono il numero della mappa, la posizione nel mondo al centro della vista e lo zoom.
+
+La finestra legge **solo la cartella estratta** (`games/u8/estratto`), mai i file originali del gioco. Se la cartella manca o è di una versione vecchia, la finestra lo dice e consiglia di lanciare **estrai tutto**.
+
+Niente movimento, script, suoni o interfaccia di gioco: arrivano nei passi dopo (2.2-2.9).
+
+## 2. Cosa c'è già e cosa manca
+
+Dalla fase 1 il motore ha già quasi tutto il disegno di una mappa intera, confrontato con il fork:
+
+| Già fatto | Dove |
+| --- | --- |
+| Proiezione isometrica, scatole di ordinamento, **ordine di disegno** del fork, tetti che coprono | `engine/render`: `Projection`, `SortBox`, `DrawOrder`, `RoofCover`, `MapScene` |
+| Oggetti fissi, glob e oggetti mobili della partita nuova | `engine/data`: `MapReader`, `Globs`, `SaveGame` |
+| Proprietà delle shape | `engine/data/TypeFlags` |
+| Shape in atlanti PNG con il JSON dei rettangoli, mappe e glob in JSON, `typeflag.json`, catalogo | Cartella estratta |
+| La mappa 3 intera in un PNG, 8.702 x 4.791 pixel | `content/world/MapRenderer` (legge i file originali) |
+
+Manca:
+
+1. **I personaggi**: stanno in `ITEMCACH.DAT`, dentro `U8SAVE.000`. Il fork li legge con `load_actors` (`u8data/src/map.rs`): 255 colonne di numeri, poche righe.
+2. **Leggere il mondo dalla cartella estratta** invece che dai file originali.
+3. **I file che restano nel formato originale** nella cartella estratta. La regola della fase 1 dice che i salvataggi e il bytecode dell'Usecode non si convertono. Oggi però restano solo nella cartella del gioco, e l'app dovrebbe leggere due cartelle.
+4. **Una vista che si muove**: la telecamera e lo zoom (`u8view/src/view.rs`), e un indice per celle dello schermo, così a ogni immagine si ordina solo ciò che si vede (`u8render/src/painter.rs`, `sync` e `cells`).
+5. **Il disegno in un buffer di pixel**: `Canvas::blit` di `u8render/src/lib.rs`, con gli sprite specchiati e quelli semitrasparenti.
+6. **La finestra**: i moduli `:shared-ui` e `:desktop`, come negli altri progetti Rebirth.
+
+## 3. Scelte
+
+### 3.1 Scelte dell'assistente (facilità e velocità)
+
+| Domanda | Scelta | Perché |
+| --- | --- | --- |
+| Da dove legge l'app | **Solo dalla cartella estratta**. `--extract` copia lì, così come sono, i file che restano nel formato originale: `original/U8SAVE.000` e `original/EUSECODE.FLX`. La versione dell'estrattore passa a **2** | Una cartella sola, su PC e Android; i file non cambiano di un byte, come vuole la regola della fase 1 |
+| Che finestra | **Compose Desktop**: la vista sta in `:shared-ui`, la finestra in `:desktop` | Come AGI Rebirth e gli altri; su Android la stessa vista andrà nell'app. Per ora `:shared-ui` ha solo la parte per PC: Android arriva nella fase 4 |
+| Come si leggono i PNG | Con `decodeToImageBitmap` di Compose, nel codice comune di `:shared-ui`, una shape alla volta, solo quando serve, tenuta poi in memoria | Funziona uguale su PC e Android, senza codice per piattaforma |
+| Dove sta il disegno | In `:engine-u8`, in codice comune senza Compose | Si prova con i test senza finestra, confrontando i pixel |
+
+### 3.2 Scelta del maintainer: come si disegna
+
+| Opzione | Come | Pro | Contro |
+| --- | --- | --- | --- |
+| **A. Buffer di pixel, come il fork** (consigliata) | Il motore disegna la vista in un `IntArray` di pixel del gioco; Compose la mostra ingrandita, con i pixel netti | Stesso codice del fork e della mappa PNG; si prova pixel per pixel; su Android funziona uguale | Il lavoro lo fa la CPU: a zoom 1x, con la vista più grande (1.920 x 1.200), sono circa 2,3 milioni di pixel a ogni immagine |
+| B. Compose disegna ogni sprite | Il motore dà l'ordine; Compose disegna i pezzi degli atlanti con la scheda video | Zoom morbido gratis, CPU libera | Il disegno non si prova senza finestra; trasparenze e specchiature vanno rifatte in Compose |
+
+### 3.3 Le tre scelte rimandate dalla fase 1
+
+Dalla [valutazione di fattibilità](04-fattibilita-tutto-kotlin.md#5-le-tre-scelte-da-fare), con la proposta dell'assistente:
+
+| Domanda | Proposta | Perché |
+| --- | --- | --- |
+| Ingranditore delle immagini | **Solo pixel netti** (nearest) nella fase 2. Gli ingranditori del fork sugli sprite (xBRZ, MMPX, `u8render/src/upscale.rs`) restano un'opzione per dopo, sempre sulla CPU. Gli effetti della scheda video del fork (xBR, ScaleFX, CRT) non si portano | I pixel netti sono come l'originale e non costano niente; gli shader non si scrivono in Compose comune |
+| Gamepad sul PC | **Non nella fase 2**; se ne riparla nella fase 4, insieme ai comandi per il tocco | Il gioco si gioca con mouse e tastiera; il gamepad serve soprattutto sui dispositivi portatili |
+| Musica su Android | **`MediaPlayer` di Android con i `.mid` estratti**; sul PC **Gervill** (`javax.sound.midi`) | Android suona i file MIDI da solo, senza librerie in più; i file MIDI General MIDI ci sono già |
+
+## 4. Classi e risorse
+
+| N. | Classe | Modulo | Cosa fa | Dal fork | Difficoltà |
+| --- | --- | --- | --- | --- | --- |
+| 1 | `ItemCache` | `:engine-u8` | I personaggi di una mappa da `ITEMCACH.DAT` (voce 0, colonne di numeri); l'Avatar è il numero 1 | `load_actors` | Facile |
+| 2 | `Globs.expand` | `:engine-u8` | L'espansione dei glob su una lista di oggetti, usata sia da `MapReader` sia dalla lettura del JSON | Già in `MapReader`, si sposta | Facile |
+| 3 | `OriginalFiles` | `:content-pack` | Copia `U8SAVE.000` e `EUSECODE.FLX` in `original/`, dentro `--extract`; il catalogo li elenca | Nuovo | Facile |
+| 4 | `ExtractedGame` | `:content-pack` | Apre la cartella estratta: controlla il catalogo e la versione; dà `TypeFlags`, gli oggetti di una mappa (fissi più glob, mobili, personaggi), la posizione dell'Avatar, il JSON di una shape | Nuovo | Media |
+| 5 | `Camera` | `:engine-u8` | Centro della vista, gradini dello zoom (1, 1,25, 1,5, 1,75, 2, 2,5, 3, 3,5, 4, 5, 6, 7, 8), al massimo 1.920 x 1.200 pixel visti, il rettangolo visto per una finestra | `view.rs` | Facile |
+| 6 | `SceneIndex` | `:engine-u8` | Indice per celle di 128 pixel dello schermo: dà subito gli oggetti di un rettangolo, poi `DrawOrder` li ordina | `painter.rs` (`sync`, `cells`) | Media |
+| 7 | `SpriteSheet` | `:engine-u8` | Un atlante in pixel ARGB con i suoi fotogrammi: disegna un fotogramma, anche specchiato e semitrasparente | `Canvas::blit` | Facile |
+| 8 | `WorldPainter` | `:engine-u8` | Disegna la vista di una scena in un buffer di pixel del gioco, con o senza tetti | `Painter::draw` | Media |
+| 9 | `WorldScreen` | `:shared-ui` | La vista in Compose: mostra il buffer ingrandito con i pixel netti; tasti, rotella, scritte in alto | `view.rs`, `input.rs` (solo le regole) | Media |
+| 10 | `Main` | `:desktop` | La finestra; la cartella estratta da `u8.extracted.dir` di `local.properties`, altrimenti `games/u8/estratto` | Nuovo | Facile |
+| 11 | Gradle e configurazioni | progetto | `:shared-ui` e `:desktop` in `settings.gradle.kts`; Compose nel catalogo delle versioni (1.11.1, come gli altri Rebirth); configurazione **finestra** | Come AGI Rebirth | Facile |
+
+## 5. Formati
+
+Nessun formato nuovo. Cambia poco:
+
+| Cosa | Cambio |
+| --- | --- |
+| `original/U8SAVE.000`, `original/EUSECODE.FLX` | Nuovi nella cartella estratta: copie identiche dei file del gioco |
+| `catalog.json` | `extractorVersion` passa a 2; elenca anche i due file copiati |
+
+## 6. Test
+
+| Test | Modulo | Con i file veri |
+| --- | --- | --- |
+| `ItemCache` su dati finti: colonne, mappa, Avatar | `:engine-u8` | No |
+| `Globs.expand` dà gli stessi oggetti di prima in `MapReader` | `:engine-u8` | Sì |
+| `Camera`: gradini, limiti dello zoom, rettangolo visto | `:engine-u8` | No |
+| `SceneIndex` dà gli stessi oggetti di una ricerca su tutti, su scene a caso | `:engine-u8` | No |
+| `SpriteSheet`: specchiato, trasparente, semitrasparente, ai bordi del buffer | `:engine-u8` | No |
+| `ExtractedGame` su una cartella finta: versione vecchia, file mancanti, oggetti di una mappa | `:content-pack` | No |
+| La mappa 3 dalla cartella estratta ha gli stessi oggetti della mappa letta dai file originali, più i personaggi | `:tools-extractor` | Sì |
+| **La mappa 3 disegnata da `WorldPainter` è uguale, pixel per pixel, al PNG di `MapRenderer`** | `:tools-extractor` | Sì |
+| Una vista di 1.920 x 1.200 si disegna in meno di 50 millisecondi | `:tools-extractor` | Sì |
+
+L'ultimo confronto è il più importante: `MapRenderer` è stato confrontato con il fork nella sessione 3, quindi se i pixel sono uguali anche il disegno nuovo fa come il fork.
+
+## 7. Casi limite
+
+- **Cartella estratta mancante o con `extractorVersion` 1**: la finestra non si chiude, ma mostra un messaggio che consiglia **estrai tutto**.
+- **Mappa vuota o senza niente da mostrare** (ce ne sono tra le 42 piene): la vista resta nera, e in alto lo dice.
+- **Avatar non su quella mappa**: la vista parte dal centro della mappa.
+- **Bordi**: la telecamera si ferma poco oltre la fine della mappa, per non perdersi nel nero.
+- **Shape mai estratta o rotta**: l'oggetto non si disegna, come nel fork.
+
+## 8. Blocchi
+
+| Blocco | Cosa | Si vede |
+| --- | --- | --- |
+| 2a-1 | `ItemCache`, `Globs.expand`, `OriginalFiles`, `ExtractedGame`, con i loro test | La mappa 3 dalla cartella estratta ha gli stessi oggetti di quella dai file originali |
+| 2a-2 | `Camera`, `SceneIndex`, `SpriteSheet`, `WorldPainter`, con i loro test | La mappa 3 disegnata dal motore nuovo è uguale al PNG della fase 1 |
+| 2a-3 | `:shared-ui`, `:desktop`, `WorldScreen`, configurazione **finestra**, documenti | **Prova del maintainer**: **prova completa**, poi **finestra** |
+
+Come al solito l'assistente scrive tutto il codice, a blocchi, con un commit e un push alla fine di ognuno, e lascia una sola prova a fine sessione.

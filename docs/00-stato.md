@@ -4,7 +4,7 @@
 
 ## In breve
 
-**Tutto si fa in Kotlin**, anche l'estrattore della fase 1. Le sessioni 1-3 della fase 1 sono fatte: l'estrattore riconosce la copia 2.12, estrae grafica (PNG e JSON) e mondo (mappe, glob, animazioni in JSON) e disegna una mappa intera con l'ordine di disegno del fork. La prova del maintainer si fa una volta a fine sessione con la configurazione **prova completa**. Sessione 4 fatta: lo script si legge tutto e il foglio di traduzione (6.046 testi, circa 95.000 parole) si esporta e si ricontrolla. Sessione 5 fatta: effetti e parlato in WAV, musica in MIDI. Sessione 6 fatta: filmati, tabella delle armi e `--extract`, che estrae tutto e scrive il catalogo. **Il codice della fase 1 è finito**: manca solo la prova del maintainer con **prova completa**.
+**Tutto si fa in Kotlin**, anche l'estrattore della fase 1. Le sessioni 1-3 della fase 1 sono fatte: l'estrattore riconosce la copia 2.12, estrae grafica (PNG e JSON) e mondo (mappe, glob, animazioni in JSON) e disegna una mappa intera con l'ordine di disegno del fork. La prova del maintainer si fa una volta a fine sessione con la configurazione **prova completa**. Sessione 4 fatta: lo script si legge tutto e il foglio di traduzione (6.046 testi, circa 95.000 parole) si esporta e si ricontrolla. Sessione 5 fatta: effetti e parlato in WAV, musica in MIDI. Sessione 6 fatta: filmati, tabella delle armi e `--extract`, che estrae tutto e scrive il catalogo. **La fase 1 è finita** e provata sul PC del maintainer. La fase 2 parte con la sessione 7: il mondo in una finestra del PC.
 
 ## Fatto
 
@@ -36,6 +36,8 @@
 | 2026-12-13 | Sessione 5, blocco 1e-3: `AudioExtractor`, `--extract-only audio`, configurazione **estrai audio**, prova completa con l'audio (sette righe). Fine della sessione 5 | [Sessione 5](15-sessione-5-suoni-parlato-musica.md#blocco-1e-3-fatto-da-provare-con-prova-completa) |
 | 2026-12-15 | Documento della sessione 6 (filmati, armi, catalogo, `--extract`): 294 + 410 immagini dei filmati, 15 armi in `U8.EXE`; `--compare` tolto, prova sul telefono spostata alla fase 4 | [Sessione 6](16-sessione-6-filmati-armi-catalogo.md) |
 | 2026-12-15 | Sessione 6, blocco 1f-1: `Skf`, `FilmScreen`, `WeaponTable`; i due filmati e le 15 armi si leggono | [Sessione 6](16-sessione-6-filmati-armi-catalogo.md#blocco-1f-1-fatto) |
+| 2026-12-15 | Documento della sessione 7, la prima della fase 2: il mondo in una finestra del PC, con zoom e spostamento | [Sessione 7](17-sessione-7-mondo-nella-finestra.md) |
+| 2026-12-15 | **Fase 1 provata sul PC del maintainer**: 167 test superati, 10 righe `[OK]` su 10 in prova completa | [Sessione 6](16-sessione-6-filmati-armi-catalogo.md#fine-della-sessione-6-e-della-fase-1) |
 | 2026-12-15 | Sessione 6, blocco 1f-3: `--extract` estrae tutto e scrive `catalog.json` (4.033 file, 81 MB); prova completa con 10 righe; configurazione **estrai tutto**. Fase 1 finita nel codice | [Sessione 6](16-sessione-6-filmati-armi-catalogo.md#blocco-1f-3-fatto) |
 | 2026-12-15 | Sessione 6, blocco 1f-2: `FilmExtractor`, `--extract-only films` e `weapons`; 704 immagini, 10 battute, 15 armi | [Sessione 6](16-sessione-6-filmati-armi-catalogo.md#blocco-1f-2-fatto) |
 | 2026-12-13 | Lista di classi e risorse della sessione 1 (scheletro, riconoscimento della 2.12, archivi Flex), in quattro blocchi | [Sessione 1](11-sessione-1-scheletro-e-flex.md) |
@@ -52,11 +54,8 @@
 
 ## Prossimi passi
 
-1. Il maintainer sposta i file `E*.FLX` da `ENGSPCH\SOUND` a `ENGLISH\SOUND`.
-2. Scelte della fase 1 ancora aperte: dove avviene l'estrazione (consigliato: nell'app); per la sessione 3 vedi sotto.
-3. Il maintainer conferma il formato del foglio di traduzione ([Sessione 4, punto 3](14-sessione-4-usecode-e-testi.md#3-scelte-da-fare)) e lancia **prova completa**: il foglio è in `games/u8/traduzione.csv`.
-4. Il maintainer lancia **prova completa** (tutte le righe `[OK]`), ascolta qualche file di `games/u8/estratto/sounds`, `speech` e `music` e guarda le immagini in `games/u8/estratto/films/intro`.
-5. Fase 2: documento della prima sessione del porting del motore.
+1. Il maintainer sceglie come si disegna ([Sessione 7, punto 3.2](17-sessione-7-mondo-nella-finestra.md#32-scelta-del-maintainer-come-si-disegna)) e conferma le tre proposte del punto 3.3.
+2. Sessione 7, blocchi 2a-1, 2a-2, 2a-3, poi la prova del maintainer con **prova completa** e **finestra**.
 
 ## Decisioni aperte
 
