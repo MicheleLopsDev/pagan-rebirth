@@ -17,6 +17,7 @@ import io.github.michelelopsdev.paganrebirth.engine.world.container
 import io.github.michelelopsdev.paganrebirth.engine.world.contents
 import io.github.michelelopsdev.paganrebirth.engine.world.destroy
 import io.github.michelelopsdev.paganrebirth.engine.world.etherealTop
+import io.github.michelelopsdev.paganrebirth.engine.world.facing
 import io.github.michelelopsdev.paganrebirth.engine.world.holds
 import io.github.michelelopsdev.paganrebirth.engine.world.isVoid
 import io.github.michelelopsdev.paganrebirth.engine.world.moveToMap
@@ -166,4 +167,6 @@ class WorldHost(val world: World, val stats: Stats) : Host {
     }
 
     override fun moveTo(id: Int, x: Int, y: Int, z: Int) = world.moveToMap(id, x, y, z)
+
+    override fun dir(id: Int): Int = world.facing(id) ?: 4
 }

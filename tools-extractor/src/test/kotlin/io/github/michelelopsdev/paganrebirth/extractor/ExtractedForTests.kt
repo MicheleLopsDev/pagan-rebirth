@@ -25,7 +25,7 @@ object ExtractedForTests {
         val files = GameFolderReader.read(folder)
         val output = CatalogOutput(FolderOutput(out))
         GraphicsExtractor(files, output).extract(setOf(GraphicsKind.TYPEFLAG, GraphicsKind.SHAPES))
-        WorldExtractor(files, output).extract(setOf(WorldKind.MAPS))
+        WorldExtractor(files, output).extract(setOf(WorldKind.MAPS, WorldKind.ANIM))
         OriginalFiles(files, output).copy()
         out.resolve(CatalogOutput.FILE).writeText(GraphicsJson.json.encodeToString(output.catalog(null) { out.resolve(it).readBytes() }))
         (ExtractedGame.open { out.resolve(it).takeIf(File::isFile)?.readBytes() } as Opening.Ready).game

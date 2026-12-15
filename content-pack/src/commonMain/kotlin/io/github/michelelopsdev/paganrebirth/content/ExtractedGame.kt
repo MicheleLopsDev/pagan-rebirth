@@ -3,8 +3,11 @@ package io.github.michelelopsdev.paganrebirth.content
 import io.github.michelelopsdev.paganrebirth.content.graphics.GraphicsJson
 import io.github.michelelopsdev.paganrebirth.content.graphics.ShapeSheetJson
 import io.github.michelelopsdev.paganrebirth.content.graphics.TypeFlagJson
+import io.github.michelelopsdev.paganrebirth.content.world.AnimJson
 import io.github.michelelopsdev.paganrebirth.content.world.GlobsJson
 import io.github.michelelopsdev.paganrebirth.content.world.MapJson
+import io.github.michelelopsdev.paganrebirth.engine.data.AnimAction
+import io.github.michelelopsdev.paganrebirth.engine.data.AnimFrame
 import io.github.michelelopsdev.paganrebirth.engine.data.CachedArea
 import io.github.michelelopsdev.paganrebirth.engine.data.FlexArchive
 import io.github.michelelopsdev.paganrebirth.engine.data.GlobItem
@@ -80,6 +83,15 @@ class ExtractedGame private constructor(private val source: ResourceSource, val 
     }
     private val spriteFrames = HashMap<Int, List<SpriteFrame>>()
 
+    /** Le animazioni di anim.json, per shape e azione. */
+    private val anims: Map<Int, Map<Int, AnimAction>> by lazy {
+        json<AnimJson>(ANIM_FILE)?.shapes.orEmpty().associate { s ->
+            s.shape to s.actions.associate { a ->
+                a.action to AnimAction(a.flags, a.repeat, a.directions.map { d -> d.map { AnimFrame(it.frame, it.dz, it.sfx, it.ddir, it.flags) } })
+            }
+        }
+    }
+
     /** Gli oggetti della mappa [map]; vuoti se la mappa non c'è. */
     fun map(map: Int): MapLayers {
         val layers = worldLayers(map)
@@ -107,6 +119,7 @@ class ExtractedGame private constructor(private val source: ResourceSource, val 
         override val typeFlags: TypeFlags get() = this@ExtractedGame.typeFlags
         override fun frameCount(shape: Int) = frames(shape).size
         override fun hasPixels(shape: Int, frame: Int) = (frames(shape).getOrNull(frame)?.width ?: 0) > 0
+        override fun anim(shape: Int, action: Int) = anims[shape]?.get(action)
     }
 
     /** Il mondo vivo della mappa [map] nella partita nuova. */
@@ -157,6 +170,7 @@ class ExtractedGame private constructor(private val source: ResourceSource, val 
     companion object {
         const val TYPEFLAG_FILE = "typeflag.json"
         const val GLOBS_FILE = "globs.json"
+        const val ANIM_FILE = "anim.json"
         private const val NONFIXED = "NONFIXED.DAT"
         private const val ITEMCACH = "ITEMCACH.DAT"
         private const val NPCDATA = "NPCDATA.DAT"

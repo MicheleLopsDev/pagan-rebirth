@@ -9,9 +9,6 @@ import io.github.michelelopsdev.paganrebirth.engine.world.World
 
 /** Le funzioni native `Item::`: posizione, shape, fotogramma e qualità, flag, geometria, creazione e spostamenti. */
 object ItemIntrinsics {
-    /** Il tipo di processo delle cose in volo. */
-    private const val GRAVITY = 0x203
-
     private fun get(c: IntrinsicCall, f: (MapItem) -> Int): Int = c.item()?.let(f) ?: 0
 
     /** Le posizioni sono sulla mappa: una cosa in un contenitore dà quella del contenitore più esterno. */
@@ -401,7 +398,7 @@ object ItemIntrinsics {
     /** hurl(xs, ys, zs, gravity): la manda in volo; un processo che finisce quando si ferma. */
     fun hurl(c: IntrinsicCall): Int {
         val id = c.thisId()
-        val pid = c.vm.spawnExternal(id, GRAVITY)
+        val pid = c.vm.spawnExternal(id, UsecodeVm.GRAVITY)
         c.vm.requests += Request.Hurl(id, Triple(c.argS(4), c.argS(6), c.argS(8)), c.argS(10), pid)
         return pid
     }

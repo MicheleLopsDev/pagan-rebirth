@@ -48,6 +48,36 @@ class UsecodeVm(
     /** Il lavoro che gli script passano al gioco, in ordine. */
     val requests = mutableListOf<Request>()
 
+    /** Le ore di gioco in minuti (le mette il gioco; gli script leggono l'ora). */
+    var minutes = 0
+
+    /** L'orologio del gioco in tick dall'inizio della partita (lo mette il gioco; gli script leggono il tempo). */
+    var clock = 0
+
+    /** L'Avatar in stasi: gira una scena, il giocatore non lo comanda. */
+    var stasis = false
+
+    /** Come gli script chiamano l'Avatar (il nome scelto dal giocatore). */
+    var avatarName = "Avatar"
+
+    /** Terremoto: la vista trema fino a tanti pixel (0: ferma). */
+    var quake = 0
+
+    /** Il pannello dei trucchi ha chiesto il menu degli sviluppatori: il prossimo avatarCanCheat dice sì, una volta. */
+    var devMenu = false
+
+    /** I posti dei personaggi liberi per createActor, il più basso per primo (li tiene il gioco). */
+    val freeNpcs = mutableListOf<Int>()
+
+    /** La lunghezza in tick di ogni effetto sonoro (così gli script chiedono se suona ancora). */
+    var sfxTicks: List<Int> = emptyList()
+
+    /** Gli effetti partiti e non fermati: effetto, cosa, tick in cui finisce ([Long.MAX_VALUE]: in loop). */
+    internal val sounds = mutableListOf<Triple<Int, Int, Long>>()
+
+    /** Il seme dei numeri a caso degli script (xorshift, come il fork). */
+    internal var seed = 0x9E3779B9.toInt()
+
     /** Funzioni native chiamate che non ci sono (numero -> volte). */
     val missing = HashMap<Int, Int>()
 
@@ -134,7 +164,11 @@ class UsecodeVm(
     /** Ferma tutti gli script e butta tutto quello che tenevano. */
     fun killAll() {
         processes.clear()
+        events.clear()
+        requests.clear()
         heap.clear()
+        sounds.clear()
+        stasis = false
         loopScripts.clear()
     }
 
@@ -335,6 +369,9 @@ class UsecodeVm(
 
         /** Una camminata (PathFinder dell'originale). */
         const val PATHFINDER = 0x204
+
+        /** Il tipo di processo di una cosa in volo (GravityTracker dell'originale). */
+        const val GRAVITY = 0x203
 
         /** Quello che un personaggio fa da solo (Loiter dell'originale). */
         const val ACTIVITY = 0x205

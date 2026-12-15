@@ -192,3 +192,38 @@ veloce, `ascend` con un montacarichi, `openGump` e `closeGump`. I test sul gioco
 
 Le funzioni che usano i personaggi in movimento (`setEquip` delle funzioni `Actor::`, `createActor`) si provano nel 2c-3 e
 nella sessione 10.
+
+## Blocco 2c-3: fatto
+
+| File | Cosa fa |
+| --- | --- |
+| `usecode/MiscIntrinsics.kt` | Le funzioni globali di `misc.rs` (caso, ore e minuti di gioco, numeri in testo, nome dell'Avatar, stasi, `resetRef`, `canExistAt`, effetti, mirino, teletrasporto a un uovo...), più `AudioIntrinsics` e `CameraIntrinsics` (`audio.rs`, `camera.rs`), che mettono in coda solo `UiEvent` e `Request` e quindi sono arrivate prima del previsto |
+| `usecode/UiIntrinsics.kt` | Frasi, domande, cursore dei numeri e letture (`ui.rs`), e le funzioni delle uova (`egg.rs`) |
+| `usecode/ActorIntrinsics.kt` | Tutte le funzioni `Actor::` di `actor.rs`: numeri, vita e morte, parti, cose indossate, `teleport`, `doAnim`, camminate. Le animazioni e i movimenti passano dall'`Host`, che per ora risponde con le riserve del fork |
+| `usecode/WorldRunner.kt` | La prova sul mondo del punto 3.2 |
+| `world/Actors.kt` | Dove guarda un personaggio, dal suo fotogramma (`facing` del fork) |
+| `WorldShapes`, `ExtractedGame` | Le animazioni di `anim.json`, che servono a `facing` |
+| `UsecodeVm` | Lo stato che le funzioni leggono e scrivono: seme del caso, minuti, orologio, stasi, nome dell'Avatar, terremoto, posti liberi per i personaggi, suoni in corso. `killAll` ora svuota anche le code, come il fork |
+| `RunWorldCommand.kt` | `--run-world`, la configurazione **prova mondo** e una riga in più nella **prova completa** (5 passi, 12 righe) |
+
+La tabella ha ora 185 funzioni su 192: mancano solo le 7 della palette (dissolvenze, lampi, schermo capovolto), che arrivano
+con la sessione 10 insieme alla palette.
+
+**Il confronto con il fork è riuscito.** `--run-world` fa "guarda" e poi "usa" su tutte le 192 cose entro 2048 unità
+dall'Avatar nella mappa 3 della partita nuova (alberi, pesci, la rete, il cesto, il fuoco, l'Avatar, Devon...): 384 eventi,
+61 frasi, la domanda di Devon, 2 finestre aperte e chiuse, il mirino. La traccia (1.399 righe: ogni chiamata con il suo
+risultato, ogni frase e domanda, ogni lavoro per il gioco, ogni cosa cambiata) è **uguale riga per riga** a quella del fork,
+con la stessa impronta. Rispetto a quanto scritto al punto 3.2 ho cambiato tre cose, per facilità e velocità:
+
+- gli eventi girano uno dopo l'altro **nello stesso mondo**, non ognuno su un mondo nuovo: ricaricare il mondo 384 volte
+  costerebbe più di un minuto, e così si prova anche che i cambiamenti si sommano allo stesso modo;
+- alle domande si dà l'**ultima** risposta (di solito "Arrivederci"), come fa l'aiuto dei test del fork, così i dialoghi finiscono;
+- il lavoro che il gioco finirebbe a cose fatte (scivolate della telecamera, camminate, effetti, voli) si dà per finito
+  subito, così gli script vanno avanti fino alle domande.
+
+Le parti dei personaggi che si muovono (animazioni, code, combattimento, `createActor`) e la palette restano fuori da
+tutte e due le parti del confronto: nel programma Rust il `WorldHost` del fork risponde con le stesse riserve.
+
+Test nuovi: `RealWorldRunTest` (la traccia del fork) e 5 test in più in `RealIntrinsicsTest` (morti, suoni e musica,
+`setDead` dietro un colpo, numeri e cose indossate, numeri a caso, testi e frasi). Nel container passano tutti i 247 test
+dei quattro moduli, senza avvisi del compilatore.

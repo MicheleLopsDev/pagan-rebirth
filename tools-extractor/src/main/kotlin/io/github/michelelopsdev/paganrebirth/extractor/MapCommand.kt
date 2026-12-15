@@ -35,23 +35,27 @@ fun mapCommand(map: Int, gameFolder: File, png: File): MapDrawing.Image? {
 /**
  * --full-check: la prova completa in un colpo (docs/13, docs/14 e docs/16): estrazione di tutto con --extract
  * (verifica della copia, grafica, mondo, testi, audio, filmati, armi, catalogo) in [outputFolder], disegno della
- * mappa [map], foglio di traduzione (scritto o aggiornato senza perdere le traduzioni); alla fine un riepilogo.
+ * mappa [map], foglio di traduzione (scritto o aggiornato senza perdere le traduzioni), script e mondo confrontati
+ * con il fork (docs/18, docs/19); alla fine un riepilogo.
  * Restituisce true se tutto è andato bene.
  */
 fun fullCheckCommand(gameFolder: File, outputFolder: File, map: Int = FULL_CHECK_MAP): Boolean {
-    println("== 1/4 Estrazione di tutto ==")
+    println("== 1/5 Estrazione di tutto ==")
     val all = extractAllCommand(gameFolder, outputFolder)
     println()
-    println("== 2/4 Disegno della mappa $map ==")
+    println("== 2/5 Disegno della mappa $map ==")
     val png = defaultMapFile(map)
     val image = mapCommand(map, gameFolder, png)
     println()
-    println("== 3/4 Foglio di traduzione ==")
+    println("== 3/5 Foglio di traduzione ==")
     val sheetOk = exportCsvCommand(gameFolder, DEFAULT_SHEET)
     val sheet = if (sheetOk) importCsvCommand(gameFolder, DEFAULT_SHEET) else null
     println()
-    println("== 4/4 Script ==")
+    println("== 4/5 Script ==")
     val scripts = runEventsCommand(outputFolder, null)
+    println()
+    println("== 5/5 Mondo ==")
+    val world = runWorldCommand(outputFolder)
 
     val graphicsOk = all.graphics.brokenShapes.isEmpty() && all.graphics.warnings.isEmpty()
     val films = all.films
@@ -78,6 +82,10 @@ fun fullCheckCommand(gameFolder: File, outputFolder: File, map: Int = FULL_CHECK
             "Script: ${it.report.events} eventi, ${it.report.failed} con errori, " +
                 if (it.sameAsFork) "stesse chiamate del fork" else "chiamate DIVERSE dal fork"
         } ?: "Script: EUSECODE.FLX non trovato"),
+        (world != null && world.report.errors == 0 && world.sameAsFork) to (world?.let {
+            "Mondo: guarda e usa su ${it.report.items} cose della mappa $RUN_WORLD_MAP, ${it.report.errors} errori, " +
+                if (it.sameAsFork) "uguale al fork" else "DIVERSO dal fork"
+        } ?: "Mondo: estrazione non leggibile"),
     )
     println()
     println("== Riepilogo ==")

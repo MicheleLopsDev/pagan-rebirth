@@ -27,8 +27,11 @@ private const val USAGE = """uso: tools-extractor <comando>
   --run-events [evento] [estratto]
                         fa girare gli script di tutte le classi (un evento, per esempio look, o tutti)
                         con le funzioni native finte e confronta la traccia con quella del fork
+  --run-world [estratto]
+                        fa "guarda" e "usa" su tutte le cose intorno all'Avatar nella mappa 3, con le
+                        funzioni native vere, e confronta la traccia con quella del fork
   --full-check [cartella] [uscita]
-                        prova completa: --extract, mappa 3, foglio, script, riepilogo
+                        prova completa: --extract, mappa 3, foglio, script, mondo, riepilogo
 Senza cartella si usa u8.game.dir di local.properties; senza uscita, games/u8/estratto."""
 
 private const val DEFAULT_OUTPUT = "games/u8/estratto"
@@ -65,6 +68,10 @@ fun main(args: Array<String>) {
             val extracted = File(args.getOrNull(2) ?: DEFAULT_OUTPUT)
             val run = runEventsCommand(extracted, argument?.takeIf { it != "all" })
             if (run == null || run.report.failed > 0 || (run.allEvents && !run.sameAsFork)) exitProcess(1)
+        }
+        "--run-world" -> {
+            val run = runWorldCommand(File(argument ?: DEFAULT_OUTPUT))
+            if (run == null || run.report.errors > 0 || !run.sameAsFork) exitProcess(1)
         }
         "--full-check" -> {
             val ok = fullCheckCommand(gameFolder(argument), File(args.getOrNull(2) ?: DEFAULT_OUTPUT))

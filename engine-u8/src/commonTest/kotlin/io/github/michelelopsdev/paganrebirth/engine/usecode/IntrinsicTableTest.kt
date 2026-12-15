@@ -14,9 +14,9 @@ class IntrinsicTableTest {
     }
 
     @Test
-    fun `le funzioni degli oggetti ci sono tutte`() {
+    fun `le funzioni del fork ci sono tutte tranne la palette`() {
         val item = IntrinsicTable.rows.filter { it.run != null }
-        assertEquals(71, item.size, "le 70 funzioni di item.rs (popToContainer vale anche per popToEnd)")
+        assertEquals(185, item.size, "tutte quelle del fork tranne le 7 della palette (sessione 10)")
         assertEquals("Item::legalMoveToPoint", IntrinsicTable.name(0x40))
         assertNull(IntrinsicTable.lookup(0x01))
     }
@@ -27,7 +27,7 @@ class IntrinsicTableTest {
             override fun item(id: Int) = null
             override fun typeflag(shape: Int) = ByteArray(8)
         }, IntrinsicTable)
-        assertEquals(0, vm.callIntrinsic(0xB6, ByteArray(2)))
-        assertEquals(mapOf(0xB6 to 1), vm.missing.toMap())
+        assertEquals(0, vm.callIntrinsic(0xDE, ByteArray(2)))
+        assertEquals(mapOf(0xDE to 1), vm.missing.toMap())
     }
 }

@@ -222,12 +222,75 @@ class RealIntrinsicsTest {
         assertEquals(listOf(UiEvent.OpenGump(g.pack, 10), UiEvent.CloseGump(g.pack)), g.vm.events.toList())
     }
 
+    @Test
+    fun `isDead conta come morto chi non c'e`() {
+        val g = fixture() ?: return
+        assertEquals(0, g.call(0x8C, "Actor::isDead", self(AVATAR)))
+        val rock = g.put(GOLD, 0, 0, 0)
+        assertEquals(1, g.call(0x8C, "Actor::isDead", self(rock)), "non è proprio un personaggio")
+    }
+
+    @Test
+    fun `suoni e musica`() {
+        val g = fixture() ?: return
+        g.call(0xEC, "AudioProcess::playSFX", u16(5))
+        g.call(0xF4, "AudioProcess::stopSFX", u16(5))
+        g.call(0xBB, "MusicProcess::playMusic", byteArrayOf(0x85.toByte(), 0))
+        g.call(0xF8, "MusicProcess::stopMusic", ByteArray(0))
+        g.call(0xB4, "Ultima8Engine::closeItemGumps", ByteArray(0))
+        assertEquals(
+            listOf(UiEvent.Sfx(5, 0, false), UiEvent.StopSfx(5, 0), UiEvent.Music(5), UiEvent.Music(0), UiEvent.CloseItemGumps),
+            g.vm.events.toList(),
+            "stopSFX solo quello senza cosa; il bit alto non fa parte del brano",
+        )
+    }
+
+    @Test
+    fun `setDead aspetta dietro un colpo dello stesso turno`() {
+        val g = fixture() ?: return
+        g.call(0x8D, "Actor::setDead", self(DEVON))
+        assertTrue(g.stats[DEVON]!!.dead, "subito se non c'è niente in coda")
+        g.call(0x8E, "Actor::clrDead", self(DEVON))
+        g.call(0x53, "Item::receiveHit", args(DEVON, AVATAR, 0, 1, 0x80))
+        g.call(0x8D, "Actor::setDead", self(DEVON))
+        assertTrue(!g.stats[DEVON]!!.dead, "non prima del colpo")
+        assertEquals(listOf(Request.Hit(DEVON, AVATAR, 0, 1, 0x80), Request.SetDead(DEVON, true)), g.vm.requests.toList())
+    }
+
+    @Test
+    fun `numeri dei personaggi e cose indossate`() {
+        val g = fixture() ?: return
+        assertEquals(15, g.call(0xA3, "Actor::getStr", self(AVATAR)))
+        g.call(0xA8, "Actor::setStr", args(AVATAR, 300))
+        assertEquals(255, g.stats[AVATAR]!!.str, "al massimo 255")
+        assertEquals(0, g.call(0xA3, "Actor::getStr", self(g.pack)), "una cosa non ha numeri")
+        val weapon = (1 until 1024).first { g.game.typeFlags[it].equip == 6 }
+        val sword = g.put(weapon, g.av.x + 64, g.av.y, g.av.z)
+        assertEquals(1, g.call(0xB3, "Actor::setEquip", args(AVATAR, 5, sword)))
+        assertEquals(sword, g.call(0xB2, "Actor::getEquip", args(AVATAR, 5)))
+        val other = g.put(weapon, g.av.x + 96, g.av.y, g.av.z)
+        assertEquals(0, g.call(0xB3, "Actor::setEquip", args(AVATAR, 5, other)), "ne ha già una")
+    }
+
+    @Test
+    fun `numeri a caso, testi e domande`() {
+        val g = fixture() ?: return
+        val rolls = List(50) { g.call(0xB6, "random", u16(6)) }
+        assertTrue(rolls.all { it in 0..5 } && rolls.toSet().size > 1)
+        assertEquals(7, g.call(0xB7, "rndRange", u16(7) + u16(3)), "hi <= lo: lo")
+        val text = g.call(0xB9, "numToStr", u16(-12 and 0xFFFF))
+        assertEquals("-12", g.vm.heap.string(text))
+        val pid = g.call(0x49, "Item::bark", self(AVATAR) + u16(text))
+        assertEquals(listOf(UiEvent.Bark(pid, AVATAR, "-12")), g.vm.events.toList())
+    }
+
     companion object {
         const val GOLD = 143
         const val CHEST = 78
         const val BARREL = 115
         const val BACKPACK = 529
         const val PLATFORM = 549
+        const val DEVON = 2
 
         fun u16(v: Int) = byteArrayOf(v.toByte(), (v shr 8).toByte())
         fun u32(v: Int) = u16(v) + u16(v shr 16)
