@@ -125,3 +125,21 @@ Gli 8 sottotitoli dell'introduzione (54 parole) **non sono nello script**, quind
     - finale: 6 palette, 410 immagini, 2 battute, 2 sottotitoli, 25 eventi;
     - 15 armi e 7 impugnature in `U8.EXE`.
 - **Provato**: 107 test su 107 in `engine-u8`, senza avvisi del compilatore.
+
+## Blocco 1f-2: fatto
+
+- **File in `:content-pack`** (pacchetto nuovo `content/film/`):
+  - `FilmJson.kt`: `FilmJson` (nome, misure, 15 immagini al secondo, numero di immagini, eventi, voci), `FilmEventJson`, `FilmObjectJson`, `WeaponsJson`, `WeaponJson`.
+  - `FilmExtractor.kt`: `FilmExtractor(file, uscita).extract(parti)` scrive:
+    - `films/<nome>/NNNN.png`: ogni immagine già composta sopra la precedente, 320 x 200, con la palette del momento;
+    - `films/<nome>/line-NNN.wav`: le battute (NNN è la voce del filmato, la stessa degli eventi `playSound`);
+    - `films/<nome>.json`: eventi e voci, con i sottotitoli (posizione e testo);
+    - `weapons.json`: impugnature e armi.
+  - Le parti si scelgono con `FilmKind`: `films` e `weapons`. Se manca un file, o la tabella non si trova, c'è un avviso e il resto va avanti.
+- **File in `:tools-extractor`**: `--extract-only films` e `--extract-only weapons`, con le righe "Filmati" e "Armi" nel resoconto.
+- **Test**: `FilmExtractorTest` 4 (in `commonTest`): immagini, battute e JSON; la palette sui pixel; un avviso per ogni file mancante; una parte sola.
+- **Provato nel container**:
+  - `--extract-only films`: 2 filmati, 704 immagini, 10 battute, 10 sottotitoli, in 2,7 secondi, circa 21 MB.
+  - `--extract-only weapons`: 15 armi.
+  - Ho guardato alcune immagini: il pentagramma e l'isola dell'introduzione, l'Avatar e il Titano del finale. Sono giuste.
+  - Tutti i test di `content-pack` e `tools-extractor` passano, senza avvisi del compilatore.

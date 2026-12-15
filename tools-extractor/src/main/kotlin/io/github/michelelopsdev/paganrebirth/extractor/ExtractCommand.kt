@@ -3,6 +3,9 @@ package io.github.michelelopsdev.paganrebirth.extractor
 import io.github.michelelopsdev.paganrebirth.content.audio.AudioExtractor
 import io.github.michelelopsdev.paganrebirth.content.audio.AudioKind
 import io.github.michelelopsdev.paganrebirth.content.audio.AudioReport
+import io.github.michelelopsdev.paganrebirth.content.film.FilmExtractor
+import io.github.michelelopsdev.paganrebirth.content.film.FilmKind
+import io.github.michelelopsdev.paganrebirth.content.film.FilmReport
 import io.github.michelelopsdev.paganrebirth.content.graphics.GraphicsExtractor
 import io.github.michelelopsdev.paganrebirth.content.graphics.GraphicsKind
 import io.github.michelelopsdev.paganrebirth.content.graphics.GraphicsReport
@@ -16,11 +19,12 @@ import kotlin.time.measureTime
 
 /**
  * I tipi che --extract-only conosce: "graphics" e "world" per un gruppo intero, oppure una parte sola;
- * "usecode" per lo script e i testi; "audio" per suoni, parlato e musica (o una parte sola).
+ * "usecode" per lo script e i testi; "audio" per suoni, parlato e musica (o una parte sola);
+ * "films" per i filmati e "weapons" per la tabella delle armi.
  */
 val EXTRACT_TYPES: List<String> =
     listOf("graphics", "world", USECODE_TYPE, "audio") + GraphicsKind.entries.map { it.id } + WorldKind.entries.map { it.id } +
-        AudioKind.entries.map { it.id }
+        AudioKind.entries.map { it.id } + FilmKind.entries.map { it.id }
 
 const val USECODE_TYPE = "usecode"
 
@@ -30,6 +34,7 @@ data class ExtractReports(
     val world: WorldReport?,
     val texts: TextReport? = null,
     val audio: AudioReport? = null,
+    val films: FilmReport? = null,
 )
 
 /** --extract-only: estrae una parte delle risorse da [gameFolder] in [outputFolder]. */
@@ -46,6 +51,7 @@ fun extractCommand(type: String, gameFolder: File, outputFolder: File): ExtractR
         "audio" -> AudioKind.entries.toSet()
         else -> AudioKind.entries.filter { it.id == type }.toSet()
     }
+    val film = FilmKind.entries.filter { it.id == type }.toSet()
     println("Cartella del gioco: $gameFolder")
     println("Uscita: ${outputFolder.absolutePath}")
     val files = GameFolderReader.read(gameFolder)
@@ -54,6 +60,7 @@ fun extractCommand(type: String, gameFolder: File, outputFolder: File): ExtractR
     var worldReport: WorldReport? = null
     var textReport: TextReport? = null
     var audioReport: AudioReport? = null
+    var filmReport: FilmReport? = null
     if (graphics.isNotEmpty()) {
         val time = measureTime {
             val report = GraphicsExtractor(files, output).extract(graphics)
@@ -97,5 +104,15 @@ fun extractCommand(type: String, gameFolder: File, outputFolder: File): ExtractR
         }
         println("Audio estratto in ${time.inWholeMilliseconds / 1000.0} secondi.")
     }
-    return ExtractReports(graphicsReport, worldReport, textReport, audioReport)
+    if (film.isNotEmpty()) {
+        val time = measureTime {
+            val r = FilmExtractor(files, output).extract(film)
+            filmReport = r
+            if (FilmKind.FILMS in film) println("Filmati: ${r.films}, ${r.pictures} immagini, ${r.lines} battute, ${r.subtitles} sottotitoli.")
+            if (FilmKind.WEAPONS in film) println("Armi: ${r.weapons}.")
+            r.warnings.forEach { println("Avviso: $it") }
+        }
+        println("Filmati e armi estratti in ${time.inWholeMilliseconds / 1000.0} secondi.")
+    }
+    return ExtractReports(graphicsReport, worldReport, textReport, audioReport, filmReport)
 }

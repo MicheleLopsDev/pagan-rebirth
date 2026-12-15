@@ -12,7 +12,7 @@ private const val USAGE = """uso: tools-extractor <comando>
   --extract-only <tipo> [cartella] [uscita]
                         estrae una parte delle risorse; tipo: graphics (palette, typeflag, shapes,
                         gumps, cursors, fonts), world (maps, anim, overlay), usecode
-                        (script, testi, crediti) oppure audio (sounds, speech, music)
+                        (script, testi, crediti), audio (sounds, speech, music), films oppure weapons
   --strings [cartella]  conta i testi da tradurre: per tipo, per personaggio o libro, ripetizioni
   --export-csv [foglio] [cartella]
                         scrive il foglio di traduzione (senza foglio: games/u8/traduzione.csv);
