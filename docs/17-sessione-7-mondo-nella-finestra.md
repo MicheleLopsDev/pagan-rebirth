@@ -158,3 +158,30 @@ Come al solito l'assistente scrive tutto il codice, a blocchi, con un commit e u
     - una vista di 1.920 x 1.200 intorno all'Avatar si disegna in **12-25 millisecondi** nel container. Il limite del test è 50.
 - **Provato**: tutti i test dei tre moduli passano, senza avvisi del compilatore.
 - **Nota**: i nomi dei test con lettere accentate non vanno bene se dentro c'è una lambda, perché Kotlin crea un file `.class` con quel nome. Quei test hanno nomi senza accenti.
+
+## Blocco 2a-3: fatto
+
+- **Gradle**:
+  - `settings.gradle.kts` include `:shared-ui` e `:desktop`;
+  - il catalogo delle versioni ha Compose Multiplatform 1.11.1, con i plugin `org.jetbrains.compose` e `org.jetbrains.kotlin.plugin.compose`, come AGI Rebirth.
+- **`:shared-ui`** (Kotlin Multiplatform, per ora solo la parte per PC):
+  - `Platform.kt`: `decodePng` e `FrameBuffer.toImageBitmap`, una versione per piattaforma. Sul PC usano ImageIO, che legge i PNG senza premoltiplicare l'alfa, uguale al test pixel per pixel. Android avrà le sue nella fase 4.
+  - `WorldView.kt`: lo stato della vista, senza Compose. Tiene la mappa, la telecamera, lo spaccato e gli atlanti già caricati. Parte dalla mappa dell'Avatar, centrata su di lui, e passa da una mappa all'altra in giro. `render` disegna la vista e `status` scrive la riga in alto.
+  - `WorldScreen.kt`: `PaganApp` mostra il mondo, oppure un messaggio se la cartella manca o è vecchia. `WorldScreen` mostra il buffer ingrandito a pixel netti e risponde a tasti, trascinamento e rotella. Si ridisegna solo quando qualcosa cambia. Lo zoom iniziale è 2 per ogni punto dello schermo, come nel fork.
+- **`:desktop`**: `Main.kt` apre la finestra di 1.280 x 800. La cartella estratta la passa Gradle: `u8.extracted.dir` di `local.properties`, altrimenti `games/u8/estratto`.
+- **Configurazioni**: nuova **finestra** (`:desktop:run`). **test** e **prova completa** fanno girare anche i test di `:shared-ui`. In tutto le configurazioni sono tredici.
+- **Test**: `WorldViewTest` 2 (in `:shared-ui`): una cartella finta con due mappe, il disegno della prima, il giro delle mappe, i gradini dei tetti, la mappa vuota.
+- **Provato nel container**: la finestra si apre su uno schermo virtuale e mostra l'inizio del gioco. Si vedono la riva, la barca, il fuoco e l'Avatar sdraiato accanto al pescatore. L'immagine è in `immagini/sessione-7-finestra.png`, nei file del progetto.
+- **Ambiente del container**: per scaricare Compose serve `dl.google.com` (Maven di Google), che il maintainer ha aggiunto il 15 dicembre 2026.
+
+## Fine della sessione 7
+
+La prova del maintainer sul PC:
+
+1. Nella cartella del progetto: `git fetch` e `git reset --hard origin/main`, poi **Sync Gradle** in Android Studio. La prima volta Gradle scarica Compose: ci vuole qualche minuto.
+2. Lanciare **prova completa**: tutte le righe del riepilogo devono essere `[OK]`. Serve anche a rifare la cartella estratta con la versione 2 dell'estrattore.
+3. Lanciare **finestra** e provare:
+   - frecce o WASD, o trascinare con il mouse, per spostarsi;
+   - la rotella o + e - per lo zoom;
+   - PagSu e PagGiù per cambiare mappa;
+   - T per togliere i tetti.

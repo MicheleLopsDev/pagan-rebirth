@@ -13,6 +13,7 @@
           <option value=":engine-u8:jvmTest" />
           <option value=":content-pack:jvmTest" />
           <option value=":tools-extractor:test" />
+          <option value=":shared-ui:jvmTest" />
         </list>
       </option>
       <option name="vmOptions" />

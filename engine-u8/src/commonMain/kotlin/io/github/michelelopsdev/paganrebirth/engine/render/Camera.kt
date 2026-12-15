@@ -33,6 +33,11 @@ class Camera(var centreX: Int = 0, var centreY: Int = 0, zoomStep: Int = DEFAULT
         zoomStep = (zoomStep - 1).coerceAtLeast(0)
     }
 
+    /** Sceglie il gradino più vicino a [zoom] (per esempio 2 per ogni punto dello schermo, come il fork). */
+    fun zoomNear(zoom: Float) {
+        zoomStep = ZOOMS.indices.minBy { kotlin.math.abs(ZOOMS[it] - zoom) }
+    }
+
     /** Sposta il centro di ([dx], [dy]) pixel del gioco, senza uscire da [limits] (se c'è). */
     fun move(dx: Int, dy: Int, limits: ScreenRect? = null) {
         centreX += dx

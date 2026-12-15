@@ -1,18 +1,24 @@
 # Versioni stabili e collaudate, le stesse di AGI Rebirth, Z-Machine Rebirth e Open Mutant Rebirth
 # (scelta del maintainer, vedi docs/01-decisioni.md e docs/11-sessione-1-scheletro-e-flex.md, punto 3).
 # kotlinx-serialization 1.12 è la prima versione stabile fatta per Kotlin 2.4: legge supported-games.json.
-# Compose Multiplatform 1.11.1, AGP 9.2.1 e kotlinx-coroutines 1.11.0 si aggiungono quando serviranno.
+# Compose Multiplatform 1.11.1 (sessione 7) per la finestra: la 1.12 porta androidx.compose 1.12, che richiede compileSdk 37.
+# AGP 9.2.1 e kotlinx-coroutines 1.11.0 si aggiungono quando serviranno.
 [versions]
 app-version = "0.0.1-dev"
 
 kotlin = "2.4.21"
 kotlinx-serialization = "1.12.0"
+compose-multiplatform = "1.11.1"
 
 [libraries]
 kotlinx-serialization-json = { module = "org.jetbrains.kotlinx:kotlinx-serialization-json", version.ref = "kotlinx-serialization" }
 kotlin-test = { module = "org.jetbrains.kotlin:kotlin-test", version.ref = "kotlin" }
+compose-runtime = { module = "org.jetbrains.compose.runtime:runtime", version.ref = "compose-multiplatform" }
+compose-foundation = { module = "org.jetbrains.compose.foundation:foundation", version.ref = "compose-multiplatform" }
 
 [plugins]
 kotlin-multiplatform = { id = "org.jetbrains.kotlin.multiplatform", version.ref = "kotlin" }
 kotlin-jvm = { id = "org.jetbrains.kotlin.jvm", version.ref = "kotlin" }
 kotlin-serialization = { id = "org.jetbrains.kotlin.plugin.serialization", version.ref = "kotlin" }
+compose-multiplatform = { id = "org.jetbrains.compose", version.ref = "compose-multiplatform" }
+compose-compiler = { id = "org.jetbrains.kotlin.plugin.compose", version.ref = "kotlin" }

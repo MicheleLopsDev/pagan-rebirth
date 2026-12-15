@@ -19,7 +19,9 @@ dependencyResolutionManagement {
     }
 }
 
-// Interfaccia (:shared-ui, :desktop) e Android (:app) arrivano quando c'è qualcosa da mostrare.
+// Android (:app) arriva nella fase 4.
 include(":engine-u8")
 include(":content-pack")
 include(":tools-extractor")
+include(":shared-ui")
+include(":desktop")
