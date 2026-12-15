@@ -18,6 +18,7 @@ import io.github.michelelopsdev.paganrebirth.engine.data.MapReader
 import io.github.michelelopsdev.paganrebirth.engine.data.SaveGame
 import io.github.michelelopsdev.paganrebirth.engine.data.TypeFlags
 import io.github.michelelopsdev.paganrebirth.engine.data.WorldLayers
+import io.github.michelelopsdev.paganrebirth.engine.render.GameFont
 import io.github.michelelopsdev.paganrebirth.engine.render.MapScene
 import io.github.michelelopsdev.paganrebirth.engine.render.SpriteFrame
 import io.github.michelelopsdev.paganrebirth.engine.render.SpriteSheet
@@ -154,11 +155,27 @@ class ExtractedGame private constructor(private val source: ResourceSource, val 
      * L'atlante della shape; [decodePng] trasforma i byte del PNG in pixel ARGB (lo fa la piattaforma).
      * Null se la shape non è stata estratta o se il PNG non ha le misure del suo JSON.
      */
-    fun spriteSheet(shape: Int, decodePng: (ByteArray) -> IntArray?): SpriteSheet? {
-        val sheet = shapeSheet(shape) ?: return null
-        val argb = source.read(shapeFile(shape, "png"))?.let(decodePng) ?: return null
+    fun spriteSheet(shape: Int, decodePng: (ByteArray) -> IntArray?): SpriteSheet? =
+        sheet(shapeFile(shape, "json"), shapeFile(shape, "png"), decodePng)
+
+    /** Il carattere [font] di U8FONTS (`fonts/NN`); null se non è stato estratto. */
+    fun font(font: Int, decodePng: (ByteArray) -> IntArray?): GameFont? {
+        val name = "fonts/${font.toString().padStart(2, '0')}"
+        return sheet("$name.json", "$name.png", decodePng)?.let { GameFont(font, it) }
+    }
+
+    /** La finestra [gump] di U8GUMPS (`gumps/NNN`: libri, pergamene, lapidi, targhe); null se non è stata estratta. */
+    fun gump(gump: Int, decodePng: (ByteArray) -> IntArray?): SpriteSheet? {
+        val name = "gumps/${gump.toString().padStart(3, '0')}"
+        return sheet("$name.json", "$name.png", decodePng)
+    }
+
+    private fun sheet(jsonPath: String, pngPath: String, decodePng: (ByteArray) -> IntArray?): SpriteSheet? {
+        val sheet = json<ShapeSheetJson>(jsonPath) ?: return null
+        val argb = source.read(pngPath)?.let(decodePng) ?: return null
         if (argb.size != sheet.atlasWidth * sheet.atlasHeight) return null
-        return SpriteSheet(sheet.atlasWidth, sheet.atlasHeight, argb, frames(shape))
+        val frames = sheet.frames.map { SpriteFrame(it.x, it.y, it.width, it.height, it.xoff, it.yoff) }
+        return SpriteSheet(sheet.atlasWidth, sheet.atlasHeight, argb, frames)
     }
 
     /** I byte di un file della cartella (per esempio il PNG di una shape). */

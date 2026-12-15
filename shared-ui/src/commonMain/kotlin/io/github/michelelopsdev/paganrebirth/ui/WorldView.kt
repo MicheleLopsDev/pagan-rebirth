@@ -4,6 +4,9 @@ import io.github.michelelopsdev.paganrebirth.content.ExtractedGame
 import io.github.michelelopsdev.paganrebirth.engine.data.MapItem
 import io.github.michelelopsdev.paganrebirth.engine.render.Camera
 import io.github.michelelopsdev.paganrebirth.engine.render.FrameBuffer
+import io.github.michelelopsdev.paganrebirth.engine.render.GameFont
+import io.github.michelelopsdev.paganrebirth.engine.render.MapScene
+import io.github.michelelopsdev.paganrebirth.engine.render.Picker
 import io.github.michelelopsdev.paganrebirth.engine.render.ScreenRect
 import io.github.michelelopsdev.paganrebirth.engine.render.SpriteSheet
 import io.github.michelelopsdev.paganrebirth.engine.render.WorldPainter
@@ -14,13 +17,17 @@ class ViewFrame(val buffer: FrameBuffer, val offsetX: Float, val offsetY: Float,
 
 /**
  * Lo stato della vista del mondo, senza Compose (docs/17-sessione-7-mondo-nella-finestra.md): mappa, telecamera,
- * spaccato dei tetti, atlanti caricati. Parte dalla mappa dell'Avatar, centrata su di lui.
+ * spaccato dei tetti, atlanti caricati. Parte dalla mappa dell'Avatar, centrata su di lui. Il mondo che si vede è
+ * vivo ([session], docs/19): un clic guarda, un doppio clic usa, e sopra compaiono frasi, domande e letture.
  */
 class WorldView(private val game: ExtractedGame, private val decode: (ByteArray) -> IntArray? = ::decodePng) {
     val maps: List<Int> = game.maps
     val camera = Camera()
     private val avatar: Pair<Int, MapItem>? = game.avatar()
     private val sheets = HashMap<Int, SpriteSheet?>()
+    private val fonts = HashMap<Int, GameFont?>()
+    private val gumps = HashMap<Int, SpriteSheet?>()
+
 
     var map: Int = avatar?.first?.takeIf { it in maps } ?: maps.firstOrNull() ?: 0
         private set
@@ -29,9 +36,17 @@ class WorldView(private val game: ExtractedGame, private val decode: (ByteArray)
     var cutaway: Int? = null
         private set
 
-    private var painter = WorldPainter(game.scene(map)) { sheet(it) }
+    /** La partita sulla mappa che si vede: il mondo vivo con i suoi script. Si rifà a ogni cambio di mappa. */
+    lateinit var session: GameSession
+        private set
+    private lateinit var scene: MapScene
+    private lateinit var painter: WorldPainter
     private var limits: ScreenRect? = null
     private var buffer: FrameBuffer? = null
+
+    /** L'ultima immagine e il pezzo di mondo che mostrava: servono per capire dove cade un clic. */
+    private var lastFrame: ViewFrame? = null
+    private var lastView: ScreenRect? = null
 
     /** La mappa non ha niente da mostrare. */
     val isEmpty: Boolean get() = limits == null
@@ -61,11 +76,59 @@ class WorldView(private val game: ExtractedGame, private val decode: (ByteArray)
         val zoom = camera.zoom(width, height)
         val target = buffer?.takeIf { it.width == view.width && it.height == view.height } ?: FrameBuffer(view.width, view.height)
         buffer = target
+        val live = liveSession()
+        if (session.scene !== scene) {
+            scene = session.scene
+            painter = WorldPainter(scene) { sheet(it) }
+        }
         painter.paint(view, target, cutaway)
+        live?.overlay?.draw(target) { id -> live.rectOf(id)?.let { ScreenRect(it.x - view.x, it.y - view.y, it.width, it.height) } }
         // Il rettangolo comincia a un pixel intero: lo spostamento rimette il centro nel mezzo della finestra.
         val exactLeft = camera.centreX - width / zoom / 2
         val exactTop = camera.centreY - height / zoom / 2
-        return ViewFrame(target, (view.x - exactLeft) * zoom, (view.y - exactTop) * zoom, zoom)
+        return ViewFrame(target, (view.x - exactLeft) * zoom, (view.y - exactTop) * zoom, zoom).also {
+            lastFrame = it
+            lastView = view
+        }
+    }
+
+    /** Passa il tempo del gioco ([seconds] veri). True se c'è da ridisegnare. */
+    fun update(seconds: Float): Boolean = liveSession()?.update(seconds) == true
+
+    /**
+     * Un clic nel punto ([x], [y]) della finestra: prima alle frasi, domande e pagine aperte, poi alla cosa sotto il
+     * mouse, che si guarda (o si usa con [double]). True se c'è da ridisegnare.
+     */
+    fun click(x: Float, y: Float, double: Boolean): Boolean {
+        val live = liveSession() ?: return false
+        val (bx, by) = bufferPoint(x, y) ?: return false
+        if (live.clickOverlay(bx, by)) return true
+        val view = lastView ?: return false
+        val hit = Picker.pick(live.scene, ::sheet, view.x + bx, view.y + by, cutaway) ?: return false
+        val id = live.idOf(hit.index)
+        if (double) live.use(id) else live.look(id)
+        return true
+    }
+
+    /** Il mouse si è mosso sul punto ([x], [y]) della finestra: si illumina la risposta sotto. True se è cambiata. */
+    fun hover(x: Float, y: Float): Boolean {
+        val live = liveSession() ?: return false
+        val (bx, by) = bufferPoint(x, y) ?: return false
+        return live.overlay.hover(bx, by)
+    }
+
+    /** Un tasto da 1 a 9 sceglie la risposta [n] (da 0). True se c'era. */
+    fun answer(n: Int): Boolean = liveSession()?.key(n) == true
+
+    /** C'è una domanda o una pagina aperta: i tasti dei numeri servono a rispondere. */
+    val asking: Boolean get() = liveSession()?.overlay?.blocking == true
+
+    private fun liveSession(): GameSession? = session.takeIf { it.scripted }
+
+    /** Il punto della finestra nel buffer dell'ultima immagine (pixel del gioco); null se non c'è ancora un'immagine. */
+    private fun bufferPoint(x: Float, y: Float): Pair<Int, Int>? {
+        val frame = lastFrame ?: return null
+        return floor((x - frame.offsetX) / frame.zoom).toInt() to floor((y - frame.offsetY) / frame.zoom).toInt()
     }
 
     /** La riga in alto: mappa, posizione nel mondo al centro (a livello del suolo), zoom, tetti. */
@@ -76,12 +139,14 @@ class WorldView(private val game: ExtractedGame, private val decode: (ByteArray)
         val zoomText = if (zoom == floor(zoom)) "${zoom.toInt()}x" else "${zoom}x"
         val roofs = cutaway?.let { "tagliati sopra ${it + 1}" } ?: "tutti"
         val empty = if (isEmpty) " · niente da mostrare" else ""
-        return "Mappa $map · x ${2 * sx + 4 * sy} y ${4 * sy - 2 * sx} · zoom $zoomText · tetti: $roofs$empty"
+        val live = if (liveSession() != null) " · clic: guarda, doppio clic: usa" else ""
+        return "Mappa $map · x ${2 * sx + 4 * sy} y ${4 * sy - 2 * sx} · zoom $zoomText · tetti: $roofs$empty$live"
     }
 
     private fun open(newMap: Int) {
         map = newMap
-        val scene = game.scene(newMap)
+        session = GameSession(game, newMap, ScriptOverlay({ fonts.getOrPut(it) { game.font(it, decode) } }, { gumps.getOrPut(it) { game.gump(it, decode) } }))
+        scene = session.scene
         painter = WorldPainter(scene) { sheet(it) }
         val bounds = scene.bounds()
         limits = bounds?.let { ScreenRect(it.x - MARGIN, it.y - MARGIN, it.width + 2 * MARGIN, it.height + 2 * MARGIN) }

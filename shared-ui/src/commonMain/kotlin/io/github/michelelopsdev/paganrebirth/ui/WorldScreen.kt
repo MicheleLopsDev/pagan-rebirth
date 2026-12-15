@@ -17,9 +17,11 @@ import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.FilterQuality
 import androidx.compose.ui.input.key.Key
@@ -61,7 +63,8 @@ private fun Message(text: String) {
 
 /**
  * Il mondo: frecce o WASD (o trascinare con il mouse) per spostarsi, rotella o + e - per lo zoom,
- * PagSu e PagGiù per cambiare mappa, T per i tetti. Si ridisegna solo quando qualcosa cambia.
+ * PagSu e PagGiù per cambiare mappa, T per i tetti. Sulla mappa dell'Avatar un clic guarda e un doppio clic usa;
+ * le risposte si scelgono con il mouse o con i tasti da 1 a 9. Si ridisegna solo quando qualcosa cambia.
  */
 @Composable
 fun WorldScreen(view: WorldView) {
@@ -78,6 +81,15 @@ fun WorldScreen(view: WorldView) {
     fun changed() {
         version++
     }
+    LaunchedEffect(view) {
+        // Il tempo del gioco: a ogni immagine dello schermo, i tick che servono (30 al secondo).
+        var last = withFrameNanos { it }
+        while (true) {
+            val now = withFrameNanos { it }
+            if (view.update((now - last) / 1e9f)) changed()
+            last = now
+        }
+    }
     Column(Modifier.fillMaxSize().background(Color.Black)) {
         BasicText(
             remember(version, size) { view.status(size.width.coerceAtLeast(1), size.height.coerceAtLeast(1)) },
@@ -91,6 +103,11 @@ fun WorldScreen(view: WorldView) {
                 .focusable()
                 .onKeyEvent { event ->
                     if (event.type != KeyEventType.KeyDown) return@onKeyEvent false
+                    val number = NUMBER_KEYS.indexOf(event.key)
+                    if (number >= 0 && view.asking) {
+                        if (view.answer(number)) changed()
+                        return@onKeyEvent true
+                    }
                     val step = STEP
                     when (event.key) {
                         Key.DirectionLeft, Key.A -> view.move(-step, 0)
@@ -116,13 +133,36 @@ fun WorldScreen(view: WorldView) {
                     }
                 }
                 .pointerInput(view) {
+                    // Il clic si riconosce qui (premuto e lasciato quasi nello stesso punto): guarda subito, e se è il
+                    // secondo entro poco tempo nello stesso punto è un doppio clic e usa.
+                    var pressed: Offset? = null
+                    var lastClick: Offset? = null
+                    var lastClickTime = 0L
                     awaitPointerEventScope {
                         while (true) {
                             val event = awaitPointerEvent()
-                            if (event.type != PointerEventType.Scroll) continue
-                            val delta = event.changes.firstOrNull()?.scrollDelta?.y ?: 0f
-                            if (delta < 0) view.camera.zoomIn() else if (delta > 0) view.camera.zoomOut()
-                            changed()
+                            val pointer = event.changes.firstOrNull() ?: continue
+                            when (event.type) {
+                                PointerEventType.Press -> pressed = pointer.position
+                                PointerEventType.Release -> {
+                                    val down = pressed ?: continue
+                                    pressed = null
+                                    if ((pointer.position - down).getDistance() > CLICK_SLOP) continue
+                                    val previous = lastClick
+                                    val double = previous != null && pointer.uptimeMillis - lastClickTime <= DOUBLE_CLICK_MS &&
+                                        (pointer.position - previous).getDistance() <= CLICK_SLOP
+                                    lastClick = if (double) null else pointer.position
+                                    lastClickTime = pointer.uptimeMillis
+                                    if (view.click(pointer.position.x, pointer.position.y, double)) changed()
+                                }
+                                PointerEventType.Move -> if (view.hover(pointer.position.x, pointer.position.y)) changed()
+                                PointerEventType.Scroll -> {
+                                    val delta = pointer.scrollDelta.y
+                                    if (delta < 0) view.camera.zoomIn() else if (delta > 0) view.camera.zoomOut()
+                                    changed()
+                                }
+                                else -> Unit
+                            }
                         }
                     }
                 },
@@ -144,3 +184,12 @@ fun WorldScreen(view: WorldView) {
 
 /** Di quanti pixel del gioco si sposta la vista a ogni pressione di un tasto. */
 private const val STEP = 32
+
+/** Un doppio clic: il secondo entro questo tempo (millisecondi), come DOUBLE_CLICK del fork. */
+private const val DOUBLE_CLICK_MS = 450L
+
+/** Di quanto (pixel della finestra) si può muovere il mouse in un clic: di più è un trascinamento. */
+private const val CLICK_SLOP = 8f
+
+/** I tasti da 1 a 9 per le risposte. */
+private val NUMBER_KEYS = listOf(Key.One, Key.Two, Key.Three, Key.Four, Key.Five, Key.Six, Key.Seven, Key.Eight, Key.Nine)

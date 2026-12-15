@@ -9,8 +9,11 @@ import io.github.michelelopsdev.paganrebirth.engine.data.ShapeFlag
 import io.github.michelelopsdev.paganrebirth.engine.data.ShapeInfo
 import io.github.michelelopsdev.paganrebirth.engine.data.TypeFlags
 
-/** Un oggetto della scena: l'oggetto, le proprietà della sua shape, se si anima, il rettangolo dello sprite e la scatola. */
-class SceneItem(val item: MapItem, val info: ShapeInfo, val animated: Boolean, val rect: ScreenRect?) {
+/**
+ * Un oggetto della scena: la sua posizione nella lista di partenza ([index]), l'oggetto, le proprietà della sua shape,
+ * se si anima, il rettangolo dello sprite e la scatola.
+ */
+class SceneItem(val index: Int, val item: MapItem, val info: ShapeInfo, val animated: Boolean, val rect: ScreenRect?) {
     val box: SortBox = SortBox.of(item, info, animated)
 
     /** Si vede nel gioco: ha pixel, non è un uovo, né un segnaposto dell'editor, né invisibile. */
@@ -23,11 +26,11 @@ class SceneItem(val item: MapItem, val info: ShapeInfo, val animated: Boolean, v
  * (chi chiama tiene la cache). Gli oggetti dentro i contenitori non vanno passati.
  */
 class MapScene(items: List<MapItem>, typeFlags: TypeFlags, frames: (Int) -> List<FrameBox>) {
-    val entries: List<SceneItem> = items.map { item ->
+    val entries: List<SceneItem> = items.mapIndexed { i, item ->
         val info = typeFlags[item.shape]
         val shapeFrames = frames(item.shape)
         val animated = animates(info, shapeFrames.size)
-        SceneItem(item, info, animated, Projection.spriteRect(item, shapeFrames, allFrames = animated))
+        SceneItem(i, item, info, animated, Projection.spriteRect(item, shapeFrames, allFrames = animated))
     }
 
     private val roofCovers = HashMap<Int?, RoofCover>()

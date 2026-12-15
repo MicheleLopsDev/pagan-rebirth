@@ -227,3 +227,61 @@ tutte e due le parti del confronto: nel programma Rust il `WorldHost` del fork r
 Test nuovi: `RealWorldRunTest` (la traccia del fork) e 5 test in più in `RealIntrinsicsTest` (morti, suoni e musica,
 `setDead` dietro un colpo, numeri e cose indossate, numeri a caso, testi e frasi). Nel container passano tutti i 247 test
 dei quattro moduli, senza avvisi del compilatore.
+
+## Blocco 2c-4: fatto
+
+| File | Modulo | Cosa fa |
+| --- | --- | --- |
+| `render/Picker.kt` | `:engine-u8` | La cosa sotto il mouse: quelle disegnate nel punto, dalla più in alto, solo dove lo sprite ha un pixel (anche specchiato), saltando quelle segnate IGNORE come fa il fork (`hit`, `pick_all`, `targets`). Usa la stessa scena e lo stesso spaccato del disegno |
+| `render/SpriteSheet.kt` | `:engine-u8` | In più `opaque`: un pixel dello sprite si vede? |
+| `render/GameFont.kt` | `:engine-u8` | I caratteri del gioco (`fonts/NN.png`): larghezze, altezze, spazio tra le righe dell'originale, e `typeset`, l'impaginazione dell'originale con `~`, `*`, `%` e `^` (porting di `font.rs`) |
+| `render/TextPainter.kt` | `:engine-u8` | Disegna le scritte nel buffer, con o senza bordo scuro, e scurisce i pannelli (`text.rs`) |
+| `usecode/InstantRequests.kt` | `:engine-u8` | Il lavoro degli script che per ora si dà per fatto subito (telecamera, camminate, effetti, voli): lo usano `WorldRunner` e la finestra |
+| `ExtractedGame` | `:content-pack` | `font(n)` e `gump(n)`: caratteri e finestre del gioco dalla cartella estratta |
+| `ui/ScriptOverlay.kt` | `:shared-ui` | Quello che gli script mostrano (porting semplificato di `ui.rs` e `ui/readable.rs`): frasi sopra chi parla, nel colore di chi parla, a pagine di cinque righe, messe dove le mette l'originale (`findPlace` di BARK.C) e che se ne vanno da sole; domande con le risposte numerate su un pannello scuro; targhe e lapidi nella loro finestra, libri e pergamene a pagine nel carattere 9 dell'originale |
+| `ui/GameSession.kt` | `:shared-ui` | La partita sulla mappa che si vede: mondo vivo, macchina degli script con le funzioni native vere, 30 tick al secondo, scena rifatta quando il mondo cambia (circa 13 ms sulla mappa 3) |
+| `ui/WorldView.kt`, `ui/WorldScreen.kt` | `:shared-ui` | Clic, doppio clic (entro 450 ms, come il fork), mouse sopra le risposte, tasti da 1 a 9, il tempo del gioco a ogni immagine dello schermo |
+
+Come si usa la **finestra** adesso:
+
+- un **clic** su una cosa la guarda: compare il suo nome (o quello che dice) sopra di lei;
+- un **doppio clic** la usa: le porte si aprono, le targhe e i libri si leggono, con i personaggi parte il dialogo;
+- le **risposte** si scelgono con il mouse (quella sotto si illumina) o con i tasti da 1 a 9;
+- un clic su una frase la fa andare avanti; un clic su una pagina la volta, e dopo l'ultima la chiude.
+
+Due cose diverse da quanto scritto all'inizio, per facilità:
+
+- il mondo è vivo **sulla mappa che si vede**, non solo su quella dell'Avatar: cambiando mappa con PagSu e PagGiù si
+  ricomincia su quella mappa dalla partita nuova. Serve perché nella mappa 3 non ci sono targhe, lapidi o libri da leggere:
+  le targhe sono nelle mappe 12, 14, 37, 40, 41, 50, 51 e 57, il registro di Salkind nella 41;
+- libri e pergamene usano il carattere 9 dell'originale, non il carattere moderno del fork: la scelta A dice "i caratteri
+  del gioco", e così non serve un file di caratteri in più.
+
+Restano per la sessione 10 i personaggi che camminano e si animano, suoni e musica, la palette e la telecamera che segue
+gli script. Restano per dopo anche il menu, il salvataggio e le finestre dei contenitori.
+
+Test nuovi: `PickerTest` (4), `GameFontTest` (8, i test di impaginazione del fork), `TextPainterTest` (2),
+`ScriptOverlayTest` (3) e `GameSessionTest` (2, sul gioco vero: clic e doppio clic su Devon con la sua domanda, una
+targa nella mappa 12 e il registro di Salkind nella mappa 41 sfogliato fino alla fine; non fanno niente se manca la
+cartella estratta). Nel container passano tutti i 266 test dei quattro moduli. La finestra è stata provata anche dal
+vero (Xvfb): clic su Devon, doppio clic, domanda, risposta con il mouse e la sua frase.
+
+## Fine della sessione 9
+
+Come al solito una sola prova, sul PC:
+
+1. In Android Studio fai **git pull** (o, dal terminale, `git fetch` e `git reset --hard origin/main`).
+2. Lancia la configurazione **prova completa**: alla fine il riepilogo deve avere 12 righe tutte **[OK]**, compresa
+   la riga nuova del mondo.
+3. Lancia la configurazione **finestra**. Parti dalla spiaggia con Devon:
+   - un **clic** su Devon: compare "man" in verde sopra la sua testa;
+   - un **doppio clic** su Devon: dice "Hello there." e sotto compaiono le risposte; passa il mouse sopra (si illuminano)
+     e clicca "Who are you?": Devon risponde. Poi scegli "Goodbye." (o premi il tasto 2);
+   - un doppio clic sul fuoco, sulla rete o sul pesce: guarda cosa succede.
+4. Leggi una targa: premi **PagGiù** sei volte (in alto deve esserci "Mappa 12"), poi **freccia su** nove volte e
+   **freccia sinistra** sei volte. Al centro c'è una targa gialla appesa al muro: un doppio clic la apre ("ACOLYTE
+   BANE" o un altro nome), un clic la chiude.
+5. Apri una porta: poco a sinistra della targa ci sono due porte. Un doppio clic e si aprono, un altro doppio clic e si
+   chiudono. Qualche porta della mappa è chiusa a chiave: allora lo dice e resta chiusa.
+
+Se qualcosa non va, mandami cosa vedi (anche una foto dello schermo).

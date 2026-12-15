@@ -14,7 +14,7 @@ data class SpriteFrame(
     override val yoff: Int,
 ) : FrameBox
 
-/** Un buffer di pixel ARGB opachi, in pixel del gioco: la vista che si disegna. */
+/** Un buffer di pixel ARGB, in pixel del gioco: la vista che si disegna (opaca) o una scritta (alfa 0 dove non c'è niente). */
 class FrameBuffer(val width: Int, val height: Int) {
     val argb = IntArray(width * height)
 
@@ -53,6 +53,19 @@ class SpriteSheet(val width: Int, val height: Int, private val argb: IntArray, v
                 target.argb[row + x] = if (alpha == 255) src else over(src, target.argb[row + x])
             }
         }
+    }
+
+    /**
+     * Il pixel ([dx], [dy]) dal punto di aggancio del fotogramma [frame] (specchiato se [flip]) si vede?
+     * Frame::hit del fork: conta anche un pixel semitrasparente.
+     */
+    fun opaque(frame: Int, dx: Int, dy: Int, flip: Boolean): Boolean {
+        val f = frames.getOrNull(frame)?.takeUnless { it.isEmpty } ?: return false
+        val x = dx - f.left(flip)
+        val col = if (flip) f.width - 1 - x else x
+        val row = dy + f.yoff
+        if (col !in 0 until f.width || row !in 0 until f.height) return false
+        return argb[(f.y + row) * width + f.x + col] ushr 24 != 0
     }
 
     companion object {

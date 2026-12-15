@@ -36,6 +36,7 @@
 | 2026-12-13 | Sessione 5, blocco 1e-3: `AudioExtractor`, `--extract-only audio`, configurazione **estrai audio**, prova completa con l'audio (sette righe). Fine della sessione 5 | [Sessione 5](15-sessione-5-suoni-parlato-musica.md#blocco-1e-3-fatto-da-provare-con-prova-completa) |
 | 2026-12-15 | Documento della sessione 6 (filmati, armi, catalogo, `--extract`): 294 + 410 immagini dei filmati, 15 armi in `U8.EXE`; `--compare` tolto, prova sul telefono spostata alla fase 4 | [Sessione 6](16-sessione-6-filmati-armi-catalogo.md) |
 | 2026-12-15 | Sessione 6, blocco 1f-1: `Skf`, `FilmScreen`, `WeaponTable`; i due filmati e le 15 armi si leggono | [Sessione 6](16-sessione-6-filmati-armi-catalogo.md#blocco-1f-1-fatto) |
+| 2026-12-15 | Sessione 9, blocco 2c-4: nella **finestra** un clic guarda e un doppio clic usa; frasi, domande e letture con i caratteri del gioco; sessione 9 finita nel codice | [Sessione 9](19-sessione-9-funzioni-native-e-mondo-vivo.md#blocco-2c-4-fatto) |
 | 2026-12-15 | Sessione 9, blocco 2c-3: le altre funzioni native (185 su 192, manca la palette), `--run-world` e **prova mondo**: guarda e usa su 192 cose della mappa 3 fanno le stesse cose del fork, riga per riga | [Sessione 9](19-sessione-9-funzioni-native-e-mondo-vivo.md#blocco-2c-3-fatto) |
 | 2026-12-15 | Sessione 9, blocco 2c-2: `Host` intera, `WorldHost`, `UiEvent` e `Request`, la tabella delle 196 funzioni native e le 70 funzioni degli oggetti, con 10 test del fork sul mondo vero | [Sessione 9](19-sessione-9-funzioni-native-e-mondo-vivo.md#blocco-2c-2-fatto) |
 | 2026-12-15 | Sessione 9, blocco 2c-1: il mondo vivo (`World`: cose, contenitori, ricerche, collisioni, scenario, uova, area veloce); la mappa 3 della partita nuova si carica uguale al fork | [Sessione 9](19-sessione-9-funzioni-native-e-mondo-vivo.md#blocco-2c-1-fatto) |
@@ -62,13 +63,13 @@
 
 ## In corso
 
-- Sessione 9: fatti i blocchi 2c-1, 2c-2 e 2c-3, manca il 2c-4.
+- Sessione 9 finita nel codice (blocchi 2c-1, 2c-2, 2c-3 e 2c-4): manca la prova del maintainer.
 - Revisione dei documenti da parte del maintainer.
 
 ## Prossimi passi
 
-1. Il maintainer fa la prova della sessione 8 (**prova completa**, vedi [Fine della sessione 8](18-sessione-8-macchina-usecode.md#fine-della-sessione-8)) e prova a mano spostamento, zoom, mappe e tetti nella **finestra**.
-2. Sessione 9, blocco 2c-4 (clic e doppio clic nella finestra, frasi con i caratteri del gioco, scelta A).
+1. Il maintainer fa la prova della sessione 9 (**prova completa** e **finestra**, vedi [Fine della sessione 9](19-sessione-9-funzioni-native-e-mondo-vivo.md#fine-della-sessione-9)), che comprende anche quella della sessione 8.
+2. Documento della sessione 10: personaggi che camminano e si animano, suoni e musica, palette, telecamera.
 
 ## Decisioni aperte
 

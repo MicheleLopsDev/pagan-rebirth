@@ -47,19 +47,12 @@ object WorldRunner {
                         else -> Unit
                     }
                 }
-                // Il lavoro con un processo che il gioco finirebbe a cose fatte: fatto subito (telecamera, camminate,
-                // effetti, voli), così gli script vanno avanti (i dialoghi arrivano alle domande).
+                // Il lavoro con un processo che il gioco finirebbe a cose fatte: fatto subito.
                 val work = vm.requests.toList()
                 vm.requests.clear()
                 for (r in work) {
                     trace("Q ${request(r)}")
-                    when (r) {
-                        is Request.CameraScroll -> vm.finish(r.pid, 0)
-                        is Request.Walk -> vm.finish(r.pid, 0)
-                        is Request.Sprite -> vm.finish(r.pid, 0)
-                        is Request.Hurl -> if (r.pid != 0) vm.finish(r.pid, 0)
-                        else -> Unit
-                    }
+                    InstantRequests.settle(vm, r)
                 }
             }
             drain()
