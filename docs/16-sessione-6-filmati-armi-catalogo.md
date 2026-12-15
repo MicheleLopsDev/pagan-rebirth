@@ -143,3 +143,35 @@ Gli 8 sottotitoli dell'introduzione (54 parole) **non sono nello script**, quind
   - `--extract-only weapons`: 15 armi.
   - Ho guardato alcune immagini: il pentagramma e l'isola dell'introduzione, l'Avatar e il Titano del finale. Sono giuste.
   - Tutti i test di `content-pack` e `tools-extractor` passano, senza avvisi del compilatore.
+
+## Blocco 1f-3: fatto
+
+- **File in `:content-pack`**: `Catalog.kt`, con:
+  - `CatalogOutput`: un'uscita che passa ogni file a quella vera e si segna il percorso; `catalog(copia, leggi)` rilegge i file scritti e ne prende byte e SHA-256 (così l'impronta dei PNG è quella del file vero);
+  - `CatalogJson` e `CatalogFileJson`: `game` (l'id della copia, `null` se non riconosciuta), `extractorVersion` (si alza quando cambia il formato di uscita), `fileCount`, `totalBytes`, `files`.
+- **File in `:tools-extractor`**:
+  - `ExtractAllCommand.kt`: `--extract [cartella] [uscita]` riconosce la copia, estrae grafica, mondo, script e testi, audio, filmati e armi leggendo il gioco una volta sola, poi scrive `catalog.json`.
+  - `--verify` ora restituisce la copia riconosciuta (serve al catalogo).
+  - **prova completa** usa `--extract`: tre passi (estrazione di tutto, mappa 3, foglio) e un riepilogo di **10 righe**: copia, grafica, mondo, mappa, testi, foglio, audio, filmati, armi, catalogo.
+  - Configurazione nuova **estrai tutto** (`--extract`). In tutto le configurazioni sono dodici.
+- **Test**:
+  - `CatalogTest` 2 (in `commonTest`): i file passano all'uscita vera e finiscono in catalogo in ordine; catalogo vuoto.
+  - `RealCatalogTest` 1 (in `tools-extractor`, sui file veri): filmati e armi con il catalogo; l'elenco è uguale ai file su disco, con byte e impronte giusti. L'estrazione intera resta alla configurazione, per tenere veloci i test.
+- **Provato nel container**, su una cartella di uscita vuota:
+  - `--full-check`: 10 righe `[OK]`, in circa 29 secondi in tutto;
+  - catalogo: 4.033 file, 81 MB (i file sulla cartella sono 4.034, con `catalog.json`); scriverlo prende 0,14 secondi;
+  - tutti i test di `content-pack` e `tools-extractor` passano, senza avvisi del compilatore.
+
+## Fine della sessione 6 e della fase 1
+
+Il codice della fase 1 è finito: un solo comando estrae tutto il gioco in formati semplici, con il catalogo. Resta la **prova del maintainer** sul PC:
+
+1. Se non è già fatto, copiare i file `E*.FLX` del parlato da `ENGSPCH\SOUND` a `ENGLISH\SOUND`.
+2. Nella cartella del progetto: `git fetch` e `git reset --hard origin/main`, poi **Sync Gradle** in Android Studio.
+3. Lanciare **prova completa**: tutte e 10 le righe del riepilogo devono essere `[OK]`.
+4. Guardare qualche immagine in `games\u8\estratto\films\intro\` e aprire `games\u8\estratto\catalog.json`.
+
+Note per le fasi dopo:
+
+- Gli 8 sottotitoli dell'introduzione (54 parole) andranno nel foglio di traduzione nella fase 3.
+- Il motore dovrà abbinare il parlato al testo inglese originale, anche quando il testo mostrato sarà in italiano.

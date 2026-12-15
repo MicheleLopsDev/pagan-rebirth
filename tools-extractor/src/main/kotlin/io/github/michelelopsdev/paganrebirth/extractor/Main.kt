@@ -9,6 +9,9 @@ private const val USAGE = """uso: tools-extractor <comando>
   --verify [cartella]   riconosce la copia del gioco
   --hashes [cartella]   stampa dimensioni e impronte dei file, nel formato di supported-games.json
   --flex <file>         elenca le voci piene di un archivio Flex (anche relativo alla cartella del gioco)
+  --extract [cartella] [uscita]
+                        estrae tutto (grafica, mondo, script e testi, audio, filmati, armi)
+                        e scrive catalog.json con l'elenco dei file e le loro impronte
   --extract-only <tipo> [cartella] [uscita]
                         estrae una parte delle risorse; tipo: graphics (palette, typeflag, shapes,
                         gumps, cursors, fonts), world (maps, anim, overlay), usecode
@@ -22,7 +25,7 @@ private const val USAGE = """uso: tools-extractor <comando>
   --map <numero> [png] [cartella]
                         disegna una mappa intera in un PNG (senza png: games/u8/map-NNN.png)
   --full-check [cartella] [uscita]
-                        prova completa: verifica, estrazione di tutto, mappa 3, foglio, riepilogo
+                        prova completa: --extract, mappa 3, foglio, riepilogo
 Senza cartella si usa u8.game.dir di local.properties; senza uscita, games/u8/estratto."""
 
 private const val DEFAULT_OUTPUT = "games/u8/estratto"
@@ -35,6 +38,7 @@ fun main(args: Array<String>) {
         "--verify" -> verifyCommand(gameFolder(argument))
         "--hashes" -> hashesCommand(gameFolder(argument))
         "--flex" -> flexCommand(flexFile(argument ?: fail("--flex vuole il percorso di un file")))
+        "--extract" -> extractAllCommand(gameFolder(argument), File(args.getOrNull(2) ?: DEFAULT_OUTPUT))
         "--extract-only" -> {
             val type = argument?.takeIf { it in EXTRACT_TYPES } ?: fail("--extract-only vuole un tipo tra: ${EXTRACT_TYPES.joinToString()}")
             extractCommand(type, gameFolder(args.getOrNull(2)), File(args.getOrNull(3) ?: DEFAULT_OUTPUT))

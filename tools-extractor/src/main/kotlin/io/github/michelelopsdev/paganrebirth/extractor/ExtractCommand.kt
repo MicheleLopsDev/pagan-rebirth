@@ -6,6 +6,7 @@ import io.github.michelelopsdev.paganrebirth.content.audio.AudioReport
 import io.github.michelelopsdev.paganrebirth.content.film.FilmExtractor
 import io.github.michelelopsdev.paganrebirth.content.film.FilmKind
 import io.github.michelelopsdev.paganrebirth.content.film.FilmReport
+import io.github.michelelopsdev.paganrebirth.content.graphics.ExtractOutput
 import io.github.michelelopsdev.paganrebirth.content.graphics.GraphicsExtractor
 import io.github.michelelopsdev.paganrebirth.content.graphics.GraphicsKind
 import io.github.michelelopsdev.paganrebirth.content.graphics.GraphicsReport
@@ -14,6 +15,7 @@ import io.github.michelelopsdev.paganrebirth.content.text.TextReport
 import io.github.michelelopsdev.paganrebirth.content.world.WorldExtractor
 import io.github.michelelopsdev.paganrebirth.content.world.WorldKind
 import io.github.michelelopsdev.paganrebirth.content.world.WorldReport
+import io.github.michelelopsdev.paganrebirth.engine.data.GameFiles
 import java.io.File
 import kotlin.time.measureTime
 
@@ -37,8 +39,17 @@ data class ExtractReports(
     val films: FilmReport? = null,
 )
 
-/** --extract-only: estrae una parte delle risorse da [gameFolder] in [outputFolder]. */
-fun extractCommand(type: String, gameFolder: File, outputFolder: File): ExtractReports {
+/**
+ * --extract-only: estrae una parte delle risorse da [gameFolder] in [outputFolder].
+ * [files] e [output] si passano quando --extract fa tutte le parti di seguito.
+ */
+fun extractCommand(
+    type: String,
+    gameFolder: File,
+    outputFolder: File,
+    files: GameFiles = GameFolderReader.read(gameFolder),
+    output: ExtractOutput = FolderOutput(outputFolder),
+): ExtractReports {
     val graphics = when (type) {
         "graphics" -> GraphicsKind.entries.toSet()
         else -> GraphicsKind.entries.filter { it.id == type }.toSet()
@@ -54,8 +65,6 @@ fun extractCommand(type: String, gameFolder: File, outputFolder: File): ExtractR
     val film = FilmKind.entries.filter { it.id == type }.toSet()
     println("Cartella del gioco: $gameFolder")
     println("Uscita: ${outputFolder.absolutePath}")
-    val files = GameFolderReader.read(gameFolder)
-    val output = FolderOutput(outputFolder)
     var graphicsReport: GraphicsReport? = null
     var worldReport: WorldReport? = null
     var textReport: TextReport? = null

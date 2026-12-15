@@ -1,10 +1,10 @@
 # Stato del progetto
 
-*Aggiornato al 13 dicembre 2026.*
+*Aggiornato al 15 dicembre 2026.*
 
 ## In breve
 
-**Tutto si fa in Kotlin**, anche l'estrattore della fase 1. Le sessioni 1-3 della fase 1 sono fatte: l'estrattore riconosce la copia 2.12, estrae grafica (PNG e JSON) e mondo (mappe, glob, animazioni in JSON) e disegna una mappa intera con l'ordine di disegno del fork. La prova del maintainer si fa una volta a fine sessione con la configurazione **prova completa**. Sessione 4 fatta: lo script si legge tutto e il foglio di traduzione (6.046 testi, circa 95.000 parole) si esporta e si ricontrolla.
+**Tutto si fa in Kotlin**, anche l'estrattore della fase 1. Le sessioni 1-3 della fase 1 sono fatte: l'estrattore riconosce la copia 2.12, estrae grafica (PNG e JSON) e mondo (mappe, glob, animazioni in JSON) e disegna una mappa intera con l'ordine di disegno del fork. La prova del maintainer si fa una volta a fine sessione con la configurazione **prova completa**. Sessione 4 fatta: lo script si legge tutto e il foglio di traduzione (6.046 testi, circa 95.000 parole) si esporta e si ricontrolla. Sessione 5 fatta: effetti e parlato in WAV, musica in MIDI. Sessione 6 fatta: filmati, tabella delle armi e `--extract`, che estrae tutto e scrive il catalogo. **Il codice della fase 1 è finito**: manca solo la prova del maintainer con **prova completa**.
 
 ## Fatto
 
@@ -36,6 +36,7 @@
 | 2026-12-13 | Sessione 5, blocco 1e-3: `AudioExtractor`, `--extract-only audio`, configurazione **estrai audio**, prova completa con l'audio (sette righe). Fine della sessione 5 | [Sessione 5](15-sessione-5-suoni-parlato-musica.md#blocco-1e-3-fatto-da-provare-con-prova-completa) |
 | 2026-12-15 | Documento della sessione 6 (filmati, armi, catalogo, `--extract`): 294 + 410 immagini dei filmati, 15 armi in `U8.EXE`; `--compare` tolto, prova sul telefono spostata alla fase 4 | [Sessione 6](16-sessione-6-filmati-armi-catalogo.md) |
 | 2026-12-15 | Sessione 6, blocco 1f-1: `Skf`, `FilmScreen`, `WeaponTable`; i due filmati e le 15 armi si leggono | [Sessione 6](16-sessione-6-filmati-armi-catalogo.md#blocco-1f-1-fatto) |
+| 2026-12-15 | Sessione 6, blocco 1f-3: `--extract` estrae tutto e scrive `catalog.json` (4.033 file, 81 MB); prova completa con 10 righe; configurazione **estrai tutto**. Fase 1 finita nel codice | [Sessione 6](16-sessione-6-filmati-armi-catalogo.md#blocco-1f-3-fatto) |
 | 2026-12-15 | Sessione 6, blocco 1f-2: `FilmExtractor`, `--extract-only films` e `weapons`; 704 immagini, 10 battute, 15 armi | [Sessione 6](16-sessione-6-filmati-armi-catalogo.md#blocco-1f-2-fatto) |
 | 2026-12-13 | Lista di classi e risorse della sessione 1 (scheletro, riconoscimento della 2.12, archivi Flex), in quattro blocchi | [Sessione 1](11-sessione-1-scheletro-e-flex.md) |
 | 2026-12-13 | Stima dei tempi: circa 19-32 giorni di lavoro, 4-7 settimane in calendario | [Stima dei tempi](10-stima-dei-tempi.md) |
@@ -54,8 +55,8 @@
 1. Il maintainer sposta i file `E*.FLX` da `ENGSPCH\SOUND` a `ENGLISH\SOUND`.
 2. Scelte della fase 1 ancora aperte: dove avviene l'estrazione (consigliato: nell'app); per la sessione 3 vedi sotto.
 3. Il maintainer conferma il formato del foglio di traduzione ([Sessione 4, punto 3](14-sessione-4-usecode-e-testi.md#3-scelte-da-fare)) e lancia **prova completa**: il foglio è in `games/u8/traduzione.csv`.
-4. Il maintainer lancia **prova completa** e ascolta qualche file di `games/u8/estratto/sounds`, `speech` e `music`.
-5. Sessione 6 (blocco 1f): filmati, tabella delle armi, catalogo, `--extract` completo.
+4. Il maintainer lancia **prova completa** (tutte le righe `[OK]`), ascolta qualche file di `games/u8/estratto/sounds`, `speech` e `music` e guarda le immagini in `games/u8/estratto/films/intro`.
+5. Fase 2: documento della prima sessione del porting del motore.
 
 ## Decisioni aperte
 

@@ -1,5 +1,6 @@
 package io.github.michelelopsdev.paganrebirth.extractor
 
+import io.github.michelelopsdev.paganrebirth.content.CatalogOutput
 import io.github.michelelopsdev.paganrebirth.content.world.MapDrawing
 import io.github.michelelopsdev.paganrebirth.content.world.MapRenderer
 import java.io.File
@@ -32,48 +33,44 @@ fun mapCommand(map: Int, gameFolder: File, png: File): MapDrawing.Image? {
 }
 
 /**
- * --full-check: la prova completa in un colpo (docs/13 e docs/14): verifica della copia,
- * estrazione di grafica, mondo e testi in [outputFolder], disegno della mappa [map], foglio di traduzione
- * (scritto o aggiornato senza perdere le traduzioni), estrazione dell'audio; alla fine un riepilogo. Restituisce true se tutto è andato bene.
+ * --full-check: la prova completa in un colpo (docs/13, docs/14 e docs/16): estrazione di tutto con --extract
+ * (verifica della copia, grafica, mondo, testi, audio, filmati, armi, catalogo) in [outputFolder], disegno della
+ * mappa [map], foglio di traduzione (scritto o aggiornato senza perdere le traduzioni); alla fine un riepilogo.
+ * Restituisce true se tutto è andato bene.
  */
 fun fullCheckCommand(gameFolder: File, outputFolder: File, map: Int = FULL_CHECK_MAP): Boolean {
-    println("== 1/7 Verifica della copia ==")
-    val recognized = verifyCommand(gameFolder)
+    println("== 1/3 Estrazione di tutto ==")
+    val all = extractAllCommand(gameFolder, outputFolder)
     println()
-    println("== 2/7 Estrazione della grafica ==")
-    val graphics = extractCommand("graphics", gameFolder, outputFolder).graphics!!
-    println()
-    println("== 3/7 Estrazione del mondo ==")
-    val world = extractCommand("world", gameFolder, outputFolder).world!!
-    println()
-    println("== 4/7 Disegno della mappa $map ==")
+    println("== 2/3 Disegno della mappa $map ==")
     val png = defaultMapFile(map)
     val image = mapCommand(map, gameFolder, png)
     println()
-    println("== 5/7 Estrazione dello script e dei testi ==")
-    val texts = extractCommand(USECODE_TYPE, gameFolder, outputFolder).texts!!
-    println()
-    println("== 6/7 Foglio di traduzione ==")
+    println("== 3/3 Foglio di traduzione ==")
     val sheetOk = exportCsvCommand(gameFolder, DEFAULT_SHEET)
     val sheet = if (sheetOk) importCsvCommand(gameFolder, DEFAULT_SHEET) else null
-    println()
-    println("== 7/7 Estrazione dell'audio ==")
-    val audio = extractCommand("audio", gameFolder, outputFolder).audio!!
 
-    val graphicsOk = graphics.brokenShapes.isEmpty() && graphics.warnings.isEmpty()
+    val graphicsOk = all.graphics.brokenShapes.isEmpty() && all.graphics.warnings.isEmpty()
+    val films = all.films
+    val catalog = all.catalog
     val lines = listOf(
-        recognized to "Copia del gioco riconosciuta",
-        graphicsOk to "Grafica: ${graphics.filesWritten} file, ${graphics.frames} fotogrammi, " +
-            "${graphics.brokenShapes.size} shape rotte, ${graphics.warnings.size} avvisi",
-        (world.maps > 0) to "Mondo: ${world.filesWritten} file, ${world.maps} mappe, ${world.records} record, ${world.globs} glob",
+        (all.game != null) to (all.game?.let { "Copia del gioco riconosciuta: ${it.displayName}" } ?: "Copia del gioco non riconosciuta"),
+        graphicsOk to "Grafica: ${all.graphics.filesWritten} file, ${all.graphics.frames} fotogrammi, " +
+            "${all.graphics.brokenShapes.size} shape rotte, ${all.graphics.warnings.size} avvisi",
+        (all.world.maps > 0) to "Mondo: ${all.world.filesWritten} file, ${all.world.maps} mappe, ${all.world.records} record, ${all.world.globs} glob",
         (image != null) to (image?.let { "Mappa $map: ${it.width} x ${it.height} pixel in ${png.absolutePath}" } ?: "Mappa $map: non disegnata"),
-        texts.stats.problems.isEmpty() to "Testi: ${texts.stats.unique.texts} diversi da tradurre, ${texts.stats.unique.words} parole " +
-            "(${texts.stats.problems.size} classi con problemi)",
+        all.texts.stats.problems.isEmpty() to "Testi: ${all.texts.stats.unique.texts} diversi da tradurre, ${all.texts.stats.unique.words} parole " +
+            "(${all.texts.stats.problems.size} classi con problemi)",
         (sheet != null && sheet.errors.isEmpty()) to (sheet?.let {
             "Foglio: ${DEFAULT_SHEET.absolutePath}, tradotti ${it.translated} testi su ${it.rows}, ${it.errors.size} errori"
         } ?: "Foglio: non scritto"),
-        (audio.problems.isEmpty() && audio.warnings.isEmpty()) to "Audio: ${audio.sounds} effetti, ${audio.speechLines} battute, " +
-            "${audio.songs} brani, ${audio.problems.size} problemi, ${audio.warnings.size} avvisi",
+        (all.audio.problems.isEmpty() && all.audio.warnings.isEmpty()) to "Audio: ${all.audio.sounds} effetti, ${all.audio.speechLines} battute, " +
+            "${all.audio.songs} brani, ${all.audio.problems.size} problemi, ${all.audio.warnings.size} avvisi",
+        (films.films > 0 && films.warnings.isEmpty()) to "Filmati: ${films.films}, ${films.pictures} immagini, " +
+            "${films.lines} battute, ${films.subtitles} sottotitoli, ${films.warnings.size} avvisi",
+        (all.weapons.weapons > 0) to "Armi: ${all.weapons.weapons} nella tabella di U8.EXE",
+        (catalog.fileCount > 0) to "Catalogo: ${catalog.fileCount} file, ${catalog.totalBytes / (1024 * 1024)} MB in " +
+            outputFolder.resolve(CatalogOutput.FILE).absolutePath,
     )
     println()
     println("== Riepilogo ==")
