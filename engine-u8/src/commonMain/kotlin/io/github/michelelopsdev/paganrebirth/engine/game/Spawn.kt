@@ -162,7 +162,7 @@ internal fun GameTick.freeNpcs(): List<Int> {
     return (AVATAR + 1 until 255).filter { n ->
         val here = worlds.mapNotNull { it.get(n) }
         if (here.isNotEmpty()) return@filter here.all(::parked)
-        val saved = elsewhere?.source?.actor(n) ?: return@filter true
+        val saved = elsewhere?.source?.savedRow(n) ?: return@filter true
         parked(saved.second) || (loaded(saved.first) && (saved.second.x != 0 || saved.second.y != 0))
     }
 }

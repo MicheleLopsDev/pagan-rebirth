@@ -26,7 +26,7 @@ data class SaveRun(val name: String, val bytes: Int, val fingerprint: String, va
  * blocco 2e-5a. Il programma Rust sta solo nel container.
  */
 const val FORK_SAVE_OPENING_SHA256 = "a01e7ecee3c7002e62049517fd73e481fc2d6ba25ed7a7e7b23271975e0835f8"
-const val FORK_SAVE_AVATAR_SHA256 = "dc40d0d12973c42124639cc51a2745fed6f05d8df07130e352c89a1c0aa31f18"
+const val FORK_SAVE_AVATAR_SHA256 = "666c1087810c1692fe7558dddbafeac6fb25430acacc19e55a82472c71d79d54"
 
 /**
  * --save-check: gioca l'inizio della partita e la prova dell'Avatar, salva alla fine nel formato dell'originale,

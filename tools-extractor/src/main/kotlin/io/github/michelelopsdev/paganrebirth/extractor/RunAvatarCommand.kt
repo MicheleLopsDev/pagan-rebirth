@@ -18,7 +18,7 @@ data class AvatarRun(val report: OpeningReport, val end: Triple<Int, Int, Int>?,
  * fissi di [OpeningRunner.AVATAR_SCRIPT]), fatta dal fork (open-ultima8-italian 0.8.11) con `Avatar::update` e la
  * stessa parte di Game::update e Game::tick, con salti, cadute e voli (docs/21, blocchi 2e-1 e 2e-2). Il programma Rust sta solo nel container.
  */
-const val FORK_AVATAR_TRACE_SHA256 = "0538579182bd7159122fdcdeb50e710f392c79acfd8dac9f1ad22c4071c7910b"
+const val FORK_AVATAR_TRACE_SHA256 = "12050fd4cc07fd1716d75fcf67ccd3424b38189e38bfc1b539f7249ec601f1f3"
 
 /** --run-avatar: guida l'Avatar con i comandi fissi nella mappa 3 della cartella estratta; null se non si può aprire. */
 fun runAvatarCommand(extracted: File): AvatarRun? {

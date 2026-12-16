@@ -9,11 +9,11 @@ package io.github.michelelopsdev.paganrebirth.engine.data
 class ItemCache(private val entry0: ByteArray, private val npcData: ByteArray? = null) {
 
     /** Il personaggio numero [npc] con la sua mappa; null se il posto è libero o se è a (0, 0), cioè fuori dal mondo. */
-    fun actor(npc: Int): Pair<Int, MapItem>? {
+    fun actor(npc: Int, atOrigin: Boolean = false): Pair<Int, MapItem>? {
         if (npc !in 0 until NPCS || entry0.size < OFFSETS[9] + NPCS * 2) return null
         fun word(column: Int) = entry0.readUInt16(OFFSETS[column] + npc * 2)
         fun byte(column: Int) = entry0.readUInt8(OFFSETS[column] + npc)
-        if (word(3) == 0 || (word(0) == 0 && word(1) == 0)) return null
+        if (word(3) == 0 || (!atOrigin && word(0) == 0 && word(1) == 0)) return null
         val high = npcData?.let { if (npc * NPC_RECORD + 7 < it.size) it.readUInt8(npc * NPC_RECORD + 7) shl 8 else 0 } ?: 0
         val item = MapItem(
             x = word(0),

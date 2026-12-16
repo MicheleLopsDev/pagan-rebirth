@@ -193,6 +193,7 @@ class ExtractedGame private constructor(
     val worldSource: WorldSource = object : WorldSource {
         override fun world(map: Int) = this@ExtractedGame.world(map)
         override fun actor(id: Int) = itemCache?.actor(id)
+        override fun savedRow(id: Int) = itemCache?.actor(id, atOrigin = true)
         override fun carried() = itemCache?.contents().orEmpty()
         override fun lastAnim(id: Int) = lastAnims[id]
     }

@@ -12,6 +12,9 @@ interface WorldSource {
     /** La persona [id] come è salvata: la sua mappa e il suo record (null se non c'è). */
     fun actor(id: Int): Pair<Int, MapItem>?
 
+    /** La riga della persona [id] nel salvataggio anche se è a (0, 0) (null se la riga è vuota). */
+    fun savedRow(id: Int): Pair<Int, MapItem>? = actor(id)
+
     /** Quello che portano le persone, dalla cache degli oggetti del salvataggio. */
     fun carried(): List<Contained>
 
