@@ -23,22 +23,35 @@ class ViewFrame(val buffer: FrameBuffer, val offsetX: Float, val offsetY: Float,
  * vivo ([session], docs/19): un clic guarda, un doppio clic usa, e sopra compaiono frasi, domande e letture.
  */
 class WorldView(
-    private val game: ExtractedGame,
+    private val newGame: ExtractedGame,
     private val decode: (ByteArray) -> IntArray? = ::decodePng,
     private val audio: GameAudio? = null,
+    /** La cartella dei salvataggi del diario (games/u8/salvataggi sul PC); null: il diario non salva. */
+    saves: SaveFolder? = null,
 ) {
+    /** Il gioco con la partita che si sta giocando: la nuova, o quella caricata dal diario. */
+    private var game: ExtractedGame = newGame
     val maps: List<Int> = game.maps
     val camera = Camera()
 
     /** Mouse e tasti che guidano l'Avatar. */
     val controls = Controls()
-    private val avatar: Pair<Int, MapItem>? = game.avatar()
+    private var avatar: Pair<Int, MapItem>? = game.avatar()
     private val sheets = HashMap<Int, SpriteSheet?>()
     private val fonts = HashMap<Int, GameFont?>()
     private val gumps = HashMap<Int, SpriteSheet?>()
+    private val slots = saves?.let(::SaveSlots)
 
-    /** Il menu del gioco (Esc) e la domanda per uscire (Alt-X): aperto, il gioco è fermo. */
-    val menu = MenuBook({ gumps.getOrPut(it) { game.gump(it, decode) } }, { fonts.getOrPut(it) { game.font(it, decode) } })
+    /** Il menu del gioco (Esc), il diario (J) e la domanda per uscire (Alt-X): aperto, il gioco è fermo. */
+    val menu = MenuBook(
+        { gumps.getOrPut(it) { game.gump(it, decode) } },
+        { fonts.getOrPut(it) { game.font(it, decode) } },
+        { slots?.list() ?: listOf(SaveSlots.Slot(0, SaveSlots.BEGINNING, true)) },
+    )
+
+    /** L'ultimo avviso del diario (salvato, caricato, non riuscito), per la riga in alto. */
+    var notice: String? = null
+        private set
 
 
     var map: Int = avatar?.first?.takeIf { it in maps } ?: maps.firstOrNull() ?: 0
@@ -173,6 +186,13 @@ class WorldView(
         menuAction(menu.escape())
     }
 
+    /** J: il diario per scrivere (salvare). */
+    fun diary() {
+        if (liveSession() == null) return
+        controls.release()
+        menu.open(MenuBook.Page.WRITE)
+    }
+
     /** Alt-X: la domanda per uscire. */
     fun askQuit() {
         controls.release()
@@ -186,8 +206,55 @@ class WorldView(
 
     fun menuNo() = menuAction(menu.no())
 
+    /** Una lettera scritta con il menu aperto (la descrizione di un salvataggio). */
+    fun menuType(c: Char) = menu.type(c)
+
+    fun menuBackspace() = menu.backspace()
+
+    /** Frecce o PagSu e PagGiù con il menu aperto: le doppie pagine del diario. */
+    fun menuTurn(d: Int) = menu.turn(d)
+
     private fun menuAction(a: MenuBook.Action?) {
-        if (a == MenuBook.Action.QUIT) onQuit()
+        when (a) {
+            MenuBook.Action.Quit -> onQuit()
+            is MenuBook.Action.Save -> save(a.slot, a.description)
+            is MenuBook.Action.Load -> load(a.slot)
+            else -> Unit
+        }
+    }
+
+    /** Salva la partita nel posto [slot] del diario e chiude il menu; se non si può, il diario resta aperto. */
+    private fun save(slot: Int, description: String) {
+        val save = session.snapshot()
+        val folder = slots
+        notice = when {
+            folder == null -> "Il diario non ha una cartella dove salvare."
+            save == null -> "Si salva solo dalla mappa dove c'è l'Avatar."
+            else -> runCatching { folder.write(slot, description, save) }.fold(
+                { "Salvato nel posto ${slot + 1}." },
+                { "Salvataggio non riuscito: ${it.message}" },
+            )
+        }
+        if (notice?.startsWith("Salvato") == true) menu.close() else menu.open(MenuBook.Page.WRITE)
+    }
+
+    /** Carica la partita del posto [slot] (il primo: la partita nuova) e la riapre sulla mappa dell'Avatar. */
+    private fun load(slot: Int) {
+        val loaded = if (slot == 0) {
+            newGame
+        } else {
+            val bytes = slots?.read(slot)
+            bytes?.let { runCatching { newGame.withSave(it) }.getOrNull() }
+        }
+        menu.close()
+        if (loaded == null) {
+            notice = "Il posto ${slot + 1} non si può caricare."
+            return
+        }
+        game = loaded
+        avatar = loaded.avatar()
+        notice = "Caricato il posto ${slot + 1}."
+        open(avatar?.first?.takeIf { it in maps } ?: map)
     }
 
     /** In questa mappa i tasti di movimento guidano l'Avatar (se no spostano la vista). */
@@ -216,11 +283,12 @@ class WorldView(
         val roofs = cutaway?.let { "tagliati sopra ${it + 1}" } ?: "tutti"
         val empty = if (isEmpty) " · niente da mostrare" else ""
         val live = when {
-            guiding -> " · tasto destro o frecce: cammina (Maiuscolo: corre) · Spazio o due tasti: salta · clic: guarda, doppio clic: usa · Esc: menu"
+            guiding -> " · tasto destro o frecce: cammina (Maiuscolo: corre) · Spazio o due tasti: salta · clic: guarda, doppio clic: usa · Esc: menu · J: diario"
             liveSession() != null -> " · clic: guarda, doppio clic: usa · Esc: menu"
             else -> ""
         }
-        return "Mappa $map · x ${2 * sx + 4 * sy} y ${4 * sy - 2 * sx} · zoom $zoomText · tetti: $roofs$empty$live"
+        val said = notice?.let { " · $it" } ?: ""
+        return "Mappa $map · x ${2 * sx + 4 * sy} y ${4 * sy - 2 * sx} · zoom $zoomText · tetti: $roofs$empty$live$said"
     }
 
     private fun open(newMap: Int) {

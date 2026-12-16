@@ -290,4 +290,39 @@ Il blocco 2e-5 è stato diviso in due, come il 2e-3: prima la scrittura e la ril
 
 **Test**: 325 in tutto (`:tools-extractor` 58). Nuovi `SaveWritingTest` (5): un Flex e un salvataggio si riscrivono e si rileggono uguali, le descrizioni del diario, personaggi e cose portate nella cache, liste della zona e liste libere; `RealSaveTest` (2): il salvataggio dopo la prova dell'Avatar è uguale al fork e si rilegge uguale, una partita appena cominciata si salva e si rilegge con l'Avatar vestito.
 
-**Prossimo**: blocco 2e-5b, il diario nel menu (Leggi e Scrivi, tasto J, cartella `games/u8/salvataggi`, caricare una partita).
+## Blocco 2e-5b: fatto
+
+**Codice**:
+
+| File | Cosa c'è |
+| --- | --- |
+| `:engine-u8` `data/SaveGame.kt` | `clock`: l'orologio di un salvataggio (KERNEL.DAT per quelli dell'originale, OPENU8.DAT per i nostri; null nella partita nuova) |
+| `:engine-u8` `game/GameTick.kt` | La partita riparte con le flag globali (FLAG.DAT) e l'orologio di un salvataggio |
+| `:content-pack` `ExtractedGame.kt` | `play`: la partita su un mondo, nuova (con l'uovo dell'inizio) o ripresa da un salvataggio, come `Game::new` del fork |
+| `:shared-ui` `SaveSlots.kt` (nuovo) | I dodici posti del diario: U8SAVE.001-011 con le descrizioni in SGHEADER.DAT, come nell'originale; il posto 1, "The Beginning...", è la partita nuova e non si sovrascrive. `SaveFolder` è la cartella |
+| `:shared-ui` `DiaryBook.kt` (nuovo) | Le pagine del diario nel libro (la parte Diary di `menu.rs` del fork): "Entry" e il numero (gump 46 e 36), la descrizione sotto, in rosso quella indicata, gli angoli che girano le doppie pagine (34); si scrive la descrizione con il trattino del cursore, con le lettere che il gioco sa scrivere (anche le accentate) finché ci stanno |
+| `:shared-ui` `MenuBook.kt` | Le pagine Leggi e Scrivi; le azioni Salva e Carica |
+| `:shared-ui` `WorldView.kt`, `GameSession.kt`, `WorldScreen.kt` | J apre il diario per scrivere, Leggi nel libro carica; i numeri da 1 a 6 scelgono un posto, frecce e PagSu/PagGiù girano le pagine, Invio salva, Esc smette di scrivere e torna indietro. Si salva solo dalla mappa dove c'è l'Avatar. Caricando, la vista si riapre sulla mappa dell'Avatar. La riga in alto dice "Salvato nel posto N." o "Caricato il posto N." |
+| `:shared-ui` `FileSaveFolder.kt` (nuovo), `:desktop` `Main.kt` | Sul PC i salvataggi vanno in `games/u8/salvataggi` (accanto alla cartella estratta), scritti prima in un file a parte e poi al loro posto |
+
+**Test**: 327 in tutto (`:shared-ui` 22). Nuovo `DiaryBookTest` (2, con la cartella estratta e una cartella dei salvataggi in memoria): J apre il diario con due angoli e sei posti, il primo posto non si sovrascrive, si scrive "Sul molo" e Invio salva nel posto 2, riaprendo la descrizione c'è; dopo 10 secondi si salva nel posto 3, si gioca ancora, Leggi gira le pagine, un posto vuoto non si carica, il posto 3 riporta l'Avatar dov'era, il posto 1 la partita nuova.
+
+**Nella finestra** (provata nel container): J apre il diario come l'originale, "Sul molo" scritto in rosso nel posto 2, Invio salva (`games/u8/salvataggi/U8SAVE.001` e `SGHEADER.DAT`); Esc, Leggi, 2 ricarica la partita e l'Avatar si guida di nuovo.
+
+**Limiti, come nel fork**: gli script in corso non si salvano (la scena iniziale salvata a metà non riprende), e lo scenario che si anima da solo riparte dal primo fotogramma fuori dalla zona intorno all'Avatar.
+
+## Fine della sessione 11
+
+La sessione 11 è finita nel codice. La prova del maintainer, una sola:
+
+1. Allineare la cartella del PC all'ultimo commit (`git fetch` e `git reset --hard origin/main`, oppure lo fa l'assistente).
+2. Lanciare la configurazione **prova completa**: tutti i test (327) passano e il riepilogo ha **15 righe `[OK]`**. Le nuove sono "Avatar: ... uguale al fork" e "Salvataggi: 2 nel formato dell'originale, uguali al fork, riletti uguali".
+3. Lanciare la configurazione **finestra**. Nella mappa 3, finita la scena di Devon:
+   - guidare l'Avatar con il tasto destro tenuto (vicino al personaggio passi cauti, lontano corre) e con frecce o WASD (Maiuscolo per correre);
+   - saltare con Spazio o con tutti e due i tasti del mouse; salire sulle casse, cadere da un bordo;
+   - Esc apre il libro del menu; J (o Scrivi nel libro) apre il diario: scegliere un posto, scrivere una descrizione, Invio salva;
+   - spostarsi, poi Esc, Leggi e il posto appena scritto: l'Avatar torna dove era;
+   - Alt-X (o Esci nel libro) chiede se uscire; Sì chiude la finestra.
+4. Dire all'assistente cosa non va come nel gioco.
+
+Dopo: sessione 12 (orari dei personaggi, cambi di mappa, inventario, le altre voci del menu), poi il combattimento.

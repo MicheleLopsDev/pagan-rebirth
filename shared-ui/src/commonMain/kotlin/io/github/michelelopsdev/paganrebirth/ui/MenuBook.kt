@@ -7,17 +7,30 @@ import io.github.michelelopsdev.paganrebirth.engine.render.SpriteSheet
 import io.github.michelelopsdev.paganrebirth.engine.render.TextPainter
 
 /**
- * Il menu del gioco disegnato con la grafica originale (docs/21, blocco 2e-4; `menu.rs` del fork rifatto sul nostro
- * buffer): il libro con le sue voci (Esc) e la domanda per uscire (Alt-X, o la voce Esci). Per ora funziona solo Esci;
- * Leggi e Scrivi nel diario arrivano con il blocco 2e-5, le altre voci con la sessione 12 (scelta 3.3.2 A). Senza
- * Compose, così si prova nei test. Tutte le misure sono in pixel del gioco, come nel DOS a 320 x 200.
+ * Il menu del gioco disegnato con la grafica originale (docs/21, blocchi 2e-4 e 2e-5b; `menu.rs` del fork rifatto sul
+ * nostro buffer): il libro con le sue voci (Esc), il diario per caricare (Leggi) e salvare (Scrivi, o il tasto J) e la
+ * domanda per uscire (Alt-X, o la voce Esci). Le altre voci arrivano con la sessione 12 (scelta 3.3.2 A). Senza
+ * Compose, così si prova nei test. Tutte le misure sono in pixel del gioco, come nel DOS a 320 x 200. [slots] dà i
+ * posti del diario a ogni apertura.
  */
-class MenuBook(private val gumps: (Int) -> SpriteSheet?, private val fonts: (Int) -> GameFont?) {
-    /** Le pagine: il libro, la domanda per uscire. */
-    enum class Page { MAIN, QUIT }
+class MenuBook(
+    private val gumps: (Int) -> SpriteSheet?,
+    private val fonts: (Int) -> GameFont?,
+    private val slots: () -> List<SaveSlots.Slot> = { emptyList() },
+) {
+    /** Le pagine: il libro, il diario per leggere o per scrivere, la domanda per uscire. */
+    enum class Page { MAIN, READ, WRITE, QUIT }
 
     /** Quello che ha scelto il giocatore. */
-    enum class Action { CLOSE, QUIT }
+    sealed interface Action {
+        data object Close : Action
+        data object Quit : Action
+        data class Save(val slot: Int, val description: String) : Action
+        data class Load(val slot: Int) : Action
+    }
+
+    /** Le pagine del diario. */
+    val diary = DiaryBook(gumps, fonts)
 
     /** La pagina aperta; null: il menu è chiuso. */
     var page: Page? = null
@@ -41,12 +54,18 @@ class MenuBook(private val gumps: (Int) -> SpriteSheet?, private val fonts: (Int
 
     val isOpen: Boolean get() = page != null
 
-    /** Dove sono, nell'ultima immagine, le voci del libro (o Sì e No della domanda), in pixel del buffer. */
-    val targets: List<ScreenRect> get() = hits.map { it.first }
+    /** Si sta scrivendo la descrizione di un salvataggio: i tasti sono lettere. */
+    val typing: Boolean get() = inDiary && diary.typing
 
-    /** Apre [p] (dal libro la domanda per uscire si disegna sopra il libro). */
+    private val inDiary: Boolean get() = page == Page.READ || page == Page.WRITE
+
+    /** Dove sono, nell'ultima immagine, le voci del libro (o Sì e No, o angoli e posti del diario), in pixel del buffer. */
+    val targets: List<ScreenRect> get() = if (inDiary) diary.targets else hits.map { it.first }
+
+    /** Apre [p] (dal libro la domanda per uscire si disegna sopra il libro; il diario rilegge i posti). */
     fun open(p: Page) {
         if (p == Page.QUIT) quitFromBook = page == Page.MAIN
+        if (p == Page.READ || p == Page.WRITE) diary.open(p == Page.WRITE, slots())
         page = p
         hover = null
     }
@@ -56,26 +75,29 @@ class MenuBook(private val gumps: (Int) -> SpriteSheet?, private val fonts: (Int
         hover = null
     }
 
-    /** Indietro di un livello (Esc, tasto destro): domanda → libro (se veniva da lì) → chiuso. */
+    /** Indietro di un livello (Esc, tasto destro): scrittura → diario → libro; domanda → libro (se veniva da lì) → chiuso. */
     fun back() {
         when {
+            inDiary && diary.stopTyping() -> Unit
+            inDiary -> open(Page.MAIN)
             page == Page.QUIT && quitFromBook -> open(Page.MAIN)
             else -> close()
         }
     }
 
-    /** Esc: apre il libro se il menu è chiuso, se no torna indietro. Restituisce [Action.CLOSE] se si è chiuso. */
+    /** Esc: apre il libro se il menu è chiuso, se no torna indietro. Restituisce [Action.Close] se si è chiuso. */
     fun escape(): Action? {
         if (!isOpen) {
             open(Page.MAIN)
             return null
         }
         back()
-        return if (isOpen) null else Action.CLOSE
+        return if (isOpen) null else Action.Close
     }
 
     /** Il mouse sul punto ([x], [y]) del buffer. True se la voce illuminata è cambiata. */
     fun hover(x: Int, y: Int): Boolean {
+        if (inDiary) return diary.hover(x, y)
         val h = hit(x, y)
         val changed = h != hover
         hover = h
@@ -83,29 +105,58 @@ class MenuBook(private val gumps: (Int) -> SpriteSheet?, private val fonts: (Int
     }
 
     /** Un clic nel punto ([x], [y]) del buffer. */
-    fun click(x: Int, y: Int): Action? = hit(x, y)?.let(::act)
+    fun click(x: Int, y: Int): Action? = if (inDiary) diary.click(x, y) else hit(x, y)?.let(::act)
 
-    /** I tasti da 1 a 6 nel libro scelgono una voce; S/Y o Invio e N nella domanda per uscire. */
-    fun number(n: Int): Action? = if (page == Page.MAIN && n in 1..ENTRIES) entry(n - 1) else null
+    /**
+     * I tasti da 1 a 6 nel libro scelgono una voce; nel diario da 1 a 6 un posto della doppia pagina; S/Y o Invio e N
+     * nella domanda per uscire.
+     */
+    fun number(n: Int): Action? = when {
+        page == Page.MAIN && n in 1..ENTRIES -> entry(n - 1)
+        inDiary && !diary.typing && n in 1..DiaryBook.PER_SPREAD -> diary.pick(diary.spread * DiaryBook.PER_SPREAD + n - 1)
+        else -> null
+    }
 
-    fun yes(): Action? = if (page == Page.QUIT) Action.QUIT else null
+    fun yes(): Action? = when {
+        page == Page.QUIT -> Action.Quit
+        typing -> diary.enter()
+        else -> null
+    }
 
     fun no(): Action? = if (page == Page.QUIT) act(Hit.No) else null
+
+    /** Una lettera scritta (nel diario, mentre si scrive la descrizione). */
+    fun type(c: Char) {
+        if (typing) diary.type(c)
+    }
+
+    fun backspace() {
+        if (typing) diary.backspace()
+    }
+
+    /** Frecce o PagSu e PagGiù nel diario: l'altra doppia pagina. */
+    fun turn(d: Int) {
+        if (inDiary && !diary.typing) diary.turn(d)
+    }
 
     private fun hit(x: Int, y: Int): Hit? = hits.firstOrNull { (r, _) -> x >= r.x && x < r.x + r.width && y >= r.y && y < r.y + r.height }?.second
 
     private fun act(h: Hit): Action? = when (h) {
         is Hit.Entry -> entry(h.k)
-        Hit.Yes -> Action.QUIT
+        Hit.Yes -> Action.Quit
         Hit.No -> {
             back()
-            if (isOpen) null else Action.CLOSE
+            if (isOpen) null else Action.Close
         }
     }
 
-    /** Una voce del libro (da 0, numerate nel libro da 1): per ora solo Esci (5). */
+    /** Una voce del libro (da 0, numerate nel libro da 1): Leggi (1), Scrivi (2), Esci (5); le altre aspettano. */
     private fun entry(k: Int): Action? {
-        if (k == QUIT_ENTRY) open(Page.QUIT)
+        when (k) {
+            READ_ENTRY -> open(Page.READ)
+            WRITE_ENTRY -> open(Page.WRITE)
+            QUIT_ENTRY -> open(Page.QUIT)
+        }
         return null
     }
 
@@ -120,15 +171,19 @@ class MenuBook(private val gumps: (Int) -> SpriteSheet?, private val fonts: (Int
             drawQuit(target, vw, vh)
             return
         }
-        drawBook(target, vw, vh, lit = true)
+        drawBook(target, vw, vh, lit = true, diaryPage = p != Page.MAIN)
     }
 
     /** Il libro centrato (un po' più su e più a destra, come nel DOS), con il logo, il nome e le voci. */
-    private fun drawBook(target: FrameBuffer, vw: Int, vh: Int, lit: Boolean) {
+    private fun drawBook(target: FrameBuffer, vw: Int, vh: Int, lit: Boolean, diaryPage: Boolean = false) {
         TextPainter.shade(target, 0, 0, vw, vh)
         val bx = (vw - BOOK_W) / 2 + BOOK_RIGHT
         val by = maxOf((vh - BOOK_H) / 2 - BOOK_LIFT, 0)
         draw(target, BOOK, 0, bx, by)
+        if (diaryPage) {
+            diary.draw(target, bx, by)
+            return
+        }
         // Come il MenuGump di ScummVM: il logo in cima alla pagina sinistra con il nome sotto, le voci a 14 di distanza
         // da 18 in giù sulla destra.
         val logoX = bx + LEFT_X + (LEFT_W - LOGO_W) / 2
@@ -181,6 +236,8 @@ class MenuBook(private val gumps: (Int) -> SpriteSheet?, private val fonts: (Int
 
         /** Le voci del libro (sei: le altre due compaiono solo a gioco finito) e quella di Esci. */
         const val ENTRIES = 6
+        const val READ_ENTRY = 1
+        const val WRITE_ENTRY = 2
         const val QUIT_ENTRY = 5
 
         /** Misure del libro e della pagina sinistra, e di quanto l'originale lo disegna più su e più a destra (DOS). */

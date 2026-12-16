@@ -18,6 +18,7 @@ import io.github.michelelopsdev.paganrebirth.engine.data.MapReader
 import io.github.michelelopsdev.paganrebirth.engine.data.SaveGame
 import io.github.michelelopsdev.paganrebirth.engine.data.TypeFlags
 import io.github.michelelopsdev.paganrebirth.engine.data.WorldLayers
+import io.github.michelelopsdev.paganrebirth.engine.game.GameTick
 import io.github.michelelopsdev.paganrebirth.engine.data.readUInt16
 import io.github.michelelopsdev.paganrebirth.engine.render.GameFont
 import io.github.michelelopsdev.paganrebirth.engine.render.MapScene
@@ -164,6 +165,19 @@ class ExtractedGame private constructor(
     /** La mappa e la posizione dell'Avatar nella partita; null se manca la partita. */
     fun avatar(): Pair<Int, MapItem>? = itemCache?.actor(ItemCache.AVATAR)
 
+    /**
+     * La partita che gira sul mondo [world] (una mappa di questo gioco): partita nuova se il salvataggio non ha orologio
+     * (U8SAVE.000), altrimenti riparte con le flag globali e l'orologio salvati. Null senza script.
+     */
+    fun play(world: World): GameTick? {
+        val usecode = usecode ?: return null
+        val clock = save?.clock()
+        return GameTick(
+            world, stats(), usecode, newGame = clock == null,
+            savedGlobals = save?.get(FLAG), startClock = clock ?: GameTick.NEW_GAME_CLOCK,
+        )
+    }
+
     /** Lo script del gioco (original/EUSECODE.FLX); null se manca. */
     val usecode: Usecode? by lazy { source.read(OriginalFiles.USECODE)?.let { Usecode(FlexArchive(it)) } }
 
@@ -221,6 +235,7 @@ class ExtractedGame private constructor(
         private const val NONFIXED = "NONFIXED.DAT"
         private const val ITEMCACH = "ITEMCACH.DAT"
         private const val NPCDATA = "NPCDATA.DAT"
+        private const val FLAG = "FLAG.DAT"
         private val MAP_FILE = Regex("""maps/(\d{3})\.json""")
 
         fun mapFile(map: Int) = "maps/${map.toString().padStart(3, '0')}.json"

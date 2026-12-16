@@ -1,6 +1,7 @@
 package io.github.michelelopsdev.paganrebirth.ui
 
 import io.github.michelelopsdev.paganrebirth.content.ExtractedGame
+import io.github.michelelopsdev.paganrebirth.engine.data.SaveGame
 import io.github.michelelopsdev.paganrebirth.engine.game.AvatarInput
 import io.github.michelelopsdev.paganrebirth.engine.game.GameTick
 import io.github.michelelopsdev.paganrebirth.engine.game.WorldAt
@@ -17,11 +18,11 @@ import io.github.michelelopsdev.paganrebirth.engine.world.takeSounds
  * nuova. La scena ha un posto per ogni voce del mondo e si aggiorna solo dove il mondo è cambiato. Suoni, musica e
  * voci vanno ad [audio], se c'è.
  */
-class GameSession(game: ExtractedGame, val map: Int, val overlay: ScriptOverlay, private val audio: GameAudio? = null) {
-    val world: World = game.world(map)
-    private val typeFlags = game.typeFlags
-    private val frames = game::frames
-    private val game: GameTick? = game.usecode?.let { GameTick(world, game.stats(), it) }
+class GameSession(private val data: ExtractedGame, val map: Int, val overlay: ScriptOverlay, private val audio: GameAudio? = null) {
+    val world: World = data.world(map)
+    private val typeFlags = data.typeFlags
+    private val frames = data::frames
+    private val game: GameTick? = data.play(world)
     private var clock = 0f
 
     /** La scena del mondo com'è adesso: un posto per ogni voce del mondo, aggiornata dove il mondo cambia. */
@@ -39,6 +40,16 @@ class GameSession(game: ExtractedGame, val map: Int, val overlay: ScriptOverlay,
 
     /** Il nome dell'Avatar (per il libro del menu). */
     val avatarName: String get() = game?.vm?.avatarName ?: ""
+
+    /**
+     * La partita com'è adesso come salvataggio nel formato dell'originale (partendo da quello da cui si è caricata);
+     * null senza script o senza l'Avatar su questa mappa.
+     */
+    fun snapshot(): SaveGame? {
+        val game = game?.takeIf { it.avatar != null } ?: return null
+        val base = data.save ?: return null
+        return data.saveWriter.save(base, game)
+    }
 
     /** Dove guarda la telecamera del gioco (seguendo l'Avatar o una scena); null senza script o fuori dalla mappa. */
     fun focus(): WorldAt? = game?.camera?.focus(world)

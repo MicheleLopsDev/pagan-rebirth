@@ -65,8 +65,12 @@ class GameTick(
     private val trace: (String) -> Unit = {},
     /** Al primo tick parte l'uovo FIRST della partita nuova (falso per una partita salvata o per le prove dell'Avatar). */
     private val newGame: Boolean = true,
+    /** Le flag globali degli script di un salvataggio (FLAG.DAT); null: tutte a zero, come nella partita nuova. */
+    savedGlobals: ByteArray? = null,
+    /** L'orologio da cui si riparte (quello di un salvataggio); la partita nuova comincia alle 9 del mattino. */
+    startClock: Int = NEW_GAME_CLOCK,
 ) {
-    val vm = UsecodeVm(usecode, WorldHost(world, stats), intrinsics)
+    val vm = UsecodeVm(usecode, WorldHost(world, stats), intrinsics, savedGlobals)
     val camera = GameCamera()
     private val eggs = Eggs()
     private val fast = FastArea()
@@ -78,7 +82,7 @@ class GameTick(
         private set
 
     /** L'orologio del gioco (30 al secondo); la partita nuova comincia alle 9 del mattino. */
-    var clock = NEW_GAME_CLOCK
+    var clock = startClock
         private set
 
     /** L'Avatar guidato dal giocatore (null se nel mondo non c'è). */

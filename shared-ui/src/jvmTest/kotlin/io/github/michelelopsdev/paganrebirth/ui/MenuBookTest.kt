@@ -42,7 +42,7 @@ class MenuBookTest {
         assertTrue(entries.all { it.width > 20 && it.height > 5 }, "con la grafica delle voci: $entries")
         repeat(60) { assertFalse(v.update(GameSession.TICK), "con il menu aperto il gioco è fermo") }
         // Le voci che non fanno ancora niente lasciano il libro aperto.
-        v.menuNumber(1)
+        v.menuNumber(4)
         assertEquals(MenuBook.Page.MAIN, v.menu.page)
         v.escape()
         assertFalse(v.menu.isOpen, "Esc lo chiude")

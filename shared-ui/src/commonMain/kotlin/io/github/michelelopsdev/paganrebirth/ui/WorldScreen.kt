@@ -31,6 +31,7 @@ import androidx.compose.ui.input.key.KeyEventType
 import androidx.compose.ui.input.key.key
 import androidx.compose.ui.input.key.onKeyEvent
 import androidx.compose.ui.input.key.type
+import androidx.compose.ui.input.key.utf16CodePoint
 import androidx.compose.ui.input.pointer.PointerEventType
 import androidx.compose.ui.input.pointer.isPrimaryPressed
 import androidx.compose.ui.input.pointer.isSecondaryPressed
@@ -47,12 +48,12 @@ import kotlin.math.roundToInt
 
 /** La finestra del gioco: il mondo se la cartella estratta va bene, altrimenti un messaggio che dice cosa fare. */
 @Composable
-fun PaganApp(opening: Opening, folder: String, onQuit: () -> Unit = {}) {
+fun PaganApp(opening: Opening, folder: String, onQuit: () -> Unit = {}, saves: SaveFolder? = null) {
     when (opening) {
         is Opening.Ready -> {
             val audio = remember(opening) { GameAudio(opening.game, platformAudio()) }
             DisposableEffect(audio) { onDispose { audio.close() } }
-            WorldScreen(remember(opening) { WorldView(opening.game, audio = audio).also { it.onQuit = onQuit } })
+            WorldScreen(remember(opening) { WorldView(opening.game, audio = audio, saves = saves).also { it.onQuit = onQuit } })
         }
         Opening.Missing -> Message("Nella cartella $folder non c'è un gioco estratto.\nLancia la configurazione \"estrai tutto\" e riapri la finestra.")
         is Opening.Outdated -> Message(
@@ -74,7 +75,9 @@ private fun Message(text: String) {
  * guardare in giro. Sulla mappa dell'Avatar lo si guida con il tasto destro tenuto o con frecce e WASD (Maiuscolo per
  * correre), Spazio o tutti e due i tasti saltano, un clic guarda e un doppio clic usa; nelle altre mappe frecce e WASD
  * spostano la vista. Le risposte si scelgono con il mouse o con i tasti da 1 a 9. Esc apre il menu del gioco (e torna
- * indietro), Alt-X chiede se uscire; con il menu aperto il gioco è fermo. Si ridisegna solo quando qualcosa cambia.
+ * indietro), J apre il diario per salvare (Leggi nel libro carica), Alt-X chiede se uscire; con il menu aperto il
+ * gioco è fermo: frecce e PagSu/PagGiù girano le pagine del diario, i numeri scelgono un posto, si scrive la descrizione
+ * e Invio salva. Si ridisegna solo quando qualcosa cambia.
  */
 @Composable
 fun WorldScreen(view: WorldView) {
@@ -127,6 +130,13 @@ fun WorldScreen(view: WorldView) {
                         if (event.type == KeyEventType.KeyDown) {
                             val number = NUMBER_KEYS.indexOf(event.key)
                             when {
+                                view.menu.typing -> when (event.key) {
+                                    Key.Enter, Key.NumPadEnter -> view.menuYes()
+                                    Key.Backspace -> view.menuBackspace()
+                                    else -> event.utf16CodePoint.takeIf { it > 0 }?.let { view.menuType(it.toChar()) }
+                                }
+                                event.key == Key.DirectionLeft || event.key == Key.PageUp -> view.menuTurn(-1)
+                                event.key == Key.DirectionRight || event.key == Key.PageDown -> view.menuTurn(1)
                                 number >= 0 -> view.menuNumber(number + 1)
                                 event.key == Key.Y || event.key == Key.S || event.key == Key.Enter -> view.menuYes()
                                 event.key == Key.N -> view.menuNo()
@@ -160,6 +170,7 @@ fun WorldScreen(view: WorldView) {
                         Key.PageUp -> view.nextMap(-1)
                         Key.PageDown -> view.nextMap(1)
                         Key.T -> view.cycleRoofs()
+                        Key.J -> view.diary()
                         else -> return@onKeyEvent false
                     }
                     changed()

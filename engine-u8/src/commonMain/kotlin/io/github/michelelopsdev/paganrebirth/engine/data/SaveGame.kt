@@ -30,6 +30,17 @@ class SaveGame private constructor(private val files: Map<String, ByteArray>) {
     fun withExtra(values: List<Pair<String, String>>): SaveGame =
         with(EXTRA, values.joinToString("") { (k, v) -> "$k=$v\n" }.encodeToByteArray())
 
+    /**
+     * L'orologio del gioco quando si è salvato (30 al secondo): in KERNEL.DAT (voce 20, u32 a 64) per i salvataggi
+     * dell'originale, nel nostro [EXTRA] per quelli fatti qui; null nella partita nuova, che non ha né l'uno né l'altro.
+     */
+    fun clock(): Int? {
+        val kernel = get("KERNEL.DAT")?.let { runCatching { FlexArchive(it) }.getOrNull() to it }
+        val at = kernel?.first?.entrySpan(20)?.takeIf { it.last + 1 - it.first >= 72 }?.first?.plus(64)
+        if (kernel != null && at != null) return kernel.second.readUInt32(at).toInt()
+        return extra("clock")?.toIntOrNull()
+    }
+
     /** I byte di U8SAVE.nnn: file in ordine di nome, nomi chiusi da uno zero, come li scrive l'originale. */
     fun toBytes(): ByteArray {
         val names = files.keys.sorted()
