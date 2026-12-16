@@ -45,9 +45,12 @@ private const val USAGE = """uso: tools-extractor <comando>
   --run-items [estratto]
                         sposta, mette nello zaino, indossa, divide e lancia le cose vicino all'Avatar
                         e confronta traccia e salvataggio con quelli del fork
+  --run-combat [estratto]
+                        colpi, un mostro dall'uovo che combatte, fame e cibo vicino all'Avatar
+                        e confronta traccia e salvataggio con quelli del fork
   --full-check [cartella] [uscita]
                         prova completa: --extract, mappa 3, foglio, script, mondo, inizio partita, Avatar,
-                        salvataggi, viaggi, oggetti, riepilogo
+                        salvataggi, viaggi, oggetti, combattimento, riepilogo
 Senza cartella si usa u8.game.dir di local.properties; senza uscita, games/u8/estratto."""
 
 private const val DEFAULT_OUTPUT = "games/u8/estratto"
@@ -103,6 +106,10 @@ fun main(args: Array<String>) {
         }
         "--run-items" -> {
             val run = runItemsCommand(File(argument ?: DEFAULT_OUTPUT))
+            if (run == null || run.report.errors > 0 || !run.sameAsFork) exitProcess(1)
+        }
+        "--run-combat" -> {
+            val run = runCombatCommand(File(argument ?: DEFAULT_OUTPUT))
             if (run == null || run.report.errors > 0 || !run.sameAsFork) exitProcess(1)
         }
         "--save-check" -> {

@@ -142,3 +142,13 @@ Se un blocco viene grosso si divide in due pezzi (a e b).
 - **`GameTick`**: richieste `Hatch` e `Created`; `animCalls` e `rise` a ogni tick nel posto del fork; `putAway` (ora pubblica) toglie anche combattimento e risveglio. `die` chiama `monsterDied` e lascia muoversi chi si rialzerà; il teschio che va a segno scoppia.
 - **Il confronto col fork cambia da qui**: nella prova dell'Avatar uno script fa schiudere un ragno (personaggio 20), che il programma di confronto del fork non fa nascere perché non ha ancora il combattimento. Per questo da questo blocco la prova completa ha due righe `[KO]` (Avatar e Salvataggi) e un test rosso (`RealAvatarTest`, salvataggio dopo la prova dell'Avatar): il programma del fork si aggiorna nel blocco 2h-4 con combattimento, mostri e cura, e le impronte tornano uguali.
 - **Test**: `RealSpawnTest` (5): il mostro giusto in un posto libero, niente dentro l'Avatar, messo via e posto di nuovo libero, scheletro che si rialza (bruciato no), il bottino della guardia. 376 test, 1 rosso in attesa del 2h-4.
+
+## Blocco 2h-4: fatto
+
+Diviso in due pezzi.
+
+- **2h-4a** (commit 971d4f8): il programma di confronto del fork (solo nel container) ora ha combattimento, lotta, cura e mostri dalle uova, con lo stesso ordine del tick del programma. Il ragno che nasce nella prova dell'Avatar finisce nello stesso posto libero del fork: per trovarlo il programma ora guarda anche le righe dei personaggi messi in (0,0), come fa il fork (`WorldSource.savedRow`, `ItemCache.actor(atOrigin = true)`). Le impronte della prova dell'Avatar e del suo salvataggio sono cambiate e sono di nuovo uguali al fork; la prova completa torna a 17 `[OK]` e `RealAvatarTest` torna verde.
+- **2h-4b**: `--run-combat` e la configurazione **prova combattimento** (21 configurazioni). Nella mappa 3, per 900 tick: la persona viva più vicina per numero viene messa accanto all'Avatar, l'Avatar la colpisce due volte (tick 12 e 200), un uovo fa nascere un mostro (tick 30), l'Avatar ha fame e mangia (tick 0 e 40). Traccia e salvataggio finale sono uguali a quelli del fork (impronte in `RunCombatCommand.kt`).
+- La prova completa ha 11 passi e **18 righe `[OK]`**: l'ultima è "Combattimento".
+- **Test**: 376 test, tutti verdi.
+

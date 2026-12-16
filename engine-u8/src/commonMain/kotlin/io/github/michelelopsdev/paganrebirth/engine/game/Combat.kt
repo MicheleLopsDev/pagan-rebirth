@@ -81,7 +81,7 @@ internal class Flare(val at: Triple<Int, Int, Int>, var ticks: Int = 0, var fiel
  * [who] colpisce guardando verso [dir] fino a [range] passi: la prima persona lì, altrimenti la prima cosa che non è
  * fissa (weaponCheck di ANIMPRIM.C). Vero se ha preso qualcosa.
  */
-internal fun GameTick.swing(who: Int, dir: Int, range: Int): Boolean {
+fun GameTick.swing(who: Int, dir: Int, range: Int): Boolean {
     val target = swingTarget(who, dir, range) ?: return false
     receiveHit(target, who, dir, 0, 0)
     // (hitAnimCall di ANIMCALL.C: il teschio che va a segno scoppia; l'arma dell'Avatar, non col calcio, ha il suo

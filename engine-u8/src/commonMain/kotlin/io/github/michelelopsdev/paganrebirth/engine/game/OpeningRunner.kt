@@ -1,5 +1,6 @@
 package io.github.michelelopsdev.paganrebirth.engine.game
 
+import io.github.michelelopsdev.paganrebirth.engine.data.Weapon
 import io.github.michelelopsdev.paganrebirth.engine.usecode.Fade
 import io.github.michelelopsdev.paganrebirth.engine.usecode.IntrinsicTable
 import io.github.michelelopsdev.paganrebirth.engine.usecode.Intrinsics
@@ -68,6 +69,8 @@ object OpeningRunner {
         before: (GameTick, Int) -> Unit = { _, _ -> },
         /** Riceve la partita alla fine (per salvarla: `--save-check`). */
         finished: (GameTick) -> Unit = {},
+        /** Le armi della tabella di U8.EXE (vuota: i numeri approssimati del fork). */
+        weapons: List<Weapon> = emptyList(),
         trace: (String) -> Unit = {},
     ): OpeningReport {
         val logged = Intrinsics { call ->
@@ -75,6 +78,7 @@ object OpeningRunner {
             IntrinsicTable.call(call).also { trace("= ${call.number} ${(it ?: 0).toLong() and 0xFFFFFFFFL}") }
         }
         val game = GameTick(world, stats, usecode, logged, trace, newGame, startClock = startClock, source = source)
+        game.weapons = weapons
         val vm = game.vm
         world.takeDirty()
         var barks = 0
