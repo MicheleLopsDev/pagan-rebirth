@@ -25,6 +25,7 @@ Ogni aspetto del progetto ha il suo documento. Leggere nell'ordine:
 19. [Sessione 9: funzioni native e mondo vivo](19-sessione-9-funzioni-native-e-mondo-vivo.md): le cose si guardano e si usano con il mouse, porte, cartelli e dialoghi, confrontati con il fork.
 20. [Sessione 10: il mondo che si muove](20-sessione-10-mondo-che-si-muove.md): azioni dei personaggi, scenario animato, uova, effetti, telecamera, colori e audio; l'inizio della partita nuova come nel gioco.
 21. [Sessione 11: l'Avatar che si muove e il menu](21-sessione-11-avatar-e-menu.md): l'Avatar guidato con mouse e tasti, salti, cadute, camminate degli script; il menu del libro, il diario per salvare e caricare, uscire.
+22. [Sessione 12: il mondo intero](22-sessione-12-mondo-intero.md): cambi di mappa con le mappe visitate tenute com'erano, persone sulle altre mappe, orari a ogni ora del gioco, girovagare; inventario e altre voci del menu passano alla sessione 13.
 
 ## Flusso di lavoro
 

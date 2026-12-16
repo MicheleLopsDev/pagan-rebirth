@@ -1,0 +1,122 @@
+# Sessione 12: il mondo intero
+
+*Scritto il 16 dicembre 2026.* Sesta sessione della [fase 2](06-fase-2-porting-rust-kotlin.md#3-ordine-del-porting): è il blocco 2f. Parte da quello che ha fatto la [sessione 11](21-sessione-11-avatar-e-menu.md): l'Avatar si guida, salta e cade, gli script fanno camminare le persone, il menu e il diario salvano e caricano. Però il gioco vive su **una mappa sola**: le uova di teletrasporto e le porte tra le mappe non portano da nessuna parte, le persone non seguono i loro orari e chi dovrebbe girovagare resta fermo.
+
+Il 16 dicembre il maintainer ha chiesto di arrivare fino al gioco finito ("arriviamo a finire il gioco"). Quello che nella sessione 11 era stato messo da parte per la "sessione 12" è troppo per una sessione sola, quindi l'assistente lo divide in due:
+
+- **sessione 12** (questa): il mondo intero, cioè cambi di mappa, orari delle persone e girovagare;
+- **sessione 13**: inventario (zaino, borse, paperdoll, prendere, posare e indossare) e le altre voci del menu (filmato iniziale, titoli di coda, opzioni).
+
+Poi il combattimento (sessione 14), la traduzione italiana dentro il gioco (fase 3) e Android (fase 4).
+
+## 1. Cosa deve succedere
+
+Alla fine della sessione, nella **finestra**:
+
+- l'Avatar **cambia mappa** come nel gioco: le uova di teletrasporto, le porte e le scale tra le mappe e gli script (per esempio quando Devon o un sacerdote lo porta altrove) lo portano sull'altra mappa, con tutto quello che ha addosso;
+- ogni mappa visitata **resta com'era** quando si è usciti: se si torna indietro le cose spostate sono dove le si è lasciate;
+- le **persone sulle altre mappe** sono vive per gli script: uno script può chiedere di qualcuno che sta altrove, spostarlo, farlo arrivare (per esempio chi viene teletrasportato dove sta l'Avatar);
+- l'**orologio** del gioco gira, e a ogni ora del gioco ogni persona (su qualunque mappa) fa il suo **orario**: va al lavoro, a mangiare, a dormire, come nell'originale;
+- chi deve **girovagare** gironzola intorno al suo posto, con pause;
+- il **salvataggio** tiene tutte le mappe visitate, e caricando si riparte dalla mappa dove è l'Avatar.
+
+Restano fuori, per le prossime sessioni:
+
+- **inventario**, zaino, paperdoll, prendere e posare le cose, libri a pagina intera (sessione 13);
+- le voci del menu **Filmato iniziale**, **Opzioni** e **Titoli di coda** (sessione 13);
+- **combattimento**, mostri che nascono dalle uova, colpi, morte e resurrezione (sessione 14): la richiesta `Hatch` resta segnalata e basta.
+
+## 2. Cosa c'è nel fork
+
+| File del fork | Righe | Cosa fa | Cosa si porta |
+| --- | --- | --- | --- |
+| `u8engine/src/game/travel.rs` | 266 | Le mappe visitate tenute com'erano (`visited`), entrare in una mappa (`enter`: gli script legati alla mappa si fermano, l'area veloce e la telecamera ripartono), chi arriva da un'altra mappa (`arrivals`), portare qui una persona (`fetch`), teletrasporto dell'Avatar (`teleport`, `move_avatar`) con quello che porta, `refresh_fast`, `avatar_jumped` | Tutto, tranne `resume_fights` (combattimento: sessione 14) |
+| `u8engine/src/game/clock.rs` | 100 | L'ora del gioco, l'evento `schedule` di ogni persona viva a ogni ora (su qualunque mappa), le camminate | Orari e `redraw_sleepers` (le camminate ci sono già) |
+| `u8engine/src/spawn.rs` (una parte) | ~60 | Il girovagare (`start_loitering`, `loiter`, `stop_loitering`): una strada breve con il pathfinder, una pausa, un'altra strada | Solo il girovagare; i mostri delle uova vanno nella sessione 14 |
+| `u8engine/src/usecode/host.rs` (una parte) | ~80 | `WorldHost.others`: le persone sulle altre mappe (leggerle, cambiarle, il mondo dell'altra mappa costruito quando serve) | Tutto |
+| `u8engine/src/game/events.rs` (una parte) | ~60 | Le richieste `Teleported`, `AvatarTo`, `TeleportToEgg`, `Fetch`, `Loiter`, `SetHour` | Tutte e sei |
+| `u8engine/src/world.rs` (una parte) | ~30 | `entered`, `left`: un mondo lasciato e ripreso | Tutto |
+| `u8engine/src/persist.rs` | 314 | Salvare più mappe | C'è già (blocco 2e-5a): si passa la lista delle mappe visitate |
+
+In Kotlin oggi `GameTick` ha un mondo solo e `WorldHost` vede solo quello; le richieste di cambio mappa arrivano e non fanno niente.
+
+## 3. Scelte
+
+### 3.1 Scelte dell'assistente (facilità e velocità)
+
+- **Un `Travel` accanto a `GameTick`**: tiene le mappe visitate (`Map<Int, World>`) e sa entrare in una mappa. `GameTick.world` diventa la mappa attuale (cambia quando l'Avatar cambia mappa). Così il resto del tick non cambia.
+- **I mondi si costruiscono solo quando servono**, come nel fork: una mappa mai vista si costruisce quando l'Avatar ci entra o quando uno script tocca qualcuno che sta lì. Serve una funzione che dà il mondo di una mappa (`ExtractedGame.world`), passata a `GameTick` all'inizio.
+- **Gli orari partono a ogni cambio di ora del gioco**, come lo Scheduler dell'originale; caricando un salvataggio si aspetta l'ora successiva (come il fork), mentre la partita nuova li fa partire subito.
+- **La finestra segue il gioco**: quando l'Avatar cambia mappa, `WorldView` rifà la scena della nuova mappa (senza fare una partita nuova come adesso con PagSu e PagGiù).
+- **Salvataggio**: `SaveWriter.snapshot` riceve già una lista di mondi: la mappa attuale per prima, poi quelle visitate.
+
+### 3.2 Il confronto con il fork
+
+Come nelle sessioni precedenti, un programma Rust solo nel container fa la stessa parte del gioco e scrive una traccia; le impronte devono essere uguali.
+
+- **`--run-travel`**: parte dalla mappa 3 senza l'uovo dell'inizio, con l'orologio a pochi secondi dallo scoccare di un'ora, e:
+  1. allo scoccare dell'ora tutte le persone di tutte le mappe fanno il loro `schedule` (molte vengono spostate su altre mappe, alcune cominciano a girovagare);
+  2. l'Avatar viene mandato su un'altra mappa con un teletrasporto (`TeleportToEgg`), ci cammina un po' e torna indietro;
+  3. si scrivono anche le righe delle mappe visitate (chi c'è e dove, chi è nel vuoto) e alla fine il salvataggio, confrontato con quello del fork come in `--save-check`.
+
+  Il programma Rust fa lo stesso con `travel.rs`, `clock.rs` e il girovagare del fork.
+- La **prova completa** passa da 15 a **16 righe**.
+
+### 3.3 Da scegliere per il maintainer
+
+**3.3.1 PagSu e PagGiù nella finestra.** Adesso servono a guardare le altre mappe e fanno ogni volta una partita nuova su quella mappa. Con le mappe che si visitano davvero non va più bene. Tre modi:
+
+- **A (consigliata): solo guardare.** PagSu e PagGiù mostrano un'altra mappa com'è adesso nella partita, a gioco fermo; Home (o Esc) torna all'Avatar e il gioco riparte. Non si cambia niente della partita. Utile per controllare i cambi di mappa e per curiosare.
+- **B: come il fork.** La partita passa sull'altra mappa senza l'Avatar: gli script girano lì, l'Avatar resta dov'era. È uno strumento di prova del fork, e nel gioco vero può confondere.
+- **C: tolti.** La finestra mostra solo la mappa dell'Avatar, come il gioco originale.
+
+## 4. Classi e risorse
+
+| # | Classe o file | Modulo | Cosa fa | Nuovo o cambiato |
+| --- | --- | --- | --- | --- |
+| 1 | `game/Travel.kt` | `:engine-u8` | Mappe visitate, `enter`, `arrivals`, `fetch`, `teleport`, `moveAvatar`, `avatarJumped` | Nuovo |
+| 2 | `game/GameTick.kt` | `:engine-u8` | `world` diventa la mappa attuale; le richieste di cambio mappa, `Fetch` completo, `Loiter`, `SetHour`; orari a ogni ora; girovagare | Cambiato |
+| 3 | `game/Schedules.kt` | `:engine-u8` | L'evento `schedule` a ogni ora, `redraw_sleepers` | Nuovo |
+| 4 | `world/Loiter.kt` | `:engine-u8` | Il girovagare: strada breve, pausa, altra strada | Nuovo |
+| 5 | `usecode/WorldHost.kt` | `:engine-u8` | Le persone sulle altre mappe (`others`) | Cambiato |
+| 6 | `world/World.kt` | `:engine-u8` | `entered`, `left` | Cambiato |
+| 7 | `save/SaveWriter.kt` | `:engine-u8` | `save` passa tutte le mappe visitate | Cambiato |
+| 8 | `ExtractedGame.kt` | `:content-pack` | `play` dà a `GameTick` il modo di costruire le altre mappe | Cambiato |
+| 9 | `GameSession.kt`, `WorldView.kt`, `WorldScreen.kt` | `:shared-ui` | La finestra segue la mappa dell'Avatar; PagSu e PagGiù secondo la scelta 3.3.1 | Cambiati |
+| 10 | `RunTravelCommand.kt` | `:tools-extractor` | `--run-travel`, la configurazione **prova viaggi**, una riga in più nella **prova completa** | Nuovo |
+
+## 5. Formati
+
+Nessun formato nuovo. I salvataggi con più mappe sono quelli dell'originale (NONFIXED.DAT ha una voce per mappa; le persone stanno nella cache degli oggetti con la loro mappa), già scritti da `SaveWriter`.
+
+## 6. Test
+
+| Test | Modulo | Gioco vero |
+| --- | --- | --- |
+| `RealTravelTest`: un teletrasporto porta l'Avatar sull'altra mappa con quello che ha addosso; tornando, la prima mappa è com'era; chi uno script manda dall'Avatar arriva | `:tools-extractor` | Sì |
+| `RealScheduleTest`: allo scoccare di un'ora ogni persona viva fa il suo `schedule`, anche sulle mappe non ancora viste; caricando un salvataggio aspetta l'ora dopo | `:tools-extractor` | Sì |
+| `LoiterTest`: chi girovaga si muove intorno al suo posto e fa le pause; si ferma se il suo script finisce | `:engine-u8` | No |
+| `--run-travel` uguale al fork | `:tools-extractor` | Sì |
+| Salvare dopo un viaggio e ricaricare: tutte e due le mappe come erano | `:tools-extractor` | Sì |
+| Nella finestra: l'Avatar passa su un'altra mappa e la vista lo segue | `:shared-ui` | Sì |
+
+## 7. Casi limite
+
+- **Uno script porta l'Avatar via e continua**: lo script che ha chiesto il viaggio resta vivo, gli altri legati alla vecchia mappa si fermano (i numeri degli oggetti valgono per mappa).
+- **Una persona mandata su una mappa non ancora costruita**: va nel vuoto della sua mappa con la mappa di arrivo segnata, e arriva quando l'Avatar ci entra (`arrivals`).
+- **Il teletrasporto verso una destinazione che non c'è**: non succede niente, come nel fork (si scrive un avviso).
+- **Le finestre aperte** (`GUMP_OPEN`) si chiudono uscendo da una mappa.
+- **Le creature nate dalle uova** e quello che gli script hanno lasciato nel vuoto spariscono cambiando mappa (servirà davvero con i mostri, sessione 14).
+- **Il salvataggio fatto su una mappa diversa da quella di partenza**: si ricarica sulla mappa dell'Avatar (già così dal blocco 2e-5b).
+
+## 8. Blocchi
+
+| Blocco | Cosa si fa | Cosa si vede alla fine |
+| --- | --- | --- |
+| 2f-1 | `Travel` e `WorldHost.others`: mappe visitate, entrare, arrivi, `fetch`, persone sulle altre mappe; `GameTick` con la mappa attuale | Nei test: le persone sulle altre mappe rispondono agli script |
+| 2f-2 | Teletrasporti dell'Avatar (`TeleportToEgg`, `AvatarTo`, `Teleported`, `avatarJumped`) con quello che porta; il salvataggio con tutte le mappe | Nei test: l'Avatar va e torna, e il salvataggio tiene le due mappe |
+| 2f-3 | Orari (`Schedules`, `SetHour`) e girovagare (`Loiter`) | Nei test: allo scoccare dell'ora le persone partono |
+| 2f-4 | `--run-travel` e la configurazione **prova viaggi** uguali al fork; prova completa con 16 righe | La traccia è uguale a quella del fork |
+| 2f-5 | La finestra segue l'Avatar sulle altre mappe; PagSu e PagGiù secondo la scelta 3.3.1 | **Prova del maintainer**: **prova completa** e **finestra** (cambiare mappa, tornare, salvare su un'altra mappa e ricaricare) |
+
+Se un blocco viene grosso si divide in due pezzi (a e b), come nella sessione 11.
