@@ -148,6 +148,7 @@ class GameTick(
         world.classic = true // (arrampicarsi come il DOS, la scelta predefinita del fork)
         world.clearFlag(ItemFlag.GUMP_OPEN) // (le finestre aperte di un salvataggio non tornano)
         if (newGame) dressNewAvatar()
+        resumeFights(fresh = true)
         avatar = Avatar.create(world, stats)
         avatarDead = stats[AVATAR]?.dead == true
     }
@@ -284,6 +285,8 @@ class GameTick(
         fly()
         // Chi un'azione ha lasciato senza appoggio vola dal prossimo tick (ANIMPRIM.C: un processo nuovo).
         for ((id, v) in aloft) hurl(id, v.x, v.y, v.z, 2, null)
+        feign()
+        fight()
         runScripts()
     }
 

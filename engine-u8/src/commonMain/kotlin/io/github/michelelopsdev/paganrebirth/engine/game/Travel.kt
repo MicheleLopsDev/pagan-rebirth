@@ -32,6 +32,7 @@ internal fun GameTick.enter(map: Int, keep: Int?): Boolean {
     putAwayAll() // le creature nate dalle uova non durano più della mappa
     world.clearEthereal() // né quello che gli script hanno lasciato nel vuoto
     val next = others.visited.remove(map) ?: others.source.world(map)
+    val fresh = !next.entered
     next.entered = true
     next.classic = world.classic
     next.roomyBags = world.roomyBags
@@ -43,8 +44,11 @@ internal fun GameTick.enter(map: Int, keep: Int?): Boolean {
     others.visited[old.map] = old
     arrivals()
     walks.clear()
+    fights.clear()
+    resumeFights(fresh)
     loiters.clear()
     flights.clear()
+    flares.clear()
     footing = null // (si guarda di nuovo su cosa sta ognuno)
     camera.reset() // i suoi script sono andati; segue l'Avatar sulla mappa nuova
     scheduled = null // (caricare una mappa fa partire uno Scheduler: loadMapLevel di ITEMCACH.C)

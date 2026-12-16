@@ -167,6 +167,16 @@ fun World.fighters(): List<Int> = people.fighting.keys.sorted()
 
 fun World.target(id: Int): Target = people.fighting[id] ?: Target()
 
+/** Rimette la preda di [id] com'era (anche nessuna). */
+fun World.restoreTarget(id: Int, t: Target) {
+    people.fighting[id] = t
+}
+
+/** La preda di adesso di [id] diventa [t] (se combatte), la prima resta. */
+fun World.retarget(id: Int, t: Int) {
+    people.fighting[id]?.let { people.fighting[id] = it.copy(now = t) }
+}
+
 /** Manda [id] (in combattimento, se non lo è) contro [t]; il primo nominato resta la sua preda. */
 fun World.setTarget(id: Int, t: Int) {
     val old = people.fighting[id] ?: Target()
