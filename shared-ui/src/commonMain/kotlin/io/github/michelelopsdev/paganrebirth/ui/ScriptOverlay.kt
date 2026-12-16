@@ -49,6 +49,19 @@ class ScriptOverlay(private val fonts: (Int) -> GameFont?, private val gumps: (I
 
     private val panels = mutableListOf<Panel>()
 
+    /** L'avviso in alto (perché una cosa non si sposta) e quanti secondi resta. */
+    private var notice: FrameBuffer? = null
+    private var noticeLeft = 0f
+
+    /** Mostra in alto, per due secondi e mezzo, [text] (un rifiuto: "You can't reach that."), al posto di quello di prima. */
+    fun notice(text: String) {
+        notice = fonts(NOTICE_FONT)?.render(listOf(text))
+        noticeLeft = NOTICE_SECONDS
+    }
+
+    /** L'avviso che si vede adesso (per i test). */
+    val showingNotice: Boolean get() = notice != null
+
     /** Dove sono state disegnate le frasi l'ultima volta (pixel del buffer), per un clic sopra. */
     private val spoken = mutableListOf<ScreenRect>()
 
@@ -82,6 +95,13 @@ class ScriptOverlay(private val fonts: (Int) -> GameFont?, private val gumps: (I
      */
     fun expire(vm: UsecodeVm, seconds: Float): Boolean {
         var changed = false
+        if (notice != null) {
+            noticeLeft -= seconds
+            if (noticeLeft <= 0) {
+                notice = null
+                changed = true
+            }
+        }
         val it = panels.iterator()
         while (it.hasNext()) {
             when (val p = it.next()) {
@@ -219,6 +239,11 @@ class ScriptOverlay(private val fonts: (Int) -> GameFont?, private val gumps: (I
             }
             is Read -> Unit
         }
+        notice?.let { n ->
+            val x = (vw - n.width) / 2
+            TextPainter.shade(target, x - 6, 6, n.width + 12, n.height + 8)
+            TextPainter.draw(target, n, x, 10)
+        }
         // Le pagine sopra tutto il resto.
         panels.firstOrNull { it is Read }?.let { drawReading(target, it as Read) }
     }
@@ -301,6 +326,9 @@ class ScriptOverlay(private val fonts: (Int) -> GameFont?, private val gumps: (I
         /** Le frasi vanno a capo a questa larghezza, e una pagina è alta così (cinque righe). */
         const val BARK_WIDTH = 194
         const val BARK_HEIGHT = 55
+
+        private const val NOTICE_FONT = 8
+        private const val NOTICE_SECONDS = 2.5f
 
         private const val OPTION_FONT = 0
         private const val OPTION_HOVER_FONT = 8

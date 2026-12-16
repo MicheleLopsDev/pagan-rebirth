@@ -52,6 +52,18 @@ class GumpWindows(
         data object Gauge : Hit
     }
 
+    /** Cosa fa una cosa portata dal mouse lasciata sopra una finestra. */
+    sealed interface Drop {
+        /** Dentro questo contenitore, a questa posizione della finestra. */
+        data class Into(val container: Int, val at: Pair<Int, Int>) : Drop
+
+        /** Sulla paperdoll: indossata (o, se non si indossa, nello zaino). */
+        data object Wear : Drop
+
+        /** Sopra una finestra ma da nessuna parte dentro (mai sulla mappa dietro). */
+        data object Nowhere : Drop
+    }
+
     private class Win(val item: Int, val gump: Int, var x: Int, var y: Int, val spot: Spot)
 
     /** Come si mostra una cosa in una finestra: il punto di aggancio (pixel della vista), il fotogramma, se si disegna. */
@@ -171,6 +183,29 @@ class GumpWindows(
         val (w, h) = size(GAUGE)
         val seen = gauge?.let { (x, y) -> x + w > 2 && y + h > 2 && x < vw - 2 && y < vh - 2 } == true
         if (!seen) gauge = GAUGE_MARGIN to vh - h - GAUGE_MARGIN
+    }
+
+    /** Il punto di aggancio di una cosa dentro una finestra aperta (pixel della vista); null se non si vede in una finestra. */
+    fun itemAt(world: World, id: Int): Pair<Int, Int>? = lookOf(world, id)?.let { it.x to it.y }
+
+    /**
+     * Cosa farebbe la cosa [dropped] lasciata con il puntatore in ([x], [y]): su una borsa in una finestra, dentro la
+     * borsa; su una finestra, nel suo contenitore con il punto di aggancio in [at] (il puntatore meno dove la si era
+     * presa; tenuto dentro l'area); sulla paperdoll, indossata. Null se il punto non è sopra una finestra (va sulla mappa).
+     */
+    fun dropTarget(world: World, x: Int, y: Int, at: Pair<Int, Int>, dropped: Int): Drop? {
+        val w = when (val hit = hit(world, x, y) ?: return null) {
+            is Hit.Item -> {
+                if (hit.id != dropped && world.holds(hit.id) && world.get(hit.id)?.npc == 0) return Drop.Into(hit.id, STOW_AT)
+                val parent = world.container(hit.id)
+                wins.lastOrNull { it.item == parent } ?: return Drop.Nowhere
+            }
+            is Hit.Window -> wins[hit.index]
+            Hit.Gauge -> return Drop.Nowhere
+        }
+        if (w.gump == PAPERDOLL) return Drop.Wear
+        val a = area(w.gump)
+        return Drop.Into(w.item, (at.first - w.x - a[0]).coerceIn(0, a[2]) to (at.second - w.y - a[1]).coerceIn(0, a[3]))
     }
 
     /** La cosa più in alto nel punto ([x], [y]): l'indicatore, una cosa dentro una finestra, o una finestra. */
@@ -324,6 +359,9 @@ class GumpWindows(
         private const val GAUGE_BOTTOM = 19
         private const val GAUGE_HEIGHT = 14
         private const val GAUGE_MARGIN = 5
+
+        /** Dove va una cosa lasciata su una borsa (non nella sua finestra aperta). */
+        val STOW_AT = 20 to 20
 
         /** Fa le veci dell'indicatore dove le finestre si chiamano con la loro cosa (spostarlo, doppio clic). */
         const val GAUGE_ID = 0xFFFF

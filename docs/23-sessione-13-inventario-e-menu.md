@@ -114,7 +114,7 @@ Nessun formato nuovo del gioco. Le opzioni (se la scelta 3.3.1 non è C) stanno 
 | 2g-1 | `Items.kt`: spostare, prendere, lasciare, dividere e unire, indossare, zaino, lancio, con gli eventi del fork | Nei test: le regole di portata, peso, spazio e mucchi |
 | 2g-2 | `--run-items` e la configurazione **prova oggetti** uguali al fork; prova completa con 17 righe | La traccia e il salvataggio sono uguali a quelli del fork |
 | 2g-3 | Le finestre: contenitori e paperdoll aperti dagli script, bottone e indicatore di vita e mana, guardare e usare dentro le finestre, spostarle | Nella finestra: doppio clic su una borsa o sull'Avatar |
-| 2g-4 | Trascinare, lanciare, croce rossa, barra della quantità | Nella finestra: le cose si spostano tra mappa, finestre e Avatar |
+| 2g-4 | Trascinare, lanciare, croce rossa, barra della quantità (diviso in 2g-4a trascinare e 2g-4b barra della quantità) | Nella finestra: le cose si spostano tra mappa, finestre e Avatar |
 | 2g-5 | Menu: filmato iniziale, titoli di coda, Opzioni (scelta 3.3.1), nome dell'Avatar (scelta 3.3.2) | **Prova del maintainer**: **prova completa** e **finestra** |
 
 Se un blocco viene grosso si divide in due pezzi (a e b), come nelle sessioni 11 e 12.
@@ -149,3 +149,13 @@ Il blocco 2g-3 è stato diviso in due: **2g-3a** le finestre, **2g-3b** il botto
 - **`Equip.kt`**: `armourValue` (la tabella di ScummVM come il fork) e `World.armourClass`. **`ExtractedGame`**: `colours` (palette.json) e `weaponArmour` (weapons.json).
 - **Test**: `ArmourTest` (1) e una prova nuova in `GumpWindowsTest`: i numeri della paperdoll, il bottone che mostra l'indicatore, la paperdoll spostata trascinandola, il doppio clic sull'indicatore che la riapre. 348 test.
 
+
+## Blocco 2g-4a: fatto
+
+Il blocco 2g-4 è stato diviso in due: **2g-4a** trascinare le cose con il mouse, **2g-4b** la barra della quantità (per i mucchi e per gli script che la chiedono).
+
+- **`ItemDrag.kt`** (nuovo, `:shared-ui`), porting del trascinamento di `u8view` del fork: si prende una cosa dalla mappa (solo se la partita ha l'Avatar, non le persone vive) o da una finestra, con le regole di `canPickUp`; mentre la si porta si vede dove andrebbe (la sua figura trasparente dove cadrebbe, il puntatore del bersaglio se va lanciata, la croce rossa se non si può); lasciandola va su un mucchio uguale (si uniscono), dentro una finestra, sulla figura dell'Avatar (indossata o nello zaino), dentro un contenitore sulla mappa o per terra (posata o lanciata, con `Items.kt`). A gioco fermo (script che tengono fermo l'Avatar, guardando le altre mappe) non si prende niente.
+- **`ScriptOverlay.notice`**: un avviso breve in alto al centro nei caratteri del gioco (2,5 secondi) con il motivo del rifiuto ("You can't move that.", "It won't go there."...).
+- **`WorldView`**: trascinare con il tasto sinistro da una cosa la porta (`grab`, `dragBy`, `release`); dalla cornice di una finestra sposta la finestra; altrimenti sposta la vista come prima. `drawCarried` disegna quello che si porta, `mapThingAt` dice cosa c'è sotto un punto della mappa.
+- **`GumpWindows`**: `itemAt` e `dropTarget` (in quale finestra e dove cadrebbe la cosa). **`ExtractedGame.cursors`** legge i puntatori estratti.
+- **Test**: `DraggingTest` (2) nel gioco vero: dalla pentola di Devon all'Avatar (finisce nello zaino), poi dallo zaino aperto al pavimento accanto all'Avatar; una cosa fissa resta dov'è e compare l'avviso. 350 test.

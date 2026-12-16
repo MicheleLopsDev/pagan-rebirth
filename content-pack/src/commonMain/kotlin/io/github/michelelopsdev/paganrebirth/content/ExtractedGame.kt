@@ -244,6 +244,9 @@ class ExtractedGame private constructor(
         (0 until bytes.size / 8).map { r -> val k = r * 8; intArrayOf(v(k), v(k + 2), v(k + 4) - v(k), v(k + 6) - v(k + 2)) }
     }
 
+    /** I puntatori del mouse dell'originale (U8MOUSE.SHP: il mirino 34, la croce rossa 40...); null se non sono stati estratti. */
+    fun cursors(decodePng: (ByteArray) -> IntArray?): SpriteSheet? = sheet("cursors.json", "cursors.png", decodePng)
+
     /** La finestra [gump] di U8GUMPS (`gumps/NNN`: libri, pergamene, lapidi, targhe); null se non è stata estratta. */
     fun gump(gump: Int, decodePng: (ByteArray) -> IntArray?): SpriteSheet? {
         val name = "gumps/${gump.toString().padStart(3, '0')}"

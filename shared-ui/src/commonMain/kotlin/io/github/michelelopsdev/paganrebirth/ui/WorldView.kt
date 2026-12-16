@@ -130,6 +130,7 @@ class WorldView(
             s.viewSize = view.width to view.height
             s.drawWindows(target)
             s.overlay.draw(target) { id -> speakerRect(s, id, view) }
+            carried?.let { drag -> drawCarried(target, s, drag, view) }
         }
         // I colori del gioco e lo schermo capovolto, su tutto come nel fork.
         live?.colours()?.let { FadePainter.apply(target, it) }
@@ -143,6 +144,19 @@ class WorldView(
             lastView = view
         }
     }
+
+    /** La cosa portata dove andrebbe (o il mirino, o la croce rossa) nel punto del puntatore. */
+    private fun drawCarried(target: FrameBuffer, s: GameSession, drag: ItemDrag, view: ScreenRect) {
+        val bx = floor(pointer.first).toInt()
+        val by = floor(pointer.second).toInt()
+        when (val p = drag.preview(s, ItemDrag.Where(view, cutaway, ::sheet), bx, by)) {
+            is ItemDrag.Preview.Ghost -> s.world.get(drag.id)?.let { sheet(it.shape)?.draw(it.frame, p.x, p.y, false, target) }
+            is ItemDrag.Preview.Cursor -> cursors?.draw(p.frame, bx, by, false, target)
+            ItemDrag.Preview.Nothing -> Unit
+        }
+    }
+
+    private val cursors: SpriteSheet? by lazy { game.cursors(decode) }
 
     /**
      * Dove sta chi parla nel buffer: una cosa in una finestra aperta lì (2 pixel più su), altrimenti la cosa sulla mappa
@@ -219,23 +233,40 @@ class WorldView(
     private var grabbed: Int? = null
     private var grabRest = 0f to 0f
 
+    /** La cosa portata dal mouse, e dove è il puntatore (pixel del buffer, con la parte non intera). */
+    var carried: ItemDrag? = null
+        private set
+    private var pointer = 0f to 0f
+
     /**
-     * Il tasto sinistro comincia a trascinare dal punto ([x], [y]) della finestra: se lì c'è la cornice di una finestra
-     * (o l'indicatore), si sposta quella invece della vista. True se ha preso una finestra.
+     * Il tasto sinistro comincia a trascinare dal punto ([x], [y]) della finestra: la cornice di una finestra (o
+     * l'indicatore) si sposta; una cosa in una finestra o sulla mappa si prende (o si dice perché no). True se il
+     * trascinamento è loro; altrimenti sposta la vista, come prima.
      */
     fun grab(x: Float, y: Float): Boolean {
         grabbed = null
-        val live = liveSession()?.takeIf { !menu.isOpen && !peeking } ?: return false
+        carried = null
+        val live = liveSession()?.takeIf { !menu.isOpen && !peeking && !it.overlay.blocking } ?: return false
         val (bx, by) = bufferPoint(x, y) ?: return false
         grabbed = live.grabWindow(bx, by)
         grabRest = 0f to 0f
-        return grabbed != null
+        if (grabbed != null) return true
+        val where = where() ?: return false
+        val (drag, why) = ItemDrag.start(live, where, bx, by)
+        why?.let(live.overlay::notice)
+        carried = drag
+        pointer = bx.toFloat() to by.toFloat()
+        return drag != null || why != null
     }
 
-    /** Il mouse trascina di ([dx], [dy]) pixel della finestra: la finestra presa lo segue. True se c'era una finestra presa. */
+    /** Il mouse trascina di ([dx], [dy]) pixel della finestra: la finestra presa, o la cosa portata, lo segue. True se era loro. */
     fun dragBy(dx: Float, dy: Float): Boolean {
+        val zoom = lastFrame?.zoom ?: return grabbed != null || carried != null
+        if (carried != null) {
+            pointer = pointer.first + dx / zoom to pointer.second + dy / zoom
+            return true
+        }
         val item = grabbed ?: return false
-        val zoom = lastFrame?.zoom ?: return true
         val fx = grabRest.first + dx / zoom
         val fy = grabRest.second + dy / zoom
         val mx = fx.toInt()
@@ -245,10 +276,23 @@ class WorldView(
         return true
     }
 
-    /** Il tasto sinistro è stato lasciato: la finestra resta dov'è. */
+    /** Il tasto sinistro è stato lasciato: la finestra resta dov'è, la cosa portata si lascia dove è il puntatore. */
     fun release() {
         grabbed = null
+        val drag = carried ?: return
+        carried = null
+        val where = where() ?: return
+        drag.drop(session, where, floor(pointer.first).toInt(), floor(pointer.second).toInt())?.let(session.overlay::notice)
     }
+
+    /** La cosa della mappa disegnata più in alto nel punto ([bx], [by]) del buffer dell'ultima immagine (null: niente). */
+    fun mapThingAt(bx: Int, by: Int): Int? {
+        val view = lastView ?: return null
+        return Picker.pick(session.scene, ::sheet, view.x + bx, view.y + by, cutaway)?.let { session.idOf(it.index) }
+    }
+
+    /** Il pezzo di mondo dell'ultima immagine, con lo spaccato e gli atlanti (null prima della prima immagine). */
+    private fun where(): ItemDrag.Where? = lastView?.let { ItemDrag.Where(it, cutaway, ::sheet) }
 
     /** Il tasto destro del mouse premuto o lasciato: tenuto, l'Avatar va verso il puntatore; nel menu torna indietro. */
     fun moveButton(pressed: Boolean) {
