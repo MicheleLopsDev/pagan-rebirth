@@ -53,8 +53,7 @@ import io.github.michelelopsdev.paganrebirth.engine.world.tickSprites
  * veloce (ogni [FAST_AREA_EVERY] tick), gli effetti a tempo, gli script con quello che chiedono, la telecamera e i
  * gesti di chi parla (docs/20, blocco 2d-2).
  *
- * Non ci sono ancora: orari, girovagare, cure, combattimento e terremoti; dei cambi di mappa c'è [fetch] (le uova di
- * teletrasporto si segnalano soltanto, docs/22).
+ * Non ci sono ancora: cure, combattimento e terremoti (sessione 14).
  *
  * Quello che gli script mostrano resta in [vm] (`events`): lo prende chi chiama, dopo [step]. [trace] riceve le righe
  * `E` (eventi partiti), `Q` (lavoro chiesto) e `H` (teletrasporti saltati), come il programma di confronto.
@@ -108,6 +107,15 @@ class GameTick(
 
     /** La mappa è cambiata in questo aggiornamento: l'area veloce si ricalcola subito. */
     internal var mapChanged = false
+
+    /**
+     * L'ora dell'ultimo giro di `schedule`. Una partita salvata riparte con le persone dove le ha lasciate l'ultimo giro:
+     * il prossimo arriva allo scoccare dell'ora; la partita nuova lo fa subito, al primo tick.
+     */
+    internal var scheduled: Int? = if (newGame) null else startClock / TICKS_PER_MINUTE / 60
+
+    /** Chi girovaga (in ordine di numero, così i numeri a caso vanno sempre allo stesso modo). */
+    val loiters = sortedMapOf<Int, Loiter>()
 
     /** Le cose in volo (Gravity.kt). */
     internal val flights = mutableListOf<Flight>()
@@ -252,7 +260,9 @@ class GameTick(
             }
         }
         if (tick % FAST_AREA_EVERY == 1 || mapChanged) refreshFast()
+        schedule()
         walk()
+        loiter()
         world.tickSprites()
         finishEnded()
         fly()
@@ -310,7 +320,13 @@ class GameTick(
                 is Request.CameraMove -> camera.moveTo(r.to)?.let(done::add)
                 is Request.Sprite -> world.startSprite(r.pid, r.shape, r.first, r.last, r.repeats, r.delay, r.at)
                 is Request.StopActing -> world.stopActing(r.id)
+                is Request.Loiter -> startLoitering(r.id)
+                is Request.SetHour -> {
+                    clock = r.hours * TICKS_PER_MINUTE * 60
+                    scheduled = null // tutti dove devono stare adesso
+                }
                 is Request.Walk -> {
+                    stopLoitering(r.actor)
                     walks.removeAll { it.actor == r.actor } // (un ordine nuovo sostituisce il vecchio)
                     walks += Walk.script(world, r.pid, r.actor, Point(r.to.first, r.to.second, r.to.third), r.target)
                 }
@@ -395,6 +411,8 @@ class GameTick(
         world.set(id, it.copy(flags = it.flags or ItemFlag.ETHEREAL))
         world.setVoid(id, true)
         world.setInCombat(id, false)
+        stopLoitering(id)
+        stopWalking(id)
     }
 
     /** Chi un'azione ha fatto sparire. */

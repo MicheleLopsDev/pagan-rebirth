@@ -141,3 +141,10 @@ Se un blocco viene grosso si divide in due pezzi (a e b), come nella sessione 11
 - **`SaveWriter.save`**: salva la mappa attuale e tutte quelle visitate; chi combatte lo dicono tutte le mappe.
 - **Test**: `RealTravelTest` ora ha 4 prove: in più, un uovo di teletrasporto porta sull'altra mappa (ma non appena arrivati con un teletrasporto sopra di lui), e il salvataggio fatto sull'altra mappa si rilegge con tutte e due le mappe uguali. Le tracce di inizio partita e Avatar non hanno teletrasporti, quindi restano uguali al fork. 331 test, prova completa 15 `[OK]`.
 - Il confronto col fork di un viaggio intero (andare, tornare, salvare) arriva con `--run-travel` nel blocco 2f-4.
+
+## Blocco 2f-3: fatto
+
+- **`game/Schedules.kt`** (nuovo): `schedule` (a ogni ora di gioco l'evento `schedule` di tutte le persone vive e non messe via, qui o sulle altre mappe; chi combatte lontano dall'area veloce smette prima), `Loiter`, `startLoitering`, `stopLoitering`, `stopWalking` e `loiter` (camminata breve fino a 10 passi da 32, poi pausa di 4-7 secondi), porting di `clock.rs` e `spawn.rs`.
+- **`GameTick`**: `scheduled` (la partita nuova fa il primo giro subito, una salvata allo scoccare dell'ora, come il fork), `loiters` in ordine di numero; richieste `Loiter` e `SetHour`; un ordine di camminata ferma il girovagare; chi viene messo via smette di girovagare e di camminare. Entrando in una mappa riparte lo Scheduler.
+- **Confronto col fork**: il programma di confronto fa anche orari e girovagare; la prova dell'Avatar non cambia (in 20 secondi non scocca l'ora), l'inizio partita sì: nuove impronte `FORK_OPENING_TRACE_SHA256` (d859fc22...) e `FORK_SAVE_OPENING_SHA256` (a01e7ece..., il salvataggio tiene anche le mappe costruite dagli orari), uguali tra Kotlin e fork.
+- **Test**: `RealScheduleTest` (2): allo scoccare dell'ora `schedule` parte per tutti, Avatar compreso e anche chi sta su un'altra mappa; chi girovaga si muove. 333 test, prova completa 15 `[OK]`.

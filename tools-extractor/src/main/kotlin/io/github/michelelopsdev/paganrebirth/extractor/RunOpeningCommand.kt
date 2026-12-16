@@ -18,7 +18,7 @@ data class OpeningRun(val report: OpeningReport, val fingerprint: String) {
  * blocco 2e-1: anche l'Avatar, fermo durante la scena). Il programma Rust che la calcola sta solo nel container
  * dell'assistente.
  */
-const val FORK_OPENING_TRACE_SHA256 = "be21428450bebe9395964c05d7e84ca104e967bfb9a24bec09db80d9c4580947"
+const val FORK_OPENING_TRACE_SHA256 = "d859fc2272d1c6b03dc1b81d16522dfe2effcc2bd273698e518ba70605d3ccc6"
 
 /** La mappa dove comincia la partita nuova. */
 const val OPENING_MAP = 3

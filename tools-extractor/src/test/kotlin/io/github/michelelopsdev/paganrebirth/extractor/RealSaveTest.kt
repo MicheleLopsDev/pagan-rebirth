@@ -23,7 +23,7 @@ class RealSaveTest {
         val world = game.world(OPENING_MAP)
         var save: SaveGame? = null
         var tick: GameTick? = null
-        OpeningRunner.run(world, game.stats(), game.usecode!!, OpeningRunner.AVATAR_TICKS, newGame = false, input = OpeningRunner::scriptAt, finished = {
+        OpeningRunner.run(world, game.stats(), game.usecode!!, OpeningRunner.AVATAR_TICKS, newGame = false, input = OpeningRunner::scriptAt, source = game.worldSource, finished = {
             tick = it
             save = game.saveWriter.save(game.save!!, it)
         })

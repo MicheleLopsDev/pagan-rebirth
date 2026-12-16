@@ -18,7 +18,7 @@ class RealOpeningTest {
     fun `l'inizio della partita fa le stesse cose del fork`() {
         val game = ExtractedForTests.game ?: return
         val trace = StringBuilder()
-        val report = OpeningRunner.run(game.world(OPENING_MAP), game.stats(), game.usecode!!) { trace.append(it).append('\n') }
+        val report = OpeningRunner.run(game.world(OPENING_MAP), game.stats(), game.usecode!!, source = game.worldSource) { trace.append(it).append('\n') }
         assertEquals(listOf(0, 1), listOf(report.errors, report.asks), "nessun errore, la domanda di Devon")
         assertTrue(report.barks >= 2, "Devon saluta e parla")
         assertEquals(FORK_OPENING_TRACE_SHA256, sha256Hex(trace.toString().encodeToByteArray()), "la traccia del fork")

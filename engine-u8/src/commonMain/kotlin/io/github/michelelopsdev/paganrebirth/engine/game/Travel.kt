@@ -43,9 +43,11 @@ internal fun GameTick.enter(map: Int, keep: Int?): Boolean {
     others.visited[old.map] = old
     arrivals()
     walks.clear()
+    loiters.clear()
     flights.clear()
     footing = null // (si guarda di nuovo su cosa sta ognuno)
     camera.reset() // i suoi script sono andati; segue l'Avatar sulla mappa nuova
+    scheduled = null // (caricare una mappa fa partire uno Scheduler: loadMapLevel di ITEMCACH.C)
     cacheIn = true
     mapChanged = true
     return true
