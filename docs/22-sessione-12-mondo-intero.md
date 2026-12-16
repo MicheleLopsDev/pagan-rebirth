@@ -134,3 +134,10 @@ Se un blocco viene grosso si divide in due pezzi (a e b), come nella sessione 11
 - **Confronto col fork**: il programma di confronto passa adesso le altre mappe agli script come il gioco vero; inizio partita, prova dell'Avatar, mondo e salvataggi restano uguali al fork, con le stesse impronte.
 - **Test**: `RealTravelTest` (2): l'Avatar va su un'altra mappa con le sue cose e torna sulla stessa mappa di prima; gli script vedono una persona di un'altra mappa e `fetch` la porta qui. 329 test, prova completa 15 `[OK]`.
 - I teletrasporti chiesti dagli script e dalle uova si collegano nel blocco 2f-2.
+
+## Blocco 2f-2: fatto
+
+- **`GameTick`**: le uova di teletrasporto portano davvero l'Avatar (prima si segnalavano soltanto); le richieste degli script `TeleportToEgg`, `AvatarTo` (lo script che lo manda va avanti sulla mappa nuova) e `Teleported`: per l'Avatar `avatarJumped` sposta subito l'area veloce dove arriva, per gli altri `redrawSleepers` ridisegna il letto da cui sono stati tolti (letto 567, persona 7), come il fork.
+- **`SaveWriter.save`**: salva la mappa attuale e tutte quelle visitate; chi combatte lo dicono tutte le mappe.
+- **Test**: `RealTravelTest` ora ha 4 prove: in più, un uovo di teletrasporto porta sull'altra mappa (ma non appena arrivati con un teletrasporto sopra di lui), e il salvataggio fatto sull'altra mappa si rilegge con tutte e due le mappe uguali. Le tracce di inizio partita e Avatar non hanno teletrasporti, quindi restano uguali al fork. 331 test, prova completa 15 `[OK]`.
+- Il confronto col fork di un viaggio intero (andare, tornare, salvare) arriva con `--run-travel` nel blocco 2f-4.

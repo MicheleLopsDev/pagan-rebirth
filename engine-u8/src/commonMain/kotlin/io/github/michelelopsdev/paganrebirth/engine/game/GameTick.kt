@@ -246,7 +246,10 @@ class GameTick(
         for (id in world.animate(tick)) if (world.isFast(id)) trigger(id, UsecodeEvent.ANIM)
         for (h in eggs.check(world)) when (h) {
             is Hatch.Usecode -> trigger(h.id, UsecodeEvent.HATCH)
-            is Hatch.Teleport -> trace("H ${h.map} ${h.id}")
+            is Hatch.Teleport -> {
+                trace("H ${h.map} ${h.id}")
+                if (teleport(h.map, h.id)) return // un posto nuovo: le sue uova si guardano al prossimo tick
+            }
         }
         if (tick % FAST_AREA_EVERY == 1 || mapChanged) refreshFast()
         walk()
@@ -314,6 +317,14 @@ class GameTick(
                 is Request.Hurl -> hurl(r.id, r.v.first, r.v.second, r.v.third, r.gravity, r.pid)
                 is Request.Fall -> fall(r.id)
                 is Request.StopFlight -> stopFlight(r.id)
+                is Request.Teleported -> if (r.id == AVATAR) avatarJumped(r.at) else redrawSleepers(r.id, r.by)
+                // Una mappa nuova: i suoi script ripartono da capo, il resto era per la vecchia.
+                is Request.TeleportToEgg -> if (teleport(r.map, r.id)) return
+                is Request.AvatarTo -> {
+                    moveAvatar(r.map, r.at, r.by)
+                    vm.finish(r.pid, 0) // lo script va avanti, sulla mappa nuova
+                    return
+                }
                 is Request.Fetch -> {
                     fetch(r.id, r.at)
                     // (Nell'area veloce il suo evento gira subito, prima che lo script vada avanti, come per un
@@ -331,6 +342,30 @@ class GameTick(
         camera.tick(world)?.let(done::add)
         for (pid in done) vm.finish(pid, 0)
         gesture()
+    }
+
+    /**
+     * Uno script ha mandato l'Avatar in [at] su questa mappa: con la telecamera su di lui l'area veloce va lì subito
+     * (l'originale sposta telecamera e cache degli oggetti nel teletrasporto stesso), anche se lo stesso script lo
+     * rimanda subito indietro: il Teschio dei Terremoti fa proprio così. Con la telecamera altrove non si muove niente.
+     */
+    internal fun avatarJumped(at: Triple<Int, Int, Int>) {
+        val now = world.get(AVATAR) ?: return
+        val moved = now.x != at.first || now.y != at.second || now.z != at.third
+        if (moved) world.set(AVATAR, now.copy(x = at.first, y = at.second, z = at.third))
+        refreshFast()
+        if (moved) world.set(AVATAR, now)
+    }
+
+    /**
+     * Qualcuno teletrasportato sulla mappa: il letto dove dormiva si ridisegna (il suo enterFastArea), così non resta
+     * qualcuno che dorme in un letto vuoto. Non quando è il letto stesso a spostarlo.
+     */
+    private fun redrawSleepers(who: Int, by: Int) {
+        val beds = world.objects().filter { id ->
+            world.get(id)?.let { it.shape to who } in SLEEPERS && world.isFast(id) && id != by
+        }
+        for (id in beds) trigger(id, UsecodeEvent.ENTER_FAST_AREA)
     }
 
     /** Ricalcola l'area veloce intorno a dove guarda la telecamera: chi entra e chi esce riceve il suo evento. */
@@ -461,6 +496,9 @@ class GameTick(
             val z = kotlin.math.abs(dz)
             return ((x + y + z + maxOf(x, y, z)) / 2).toShort().toInt()
         }
+
+        /** (La shape del letto, chi ci dorme.) */
+        private val SLEEPERS = setOf(567 to 7)
 
         /** Le flag di chi è messo via dopo essere sparito. */
         private const val PARKED = ItemFlag.ETHEREAL or ItemFlag.FAST_ONLY

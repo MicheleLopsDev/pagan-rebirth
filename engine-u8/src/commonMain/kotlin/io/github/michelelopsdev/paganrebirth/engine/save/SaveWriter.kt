@@ -42,9 +42,10 @@ class SaveWriter(private val fixed: FixedItems) {
     fun save(base: SaveGame, game: GameTick): SaveGame {
         // Chi combatte lo dice il mondo; quale piede muove l'Avatar al prossimo passo, l'Avatar.
         val people = game.stats.copy()
-        for (id in 1 until Stats.NPCS) {
-            if (game.world.get(id) == null) continue
-            people[id]?.let { people[id] = it.copy(inCombat = game.world.inCombat(id)) }
+        val others = game.elsewhere?.visited?.values.orEmpty()
+        for (w in others + game.world) for (id in 1 until Stats.NPCS) {
+            if (w.get(id) == null) continue
+            people[id]?.let { people[id] = it.copy(inCombat = w.inCombat(id)) }
         }
         val avatar = game.avatar
         val npc = people[World.AVATAR]
@@ -54,7 +55,7 @@ class SaveWriter(private val fixed: FixedItems) {
             flags[k] = if (avatar.firstStep()) flags[k] or bit else flags[k] and bit.inv()
             people[World.AVATAR] = npc.copy(flags = flags)
         }
-        return snapshot(base, listOf(game.world), people, game.vm.globals.bytes, game.clock)
+        return snapshot(base, listOf(game.world) + others, people, game.vm.globals.bytes, game.clock)
     }
 
     /** Il salvataggio: [worlds] con la mappa attuale per prima, poi le altre visitate (persist::snapshot del fork). */

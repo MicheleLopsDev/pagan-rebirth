@@ -70,4 +70,38 @@ class RealTravelTest {
         assertTrue(!g.world.isVoid(id))
         assertEquals(OPENING_MAP, g.vm.host.home(id))
     }
+
+    @Test
+    fun `un uovo di teletrasporto porta l Avatar sull altra mappa`() {
+        val g = start() ?: return
+        val gate = g.world.eggs().map { g.world.entry(it).item }.first {
+            ExtractedForTests.game!!.typeFlags[it.shape].family == ShapeFamily.TELEPORTEGG && it.frame != 1 && it.mapnum != g.world.map
+        }
+        // Arrivati con un teletrasporto sopra l'uovo non si riparte subito; ci si entra camminando sì.
+        assertTrue(g.moveAvatar(OPENING_MAP, Triple(gate.x, gate.y, gate.z), null))
+        repeat(3) { g.step() }
+        assertEquals(OPENING_MAP, g.world.map)
+        val av = g.world.get(World.AVATAR)!!
+        g.world.set(World.AVATAR, av.copy(x = gate.x - 1024, y = gate.y - 1024))
+        g.step()
+        g.world.set(World.AVATAR, av)
+        g.step()
+        assertEquals(gate.mapnum, g.world.map)
+        assertNotNull(g.world.get(World.AVATAR))
+    }
+
+    @Test
+    fun `il salvataggio tiene tutte e due le mappe`() {
+        val g = start() ?: return
+        val game = ExtractedForTests.game!!
+        val home = g.world
+        val (map, gate) = assertNotNull(g.firstGateAway())
+        assertTrue(g.teleport(map, gate))
+        repeat(30) { g.step() }
+        val bytes = game.saveWriter.save(game.save!!, g).toBytes()
+        val reloaded = game.withSave(bytes)
+        assertEquals(map, reloaded.avatar()?.first)
+        assertEquals(emptyList(), differences(g.world, reloaded.world(map), game::animates))
+        assertEquals(emptyList(), differences(home, reloaded.world(OPENING_MAP), game::animates))
+    }
 }
