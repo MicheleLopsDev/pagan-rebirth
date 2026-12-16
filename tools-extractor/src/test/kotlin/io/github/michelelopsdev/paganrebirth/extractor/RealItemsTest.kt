@@ -146,4 +146,14 @@ class RealItemsTest {
         assertTrue(kotlin.math.abs(it.x - to.x) + kotlin.math.abs(it.y - to.y) < 400, "atterrato a ${it.x},${it.y} invece di ${to.x},${to.y}")
         assertEquals(0, g.vm.errors, g.vm.lastError)
     }
+
+    @Test
+    fun `le mosse fisse fanno le stesse cose del fork`() {
+        val game = ExtractedForTests.game ?: return
+        val (run, _) = itemsRun(game)
+        assertEquals(0, run.report.errors)
+        assertEquals(9, run.done)
+        assertEquals(FORK_ITEMS_TRACE_SHA256, run.fingerprint)
+        assertEquals(FORK_ITEMS_SAVE_SHA256, run.saveFingerprint)
+    }
 }

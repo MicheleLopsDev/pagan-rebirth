@@ -41,34 +41,37 @@ fun mapCommand(map: Int, gameFolder: File, png: File): MapDrawing.Image? {
  * Restituisce true se tutto è andato bene.
  */
 fun fullCheckCommand(gameFolder: File, outputFolder: File, map: Int = FULL_CHECK_MAP): Boolean {
-    println("== 1/9 Estrazione di tutto ==")
+    println("== 1/10 Estrazione di tutto ==")
     val all = extractAllCommand(gameFolder, outputFolder)
     println()
-    println("== 2/9 Disegno della mappa $map ==")
+    println("== 2/10 Disegno della mappa $map ==")
     val png = defaultMapFile(map)
     val image = mapCommand(map, gameFolder, png)
     println()
-    println("== 3/9 Foglio di traduzione ==")
+    println("== 3/10 Foglio di traduzione ==")
     val sheetOk = exportCsvCommand(gameFolder, DEFAULT_SHEET)
     val sheet = if (sheetOk) importCsvCommand(gameFolder, DEFAULT_SHEET) else null
     println()
-    println("== 4/9 Script ==")
+    println("== 4/10 Script ==")
     val scripts = runEventsCommand(outputFolder, null)
     println()
-    println("== 5/9 Mondo ==")
+    println("== 5/10 Mondo ==")
     val world = runWorldCommand(outputFolder)
     println()
-    println("== 6/9 Inizio della partita ==")
+    println("== 6/10 Inizio della partita ==")
     val opening = runOpeningCommand(outputFolder)
     println()
-    println("== 7/9 Avatar ==")
+    println("== 7/10 Avatar ==")
     val avatar = runAvatarCommand(outputFolder)
     println()
-    println("== 8/9 Salvataggi ==")
+    println("== 8/10 Salvataggi ==")
     val saves = saveCheckCommand(outputFolder)
     println()
-    println("== 9/9 Viaggi ==")
+    println("== 9/10 Viaggi ==")
     val travel = runTravelCommand(outputFolder)
+    println()
+    println("== 10/10 Oggetti ==")
+    val items = runItemsCommand(outputFolder)
 
     val graphicsOk = all.graphics.brokenShapes.isEmpty() && all.graphics.warnings.isEmpty()
     val films = all.films
@@ -116,6 +119,10 @@ fun fullCheckCommand(gameFolder: File, outputFolder: File, map: Int = FULL_CHECK
             "Viaggi: ${it.report.ticks / 30} secondi tra ${it.maps.size} mappe con orari e teletrasporti, ${it.report.errors} errori, " +
                 if (it.sameAsFork) "traccia e salvataggio uguali al fork" else "DIVERSI dal fork"
         } ?: "Viaggi: estrazione non leggibile"),
+        (items != null && items.report.errors == 0 && items.sameAsFork) to (items?.let {
+            "Oggetti: ${it.done} mosse riuscite (zaino, baule, indossare, mucchi, lancio), ${it.report.errors} errori, " +
+                if (it.sameAsFork) "traccia e salvataggio uguali al fork" else "DIVERSI dal fork"
+        } ?: "Oggetti: estrazione non leggibile"),
     )
     println()
     println("== Riepilogo ==")

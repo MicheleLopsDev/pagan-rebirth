@@ -125,3 +125,9 @@ Se un blocco viene grosso si divide in due pezzi (a e b), come nelle sessioni 11
 - **`World.testFlight`** in `Collision.kt`: il lancio di prova che decide se un lancio arriva.
 - **Test**: `RealItemsTest` (6) nella casa di Devon: cose fisse e lontane rifiutate, zaino e ritorno sul pavimento, baule e Avatar, indossare con il vecchio nello zaino, mucchio diviso e riunito, lancio fuori portata che atterra vicino al punto. Le tracce di inizio, Avatar, viaggi e salvataggi non cambiano (il tick non usa ancora `Items.kt`). 342 test.
 
+## Blocco 2g-2: fatto
+
+- **`RunItemsCommand.kt`** (nuovo): `--run-items`, `ItemsScript` e `itemsRun`. Dalla partita salvata sulla mappa 3, prima del primo tick sceglie le cose vicino all'Avatar (una leggera, una pesante, un baule pieno), poi a tick fissi: dice per ognuna delle 89 cose intorno se si può prendere e perché no, mette la cosa leggera nello zaino e la riposa dov'era, porta all'Avatar una cosa del baule e la rimette nel baule (e prova a metterla dentro sé stessa: rifiutato), indossa due elmi (il primo finisce nello zaino), divide un mucchio di 10 in 7 e 3 e lo riunisce, cerca dove lanciare la cosa pesante (da nessuna parte: è troppo pesante) e lancia quella leggera. Ogni esito è una riga `I` della traccia; alla fine le righe `W` e il salvataggio. Traccia (548151f0...) e salvataggio (39966308...) uguali al fork al primo colpo.
+- **Configurazione** **prova oggetti** (20 configurazioni); la **prova completa** ha 10 passi e **17 righe**.
+- **Test**: `RealItemsTest` con le mosse fisse confrontate col fork (7 prove). Al posto di `ItemsTest` senza gioco (tabella 6) bastano le prove sul gioco vero, che coprono portata, peso, posto e mucchi. 343 test, prova completa 17 `[OK]`.
+
