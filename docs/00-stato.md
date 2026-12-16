@@ -36,6 +36,7 @@
 | 2026-12-13 | Sessione 5, blocco 1e-3: `AudioExtractor`, `--extract-only audio`, configurazione **estrai audio**, prova completa con l'audio (sette righe). Fine della sessione 5 | [Sessione 5](15-sessione-5-suoni-parlato-musica.md#blocco-1e-3-fatto-da-provare-con-prova-completa) |
 | 2026-12-15 | Documento della sessione 6 (filmati, armi, catalogo, `--extract`): 294 + 410 immagini dei filmati, 15 armi in `U8.EXE`; `--compare` tolto, prova sul telefono spostata alla fase 4 | [Sessione 6](16-sessione-6-filmati-armi-catalogo.md) |
 | 2026-12-15 | Sessione 6, blocco 1f-1: `Skf`, `FilmScreen`, `WeaponTable`; i due filmati e le 15 armi si leggono | [Sessione 6](16-sessione-6-filmati-armi-catalogo.md#blocco-1f-1-fatto) |
+| 2026-12-16 | Scelta 3.3.1 della sessione 12: PagSu e PagGiù servono solo a guardare. Blocco 2f-1: `Elsewhere` (le mappe visitate), `WorldHost` con le persone delle altre mappe, `killForMapChange`, `Travel` (entrare, arrivi, `fetch`, teletrasporto), `GameTick` sulla mappa attuale; inizio, Avatar, mondo e salvataggi ancora uguali al fork; 329 test | [Sessione 12](22-sessione-12-mondo-intero.md#blocco-2f-1-fatto) |
 | 2026-12-16 | Il maintainer chiede di arrivare al gioco finito. Documento della sessione 12 (il mondo intero: cambi di mappa, orari, girovagare); inventario e altre voci del menu passano alla sessione 13 | [Sessione 12](22-sessione-12-mondo-intero.md) |
 | 2026-12-16 | Sessione 11, blocco 2e-5b: il diario nel menu (J, Leggi e Scrivi) salva in `games/u8/salvataggi` e ricarica la partita. Sessione 11 finita nel codice | [Sessione 11](21-sessione-11-avatar-e-menu.md#fine-della-sessione-11) |
 | 2026-12-16 | Sessione 11, blocco 2e-5a: i salvataggi si scrivono nel formato dell'originale (`SaveWriter`) e si rileggono (`ExtractedGame.withSave`); `--save-check` e **prova salvataggi**, uguali al fork byte per byte; prova completa con 15 righe | [Sessione 11](21-sessione-11-avatar-e-menu.md#blocco-2e-5a-fatto) |
@@ -84,7 +85,7 @@
 ## Prossimi passi
 
 1. Prova del maintainer della sessione 11.
-2. [Sessione 12](22-sessione-12-mondo-intero.md): scelta 3.3.1 (PagSu e PagGiù), poi i blocchi 2f-1..2f-5.
+2. [Sessione 12](22-sessione-12-mondo-intero.md): blocchi 2f-2..2f-5 (2f-1 fatto).
 3. Dopo: sessione 13 (inventario, altre voci del menu), sessione 14 (combattimento), fase 3 (italiano nel gioco), fase 4 (Android).
 
 ## Decisioni aperte

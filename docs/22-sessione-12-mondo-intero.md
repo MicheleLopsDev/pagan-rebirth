@@ -70,6 +70,8 @@ Come nelle sessioni precedenti, un programma Rust solo nel container fa la stess
 - **B: come il fork.** La partita passa sull'altra mappa senza l'Avatar: gli script girano lì, l'Avatar resta dov'era. È uno strumento di prova del fork, e nel gioco vero può confondere.
 - **C: tolti.** La finestra mostra solo la mappa dell'Avatar, come il gioco originale.
 
+**Scelta del maintainer (2026-12-16): A, solo guardare.**
+
 ## 4. Classi e risorse
 
 | # | Classe o file | Modulo | Cosa fa | Nuovo o cambiato |
@@ -120,3 +122,15 @@ Nessun formato nuovo. I salvataggi con più mappe sono quelli dell'originale (NO
 | 2f-5 | La finestra segue l'Avatar sulle altre mappe; PagSu e PagGiù secondo la scelta 3.3.1 | **Prova del maintainer**: **prova completa** e **finestra** (cambiare mappa, tornare, salvare su un'altra mappa e ricaricare) |
 
 Se un blocco viene grosso si divide in due pezzi (a e b), come nella sessione 11.
+
+## Blocco 2f-1: fatto
+
+- **`world/Elsewhere.kt`** (nuovo): `WorldSource` (da dove vengono le mappe non ancora costruite, le persone come sono salvate, quello che portano, la loro ultima azione) ed `Elsewhere`, le altre mappe in ordine di numero, con `built` e `whereIs`.
+- **`World`**: `entered`, `left()` (niente più vivo, via le azioni in corso, gli effetti e le cose usa e getta) e `remove` che toglie anche combattimento, azioni e ultima azione, come il fork.
+- **`WorldHost`**: `world` cambia con la mappa; con `others` gli script leggono e cambiano le persone delle altre mappe (`item`, `setItem`, `home`, `setEthereal`), come `host.rs` del fork.
+- **`UsecodeVm.killForMapChange`**: entrando in una mappa vanno avanti solo gli script di scena, dell'Avatar e quello che lo ha portato lì.
+- **`game/Travel.kt`** (nuovo): `enter`, `arrivals`, `fetch`, `teleport`, `moveAvatar`, porting di `travel.rs`.
+- **`GameTick`**: `world` è la mappa attuale, `elsewhere` le altre, `cachedIn` dopo ogni cambio di mappa, area veloce ricalcolata subito, `Fetch` completo (con l'evento dell'area veloce che gira subito). `ExtractedGame.worldSource` e `OpeningRunner(source = ...)`.
+- **Confronto col fork**: il programma di confronto passa adesso le altre mappe agli script come il gioco vero; inizio partita, prova dell'Avatar, mondo e salvataggi restano uguali al fork, con le stesse impronte.
+- **Test**: `RealTravelTest` (2): l'Avatar va su un'altra mappa con le sue cose e torna sulla stessa mappa di prima; gli script vedono una persona di un'altra mappa e `fetch` la porta qui. 329 test, prova completa 15 `[OK]`.
+- I teletrasporti chiesti dagli script e dalle uova si collegano nel blocco 2f-2.

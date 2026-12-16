@@ -49,6 +49,12 @@ class World internal constructor(val map: Int, internal val shapes: WorldShapes)
      */
     var classic = false
 
+    /**
+     * L'Avatar è stato su questa mappa (altrimenti è stata solo costruita: per trovare l'arrivo di un teletrasporto, o
+     * per gli script che spostano le persone che ci stanno).
+     */
+    var entered = false
+
     /** Chi combatte, le azioni dei personaggi in corso e in coda, l'ultima azione di ognuno ([Acting.kt]). */
     val people = ActorState()
 
@@ -164,7 +170,28 @@ class World internal constructor(val map: Int, internal val shapes: WorldShapes)
         it.origin == Origin.MOVABLE && it.parent == null && it.item.flags and ItemFlag.DISPOSABLE != 0
     } == true
 
+    /**
+     * L'Avatar è andato su un'altra mappa: qui non è più vivo niente (l'originale scarica la mappa intera, dumpMapLevel
+     * di ITEMCACH.C), così tornando tutti rientrano nell'area veloce, e quello che stavano facendo si ferma dov'era (il
+     * suo processo è andato con la mappa). Quello che è usa e getta sulla mappa non si tiene.
+     */
+    fun left() {
+        entries.forEach { it.fast = false }
+        people.acting.clear()
+        people.starting.clear()
+        for (id in objects().filter { it >= FIRST_ITEM && disposable(it) }) {
+            takeContents(id)
+            remove(id)
+        }
+        sprites.running.clear() // (i loro script sono andati con la mappa; i pezzi sono usa e getta)
+    }
+
     fun remove(id: Int) {
+        people.fighting.remove(id)
+        dropActing(id)
+        people.lastAnim.remove(id)
+        people.lastDir.remove(id)
+        people.firstStep.remove(id)
         ethereal.remove(id)
         index(id)?.let {
             entries[it].gone = true

@@ -14,6 +14,8 @@ import io.github.michelelopsdev.paganrebirth.engine.usecode.UsecodeVm
 import io.github.michelelopsdev.paganrebirth.engine.usecode.WorldHost
 import io.github.michelelopsdev.paganrebirth.engine.usecode.traceText
 import io.github.michelelopsdev.paganrebirth.engine.world.Eggs
+import io.github.michelelopsdev.paganrebirth.engine.world.Elsewhere
+import io.github.michelelopsdev.paganrebirth.engine.world.WorldSource
 import io.github.michelelopsdev.paganrebirth.engine.world.Equip
 import io.github.michelelopsdev.paganrebirth.engine.world.FastArea
 import io.github.michelelopsdev.paganrebirth.engine.world.Hatch
@@ -51,14 +53,14 @@ import io.github.michelelopsdev.paganrebirth.engine.world.tickSprites
  * veloce (ogni [FAST_AREA_EVERY] tick), gli effetti a tempo, gli script con quello che chiedono, la telecamera e i
  * gesti di chi parla (docs/20, blocco 2d-2).
  *
- * Non ci sono ancora (passo 2.4): orari, camminate (si danno per fatte), girovagare, cure, combattimento, voli,
- * terremoti e cambi di mappa (le uova di teletrasporto si segnalano soltanto).
+ * Non ci sono ancora: orari, girovagare, cure, combattimento e terremoti; dei cambi di mappa c'è [fetch] (le uova di
+ * teletrasporto si segnalano soltanto, docs/22).
  *
  * Quello che gli script mostrano resta in [vm] (`events`): lo prende chi chiama, dopo [step]. [trace] riceve le righe
  * `E` (eventi partiti), `Q` (lavoro chiesto) e `H` (teletrasporti saltati), come il programma di confronto.
  */
 class GameTick(
-    val world: World,
+    world: World,
     val stats: Stats,
     usecode: Usecode,
     intrinsics: Intrinsics = IntrinsicTable,
@@ -69,10 +71,19 @@ class GameTick(
     savedGlobals: ByteArray? = null,
     /** L'orologio da cui si riparte (quello di un salvataggio); la partita nuova comincia alle 9 del mattino. */
     startClock: Int = NEW_GAME_CLOCK,
+    /** Da dove vengono le altre mappe (null: si resta su questa, come nelle prove di una mappa sola). */
+    source: WorldSource? = null,
 ) {
-    val vm = UsecodeVm(usecode, WorldHost(world, stats), intrinsics, savedGlobals)
+    /** La mappa dove si gioca adesso (cambia con i cambi di mappa, [Travel.kt]). */
+    var world: World = world
+        internal set
+
+    /** Le altre mappe, visitate o soltanto costruite (null senza [source]). */
+    val elsewhere: Elsewhere? = source?.let(::Elsewhere)
+    internal val host = WorldHost(world, stats, elsewhere)
+    val vm = UsecodeVm(usecode, host, intrinsics, savedGlobals)
     val camera = GameCamera()
-    private val eggs = Eggs()
+    internal val eggs = Eggs()
     private val fast = FastArea()
     private val talkers = mutableListOf<Pair<Int, Int>>()
     private val talkRest = HashMap<Int, Int>()
@@ -86,10 +97,17 @@ class GameTick(
         private set
 
     /** L'Avatar guidato dal giocatore (null se nel mondo non c'è). */
-    val avatar: Avatar?
+    var avatar: Avatar?
+        internal set
 
     /** Dove era l'Avatar l'ultima volta e cosa toccava lì (per gli eventi di contatto, touch.rs del fork). */
-    private var footing: Pair<Point, List<Int>>? = null
+    internal var footing: Pair<Point, List<Int>>? = null
+
+    /** Al prossimo tick ogni cosa della mappa riceve `cachedIn` (all'inizio e dopo ogni cambio di mappa). */
+    internal var cacheIn = true
+
+    /** La mappa è cambiata in questo aggiornamento: l'area veloce si ricalcola subito. */
+    internal var mapChanged = false
 
     /** Le cose in volo (Gravity.kt). */
     internal val flights = mutableListOf<Flight>()
@@ -165,6 +183,7 @@ class GameTick(
             vm.stasis = false
             camera.reset()
         }
+        mapChanged = false
     }
 
     /**
@@ -210,12 +229,13 @@ class GameTick(
     /** Un tick del gioco (Game::tick del fork). */
     private fun advance() {
         tick++
-        if (tick == 1) {
-            if (newGame) {
-                vm.stasis = true
-                world.objects().firstOrNull { id -> world.get(id)?.let { it.shape == FIRST_EGG_SHAPE && it.quality == FIRST_EGG_QUALITY } == true }
-                    ?.let { trigger(it, UsecodeEvent.HATCH) }
-            }
+        if (tick == 1 && newGame) {
+            vm.stasis = true
+            world.objects().firstOrNull { id -> world.get(id)?.let { it.shape == FIRST_EGG_SHAPE && it.quality == FIRST_EGG_QUALITY } == true }
+                ?.let { trigger(it, UsecodeEvent.HATCH) }
+        }
+        if (cacheIn) {
+            cacheIn = false
             for (id in world.objects().filter { it >= 256 }) trigger(id, UsecodeEvent.CACHED_IN)
         }
         clock++
@@ -228,7 +248,7 @@ class GameTick(
             is Hatch.Usecode -> trigger(h.id, UsecodeEvent.HATCH)
             is Hatch.Teleport -> trace("H ${h.map} ${h.id}")
         }
-        if (tick % FAST_AREA_EVERY == 1) refreshFast()
+        if (tick % FAST_AREA_EVERY == 1 || mapChanged) refreshFast()
         walk()
         world.tickSprites()
         finishEnded()
@@ -260,6 +280,14 @@ class GameTick(
     /** Fa partire l'evento [event] di [id] (un clic, un doppio clic, un uovo...). */
     fun trigger(id: Int, event: Int, args: ByteArray = ByteArray(0)): Int? = vm.itemEvent(id, event, args)?.also { trace("E $id $event $it") }
 
+    /** Fa partire l'evento [event] di [id] e lo fa girare subito, finché aspetta o finisce. */
+    private fun eventNow(id: Int, event: Int) {
+        val it = world.get(id) ?: return
+        val family = (world.shapes.typeFlags.raw(it.shape).getOrElse(1) { 0 }.toInt() and 0xFF) shr 4
+        val pid = vm.callEvent(UsecodeVm.eventClass(vm.usecode, id, it, family, event), event, id) ?: return
+        vm.runNow(pid)
+    }
+
     private fun finishEnded() {
         for (pid in world.people.ended.toList().also { world.people.ended.clear() }) vm.finish(pid, 0)
     }
@@ -286,7 +314,17 @@ class GameTick(
                 is Request.Hurl -> hurl(r.id, r.v.first, r.v.second, r.v.third, r.gravity, r.pid)
                 is Request.Fall -> fall(r.id)
                 is Request.StopFlight -> stopFlight(r.id)
-                is Request.Fetch -> done += r.pid
+                is Request.Fetch -> {
+                    fetch(r.id, r.at)
+                    // (Nell'area veloce il suo evento gira subito, prima che lo script vada avanti, come per un
+                    // teletrasporto sulla mappa: Beren chiamato dalla sua mappa smette subito il suo giro.)
+                    val alive = stats[r.id]?.dead != true
+                    if (world.get(r.id) != null && world.inFastArea(r.at.first, r.at.second) && alive) {
+                        world.setFast(r.id, true)
+                        eventNow(r.id, UsecodeEvent.ENTER_FAST_AREA)
+                    }
+                    done += r.pid
+                }
                 else -> Unit
             }
         }
@@ -313,10 +351,10 @@ class GameTick(
         }
     }
 
-    private fun endProcs(id: Int) = vm.killItemProcesses(id, UsecodeVm.PROC_TYPE_ALL, 0)
+    internal fun endProcs(id: Int) = vm.killItemProcesses(id, UsecodeVm.PROC_TYPE_ALL, 0)
 
     /** Una creatura messa via: fuori dalla mappa, il suo posto libero. */
-    private fun putAway(id: Int) {
+    internal fun putAway(id: Int) {
         val it = world.get(id) ?: return
         endProcs(id)
         world.set(id, it.copy(flags = it.flags or ItemFlag.ETHEREAL))

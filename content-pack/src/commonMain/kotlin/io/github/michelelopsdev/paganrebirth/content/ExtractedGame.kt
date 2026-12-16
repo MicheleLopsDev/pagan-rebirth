@@ -29,6 +29,7 @@ import io.github.michelelopsdev.paganrebirth.engine.save.SaveWriter
 import io.github.michelelopsdev.paganrebirth.engine.usecode.Usecode
 import io.github.michelelopsdev.paganrebirth.engine.world.Stats
 import io.github.michelelopsdev.paganrebirth.engine.world.World
+import io.github.michelelopsdev.paganrebirth.engine.world.WorldSource
 import io.github.michelelopsdev.paganrebirth.engine.world.WorldShapes
 
 /** Legge un file della cartella estratta, per percorso relativo ("maps/003.json"); null se non c'è. */
@@ -165,6 +166,14 @@ class ExtractedGame private constructor(
     /** La mappa e la posizione dell'Avatar nella partita; null se manca la partita. */
     fun avatar(): Pair<Int, MapItem>? = itemCache?.actor(ItemCache.AVATAR)
 
+    /** Le altre mappe della partita, per i cambi di mappa ([GameTick.elsewhere]). */
+    val worldSource: WorldSource = object : WorldSource {
+        override fun world(map: Int) = this@ExtractedGame.world(map)
+        override fun actor(id: Int) = itemCache?.actor(id)
+        override fun carried() = itemCache?.contents().orEmpty()
+        override fun lastAnim(id: Int) = lastAnims[id]
+    }
+
     /**
      * La partita che gira sul mondo [world] (una mappa di questo gioco): partita nuova se il salvataggio non ha orologio
      * (U8SAVE.000), altrimenti riparte con le flag globali e l'orologio salvati. Null senza script.
@@ -174,7 +183,7 @@ class ExtractedGame private constructor(
         val clock = save?.clock()
         return GameTick(
             world, stats(), usecode, newGame = clock == null,
-            savedGlobals = save?.get(FLAG), startClock = clock ?: GameTick.NEW_GAME_CLOCK,
+            savedGlobals = save?.get(FLAG), startClock = clock ?: GameTick.NEW_GAME_CLOCK, source = worldSource,
         )
     }
 

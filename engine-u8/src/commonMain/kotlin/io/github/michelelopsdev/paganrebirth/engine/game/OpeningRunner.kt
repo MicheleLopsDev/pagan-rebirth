@@ -8,6 +8,7 @@ import io.github.michelelopsdev.paganrebirth.engine.usecode.Usecode
 import io.github.michelelopsdev.paganrebirth.engine.usecode.traceText
 import io.github.michelelopsdev.paganrebirth.engine.world.Stats
 import io.github.michelelopsdev.paganrebirth.engine.world.World
+import io.github.michelelopsdev.paganrebirth.engine.world.WorldSource
 import io.github.michelelopsdev.paganrebirth.engine.world.takeSounds
 
 /** Com'è andato l'inizio della partita: tick, frasi, domande, errori, processi rimasti, funzioni mancanti. */
@@ -59,6 +60,8 @@ object OpeningRunner {
         ticks: Int = TICKS,
         newGame: Boolean = true,
         input: (Int) -> AvatarInput = { AvatarInput.NONE },
+        /** Le altre mappe (come nel gioco vero: gli script vedono anche le persone che stanno lì). */
+        source: WorldSource? = null,
         /** Riceve la partita alla fine (per salvarla: `--save-check`). */
         finished: (GameTick) -> Unit = {},
         trace: (String) -> Unit = {},
@@ -67,7 +70,7 @@ object OpeningRunner {
             trace("C ${call.pid} ${call.number} ${call.args.toHex()}")
             IntrinsicTable.call(call).also { trace("= ${call.number} ${(it ?: 0).toLong() and 0xFFFFFFFFL}") }
         }
-        val game = GameTick(world, stats, usecode, logged, trace, newGame)
+        val game = GameTick(world, stats, usecode, logged, trace, newGame, source = source)
         val vm = game.vm
         world.takeDirty()
         var barks = 0

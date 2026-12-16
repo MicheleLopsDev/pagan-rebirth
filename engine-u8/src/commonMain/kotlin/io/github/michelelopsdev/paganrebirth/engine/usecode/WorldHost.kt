@@ -1,8 +1,9 @@
-// Porting di WorldHost di crates/u8engine/src/usecode/host.rs (una mappa sola; le altre mappe arrivano con i cambi di mappa).
+// Porting di WorldHost di crates/u8engine/src/usecode/host.rs.
 package io.github.michelelopsdev.paganrebirth.engine.usecode
 
 import io.github.michelelopsdev.paganrebirth.engine.data.ItemFlag
 import io.github.michelelopsdev.paganrebirth.engine.data.MapItem
+import io.github.michelelopsdev.paganrebirth.engine.world.Elsewhere
 import io.github.michelelopsdev.paganrebirth.engine.world.Equip
 import io.github.michelelopsdev.paganrebirth.engine.world.Monsters
 import io.github.michelelopsdev.paganrebirth.engine.world.Npc
@@ -48,11 +49,30 @@ import io.github.michelelopsdev.paganrebirth.engine.world.weight
 import io.github.michelelopsdev.paganrebirth.engine.world.wornZ
 import kotlin.math.abs
 
-/** [Host] sopra un [World] vivo e i numeri dei personaggi, con le loro azioni ([Acting.kt]). */
-class WorldHost(val world: World, val stats: Stats) : Host {
-    override fun item(id: Int): MapItem? = world.get(id)
+/**
+ * [Host] sopra un [World] vivo (la mappa attuale: cambia con i cambi di mappa) e i numeri dei personaggi, con le loro
+ * azioni ([Acting.kt]). Con [others] gli script vedono e cambiano anche le persone che stanno sulle altre mappe.
+ */
+class WorldHost(var world: World, val stats: Stats, val others: Elsewhere? = null) : Host {
+    override fun item(id: Int): MapItem? = world.get(id) ?: elsewhere(id)
 
-    override fun setItem(id: Int, item: MapItem) = world.set(id, item)
+    /** La persona [id] su un'altra mappa; su una mappa non ancora costruita, come è salvata (non se se n'è andata da lì). */
+    private fun elsewhere(id: Int): MapItem? {
+        val o = others ?: return null
+        if (id !in 2 until World.FIRST_ITEM) return null
+        o.whereIs(id)?.let { return o.visited[it]?.get(id) }
+        val (m, it) = o.source.actor(id) ?: return null
+        return it.takeIf { m != world.map && m !in o.visited }
+    }
+
+    override fun setItem(id: Int, item: MapItem) {
+        val o = others
+        if (world.get(id) != null || o == null || id !in 2 until World.FIRST_ITEM) return world.set(id, item)
+        // Qualcuno su un'altra mappa: cambia lì (costruita prima, se non c'era).
+        val m = (o.whereIs(id) ?: o.source.actor(id)?.first)?.takeIf { it != world.map } ?: return
+        val w = o.built(m)
+        if (w.get(id) != null) w.set(id, item)
+    }
 
     /** Via per sempre, ma mai l'Avatar; quello che c'era dentro passa al contenitore di sopra o sulla mappa (Container::destroy). */
     override fun destroy(id: Int) {
@@ -89,9 +109,13 @@ class WorldHost(val world: World, val stats: Stats) : Host {
 
     override fun here(id: Int): Boolean = world.get(id) != null
 
-    override fun home(id: Int): Int? = world.map.takeIf { here(id) }
+    override fun home(id: Int): Int? = if (here(id)) world.map else others?.whereIs(id)
 
-    override fun setEthereal(id: Int, on: Boolean) = world.setVoid(id, on)
+    /** (Qualcuno su un'altra mappa: dentro o fuori dal vuoto di quella mappa.) */
+    override fun setEthereal(id: Int, on: Boolean) {
+        val m = others?.whereIs(id)?.takeIf { world.get(id) == null }
+        if (m != null) others.visited[m]?.setVoid(id, on) else world.setVoid(id, on)
+    }
 
     override fun pushEthereal(id: Int) = world.pushEthereal(id)
 

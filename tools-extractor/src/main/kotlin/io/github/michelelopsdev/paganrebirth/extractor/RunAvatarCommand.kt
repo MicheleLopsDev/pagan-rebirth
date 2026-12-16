@@ -31,7 +31,7 @@ fun runAvatarCommand(extracted: File): AvatarRun? {
     val trace = StringBuilder()
     val world = game.world(OPENING_MAP)
     val start = world.get(AVATAR)?.let { Triple(it.x, it.y, it.z) }
-    val report = OpeningRunner.run(world, game.stats(), usecode, OpeningRunner.AVATAR_TICKS, newGame = false, input = OpeningRunner::scriptAt) {
+    val report = OpeningRunner.run(world, game.stats(), usecode, OpeningRunner.AVATAR_TICKS, newGame = false, input = OpeningRunner::scriptAt, source = game.worldSource) {
         trace.append(it).append('\n')
     }
     val end = world.get(AVATAR)?.let { Triple(it.x, it.y, it.z) }

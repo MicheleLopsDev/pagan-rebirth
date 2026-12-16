@@ -3,6 +3,7 @@ package io.github.michelelopsdev.paganrebirth.engine.usecode
 
 import io.github.michelelopsdev.paganrebirth.engine.data.MapItem
 import io.github.michelelopsdev.paganrebirth.engine.data.ShapeFamily
+import io.github.michelelopsdev.paganrebirth.engine.world.World
 
 /** Cosa fa girare un processo. */
 internal sealed interface Body {
@@ -168,6 +169,36 @@ class UsecodeVm(
     /** Quando quello che [pid] aspetta finisce, il suo risultato è anche il valore di questa chiamata. */
     fun wakeWithValue(pid: Int) {
         find(pid)?.wakeTemp = true
+    }
+
+    /**
+     * Una mappa nuova: i processi delle cose della mappa vecchia finiscono (dumpMapLevel di ITEMCACH.C distrugge le sue
+     * cose, e con ognuna i suoi processi); vanno avanti quelli di una scena (senza cosa) e dell'Avatar, [keep] (lo
+     * script che lo ha portato qui) e quello che aspetta. Chi aspettava un processo che non c'è più va avanti (un
+     * processo morto conta come finito: PROCESS.C). Le attese dell'interfaccia finiscono, e tutto quello che era chiesto.
+     */
+    fun killForMapChange(keep: Int?) {
+        val waits = keep?.let { find(it)?.waitFor }
+        fun goesOn(p: Process) = (p.body is Body.Script || p.body is Body.Timer) && (p.item == 0 || p.item == World.AVATAR)
+        processes.retainAll { it.pid == keep || it.pid == waits || goesOn(it) }
+        val live = processes.map { it.pid }.toSet()
+        for (p in processes) {
+            val w = p.waitFor ?: continue
+            if (w in live) continue
+            p.waitFor = null
+            p.result = 0
+            if (p.wakeTemp) {
+                p.wakeTemp = false
+                p.temp = 0
+            }
+        }
+        events.clear()
+        requests.clear()
+        sounds.clear()
+        if (processes.none { it.body is Body.Script }) {
+            stasis = false // (nessuno script rimasto a lasciarlo andare)
+            heap.clear()
+        }
     }
 
     /** Ferma tutti gli script e butta tutto quello che tenevano. */
