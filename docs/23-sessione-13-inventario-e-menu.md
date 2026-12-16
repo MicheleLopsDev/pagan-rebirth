@@ -115,7 +115,7 @@ Nessun formato nuovo del gioco. Le opzioni (se la scelta 3.3.1 non è C) stanno 
 | 2g-2 | `--run-items` e la configurazione **prova oggetti** uguali al fork; prova completa con 17 righe | La traccia e il salvataggio sono uguali a quelli del fork |
 | 2g-3 | Le finestre: contenitori e paperdoll aperti dagli script, bottone e indicatore di vita e mana, guardare e usare dentro le finestre, spostarle | Nella finestra: doppio clic su una borsa o sull'Avatar |
 | 2g-4 | Trascinare, lanciare, croce rossa, barra della quantità (diviso in 2g-4a trascinare e 2g-4b barra della quantità) | Nella finestra: le cose si spostano tra mappa, finestre e Avatar |
-| 2g-5 | Menu: filmato iniziale, titoli di coda, Opzioni (scelta 3.3.1), nome dell'Avatar (scelta 3.3.2); diviso in 2g-5a filmati e titoli di coda, 2g-5b partita nuova con filmato e nome, 2g-5c Opzioni | **Prova del maintainer**: **prova completa** e **finestra** |
+| 2g-5 | Menu: filmato iniziale, titoli di coda, Opzioni (scelta 3.3.1), nome dell'Avatar (scelta 3.3.2); diviso in 2g-5a filmati e titoli di coda, 2g-5b partita nuova con filmato e nome, 2g-5c il file delle opzioni e quello che cambiano, 2g-5d il pannello delle Opzioni | **Prova del maintainer**: **prova completa** e **finestra** |
 
 Se un blocco viene grosso si divide in due pezzi (a e b), come nelle sessioni 11 e 12.
 
@@ -183,3 +183,13 @@ Il blocco 2g-5 è stato diviso in tre: **2g-5a** filmato iniziale e titoli di co
 - **Il nome**: `SaveGame.avatarName` e `withAvatarName` (AVATAR.DAT, dal byte 6, 32 byte con lo zero finale, come `u8data/src/save.rs`); `GameSession.needsName` e `nameAvatar` (gli script lo dicono da subito con `MainActor::getName`); il salvataggio lo scrive in AVATAR.DAT, e una partita caricata con un nome non lo chiede più. Le partite senza nome scritto (le prove confrontate con il fork) restano identiche al byte.
 - **`WorldView`** ha il parametro `askName` (la finestra lo accende, i test che giocano la scena di Devon no); `GameTick.newGame` ora si legge da fuori.
 - **Test**: `NewGameTest` (1): filmato, poi la pagina del nome che non si chiude con Esc né con un nome vuoto, il nome scritto e corretto con Backspace, gli script e il libro che lo dicono, il salvataggio che lo tiene e la partita ricaricata che non lo chiede più. 357 test.
+
+## Blocco 2g-5c: fatto
+
+Le Opzioni (scelta 3.3.1 B, come il fork) sono state divise in due: **2g-5c** il file delle opzioni e quello che cambiano nel gioco, **2g-5d** il pannello nel libro.
+
+- **`GameOptions.kt`** (nuovo, `:shared-ui`), porting della parte di `u8view/src/settings.rs` che in Kotlin fa già qualcosa: zoom, schermo intero, luminosità (gamma 0,3-3), musica, effetti, passi, voci, volume (0-1), sottofondo (0-1), tasti del mouse scambiati (mancini), arrampicata classica o migliorata. Si tengono in `games/u8/opzioni.txt` con le chiavi del fork (`music = true`, `climbing = classic`...): chiavi sconosciute ignorate, quelle mancanti col valore normale, i numeri strani riportati nei limiti. Le altre voci del fork (ridimensionamento, caratteri leggibili, trucchi, telecamera morbida, controller, tocco, Discord, lingua...) si aggiungono quando arrivano le parti che toccano. Il volume parte da 1 (il fork da 0,5), così il suono resta forte come prima.
+- **Cosa cambiano**: `GameAudio.apply` (musica spenta che si ferma e riprende lo stesso brano, effetti e voci spenti, passi, volume su effetti, voci e filmati, sottofondo che scala i suoni che si ripetono); `JvmAudio.musicVolume` (il "master volume" General MIDI al sintetizzatore del JDK, ora aperto da noi e collegato al sequencer); la luminosità su tutta l'immagine (`WorldView`, una tabella di 256 valori); lo zoom alla partenza; lo schermo intero (la finestra del PC, `WindowPlacement.Fullscreen`); i tasti scambiati nella `WorldScreen`; l'arrampicata su `World.classic`.
+- **`WorldView`**: `options`, `changeOptions` (valgono subito e si scrivono nel file), `onFullscreen`; `PaganApp` e `Main` passano la cartella `games/u8` e lo schermo intero.
+- **Correzione**: trascinando con il tasto che guida l'Avatar (il destro) una cosa sotto il puntatore veniva presa e poi lasciata altrove; ora quel tasto non prende niente.
+- **Test**: `GameOptionsTest` (2): il file si rilegge uguale e tiene i valori nei limiti, la tabella della luminosità; musica spenta e riaccesa, volume, effetti spenti, arrampicata migliorata, il file scritto e riletto da una vista nuova. 359 test.

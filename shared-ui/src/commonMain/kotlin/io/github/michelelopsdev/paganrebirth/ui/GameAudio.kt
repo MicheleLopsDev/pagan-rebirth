@@ -27,6 +27,9 @@ interface AudioOut {
     /** Suona [midi] in ripetizione al posto del brano di prima; null ferma la musica. */
     fun music(midi: ByteArray?)
 
+    /** Il volume della musica (0-1), dove la piattaforma lo permette. */
+    fun musicVolume(volume: Float) = Unit
+
     fun close()
 
     /** Nessun suono (i test, o un PC senza scheda audio). */
@@ -55,6 +58,9 @@ class GameAudio(private val game: ExtractedGame, private val out: AudioOut) {
     private val sounds = HashMap<Int, ByteArray?>()
     private var song: Int? = null
 
+    /** Le opzioni del suono (Opzioni, scheda Suono). */
+    private var options = GameOptions()
+
     private val songs: Map<Int, String> by lazy {
         game.read(MUSIC_FILE)?.decodeToString()?.let { GraphicsJson.json.decodeFromString<MusicJson>(it) }?.songs.orEmpty()
             .associate { it.index to it.name }
@@ -70,7 +76,7 @@ class GameAudio(private val game: ExtractedGame, private val out: AudioOut) {
     fun on(event: UiEvent, shapeOf: (Int) -> Int?) {
         when (event) {
             is UiEvent.Sfx -> sfx(event.sfx, event.item, event.looping, 1f)
-            is UiEvent.Step -> sfx(event.sfx, event.item, false, if (event.run) RUN_STEP else WALK_STEP)
+            is UiEvent.Step -> if (options.footsteps) sfx(event.sfx, event.item, false, if (event.run) RUN_STEP else WALK_STEP)
             is UiEvent.StopSfx -> stopSfx(event.sfx, event.item)
             is UiEvent.SfxVolume -> setSfxVolume(event.sfx, event.volume)
             is UiEvent.Music -> music(event.track)
@@ -83,7 +89,29 @@ class GameAudio(private val game: ExtractedGame, private val out: AudioOut) {
     /** Un suono di un fotogramma (passo o altro), dalle azioni dei personaggi. */
     fun frameSound(sfx: Int, item: Int, step: Boolean?) = when (step) {
         null -> sfx(sfx, item, false, 1f)
-        else -> sfx(sfx, item, false, if (step) RUN_STEP else WALK_STEP)
+        else -> if (options.footsteps) sfx(sfx, item, false, if (step) RUN_STEP else WALK_STEP) else Unit
+    }
+
+    /**
+     * Le opzioni del suono: musica, effetti, passi, voci, volume e sottofondo. La musica spenta si ferma e ricomincia
+     * quando si riaccende; i suoni che suonano già prendono il volume nuovo.
+     */
+    fun apply(o: GameOptions) {
+        val was = options
+        options = o
+        out.musicVolume(o.volume)
+        if (was.music != o.music) {
+            val track = song
+            song = null
+            if (o.music) {
+                track?.let(::music)
+            } else {
+                out.music(null)
+                song = track
+            }
+        }
+        if (!o.effects) voices.filter { it.sfx != null }.forEach { stop(it) }
+        for (v in voices) out.volume(v.id, if (v.sfx != null) level(v.sfx, v.looping) else o.volume)
     }
 
     /** Il brano che suona adesso (0: nessuno), per tornarci dopo un filmato o i titoli di coda. */
@@ -95,7 +123,7 @@ class GameAudio(private val game: ExtractedGame, private val out: AudioOut) {
             is FilmPlayer.Cue.Music -> music(cue.track)
             is FilmPlayer.Cue.Sfx -> sfx(cue.sfx, 0, false, 1f)
             is FilmPlayer.Cue.StopSfx -> stopSfx(cue.sfx, null)
-            is FilmPlayer.Cue.Line -> voices += Voice(out.play(cue.wav, false, 1f), null, 0, false)
+            is FilmPlayer.Cue.Line -> voices += Voice(out.play(cue.wav, false, options.volume), null, 0, false)
         }
     }
 
@@ -116,6 +144,7 @@ class GameAudio(private val game: ExtractedGame, private val out: AudioOut) {
     }
 
     private fun sfx(sfx: Int, item: Int, looping: Boolean, level: Float) {
+        if (!options.effects) return
         val wav = sounds.getOrPut(sfx) { game.read("sounds/${pad(sfx)}.wav") } ?: return
         voices.removeAll { !it.looping && !out.playing(it.id) }
         if (looping) voices.filter { it.sfx == sfx && it.item == item }.forEach { stop(it) }
@@ -135,9 +164,12 @@ class GameAudio(private val game: ExtractedGame, private val out: AudioOut) {
         voices.remove(v)
     }
 
-    /** Il volume di un effetto: quello degli script (1 se niente), più basso per un suono di sottofondo. */
+    /**
+     * Il volume di un effetto: quello degli script (1 se niente) per il volume scelto, più basso per un suono di
+     * sottofondo (secondo l'opzione: a metà, il normale, è un quarto).
+     */
     private fun level(sfx: Int, looping: Boolean): Float =
-        (sfxVolume[sfx] ?: 1f) * if (looping || sfx in QUIETER) AMBIENT else 1f
+        (sfxVolume[sfx] ?: 1f) * options.volume * if (looping || sfx in QUIETER) AMBIENT * options.ambience / 0.5f else 1f
 
     /** Il brano [track] di MUSIC.FLX (0 ferma); se suona già, resta com'è. */
     private fun music(track: Int) {
@@ -145,17 +177,19 @@ class GameAudio(private val game: ExtractedGame, private val out: AudioOut) {
         if (track != 0 && name == null) return
         if (song == track) return
         song = track
+        if (!options.music) return // (spenta: si ricorda il brano, per quando si riaccende)
         out.music(name?.let { game.read("music/$it.mid") })
     }
 
     /** La voce registrata di una frase, se la shape [shape] ha frasi che la compongono tutta. */
     private fun speak(shape: Int, text: String) {
+        if (!options.voices) return
         val mine = phrases[shape] ?: return
         val lines = matchPhrases(mine.map { it.second }, text).map { mine[it].first }
         if (lines.isEmpty()) return
         val clips = lines.mapNotNull { game.read("speech/$shape/${pad(it)}.wav") }
         if (clips.isEmpty()) return
-        val id = out.play(joinWavs(clips), false, 1f)
+        val id = out.play(joinWavs(clips), false, options.volume)
         voices += Voice(id, null, 0, false)
     }
 

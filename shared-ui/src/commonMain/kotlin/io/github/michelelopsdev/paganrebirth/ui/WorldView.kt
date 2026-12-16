@@ -35,7 +35,17 @@ class WorldView(
     saves: SaveFolder? = null,
     /** Alla partita nuova prima il filmato iniziale e il nome dell'Avatar, come l'originale (la finestra sì, i test no). */
     private val askName: Boolean = false,
+    /** La cartella dove sta il file delle opzioni (games/u8 sul PC); null: le opzioni non si tengono. */
+    private val optionsFolder: SaveFolder? = null,
 ) {
+    /** Le opzioni del giocatore (Opzioni nel libro), lette all'apertura da games/u8/opzioni.txt. */
+    var options: GameOptions = optionsFolder?.read(GameOptions.FILE)?.decodeToString()?.let(GameOptions::parse) ?: GameOptions()
+        private set
+    private var gammaTable: IntArray? = options.gammaTable()
+
+    /** Schermo intero sì o no: chi apre la finestra lo fa (l'opzione Schermo intero). */
+    var onFullscreen: (Boolean) -> Unit = {}
+
     /** Il gioco con la partita che si sta giocando: la nuova, o quella caricata dal diario. */
     private var game: ExtractedGame = newGame
     val maps: List<Int> = game.maps
@@ -84,6 +94,32 @@ class WorldView(
 
     /** La mappa non ha niente da mostrare. */
     val isEmpty: Boolean get() = limits == null
+
+    /** Cambia le opzioni: valgono subito e si scrivono nel file. */
+    fun changeOptions(o: GameOptions) {
+        val was = options
+        options = o
+        gammaTable = o.gammaTable()
+        applyOptions()
+        if (o.zoom > 0f && o.zoom != was.zoom) camera.zoomNear(o.zoom)
+        if (o.fullscreen != was.fullscreen) onFullscreen(o.fullscreen)
+        optionsFolder?.let { f -> runCatching { f.write(GameOptions.FILE, o.toText().encodeToByteArray()) } }
+    }
+
+    /** Le opzioni che toccano la partita e il suono. */
+    private fun applyOptions() {
+        audio?.apply(options)
+        session.game?.world?.classic = options.classicClimbing
+    }
+
+    /** La luminosità scelta su tutta l'immagine. */
+    private fun brighten(target: FrameBuffer, table: IntArray) {
+        val px = target.argb
+        for (i in px.indices) {
+            val c = px[i]
+            px[i] = (c and 0xFF000000.toInt()) or (table[c shr 16 and 0xFF] shl 16) or (table[c shr 8 and 0xFF] shl 8) or table[c and 0xFF]
+        }
+    }
 
     /** Il filmato che si vede (sopra il gioco fermo); null: nessuno. */
     var film: FilmPlayer? = null
@@ -140,6 +176,7 @@ class WorldView(
         // Un filmato o i titoli di coda coprono tutto, nei loro colori.
         film?.draw(target, ::font) ?: roll?.draw(target) ?: drawWorld(view, target, live)
         menu.draw(target)
+        gammaTable?.let { brighten(target, it) }
         // Il rettangolo comincia a un pixel intero: lo spostamento rimette il centro nel mezzo della finestra.
         val exactLeft = camera.centreX - width / zoom / 2
         val exactTop = camera.centreY - height / zoom / 2
@@ -369,6 +406,7 @@ class WorldView(
         grabbed = null
         carried = null
         if (slider != null || showing) return true // (si trascina il cursore della barra, non la vista)
+        if (controls.moveButton) return false // (il tasto che guida l'Avatar non prende le cose)
         val live = liveSession()?.takeIf { !menu.isOpen && !peeking && !it.overlay.blocking } ?: return false
         val (bx, by) = bufferPoint(x, y) ?: return false
         grabbed = live.grabWindow(bx, by)
@@ -576,6 +614,7 @@ class WorldView(
         val windows = GumpWindows(game.typeFlags, { gumps.getOrPut(it) { game.gump(it, decode) } }, ::sheet, game::gumpArea) { fonts.getOrPut(it) { game.font(it, decode) } }
         val first = game.avatar()?.first?.takeIf { it in maps } ?: maps.firstOrNull() ?: 0
         session = GameSession(game, first, overlay, audio, windows)
+        applyOptions()
         menu.avatar = session.avatarName
         refreshView()
         // La partita nuova aspetta che l'Avatar abbia un nome: prima il filmato, poi "Give thy name:".

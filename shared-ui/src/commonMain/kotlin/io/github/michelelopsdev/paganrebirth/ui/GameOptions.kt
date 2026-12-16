@@ -1,0 +1,87 @@
+// Porting di una parte di crates/u8view/src/settings.rs del fork: le voci che in Kotlin fanno già qualcosa.
+package io.github.michelelopsdev.paganrebirth.ui
+
+import kotlin.math.pow
+import kotlin.math.roundToInt
+
+/**
+ * Le opzioni del giocatore (docs/23, scelta 3.3.1 B: come il fork), tenute tra una partita e l'altra in
+ * `games/u8/opzioni.txt` come righe `chiave = valore` con le chiavi del fork; le chiavi sconosciute si ignorano e quelle
+ * mancanti prendono il valore normale. Ci sono le voci che fanno già qualcosa; le altre del fork arrivano con le parti
+ * che toccano.
+ */
+data class GameOptions(
+    /** Lo zoom del mondo; 0: scelto per lo schermo (due pixel della finestra per pixel del gioco). */
+    val zoom: Float = 0f,
+    val fullscreen: Boolean = false,
+    /** La luminosità (gamma), da 0,3 a 3. */
+    val gamma: Float = 1f,
+    val music: Boolean = true,
+    val effects: Boolean = true,
+    /** I passi si sentono. */
+    val footsteps: Boolean = true,
+    /** Le frasi registrate delle persone si sentono. */
+    val voices: Boolean = true,
+    /** Il volume, da 0 a 1 (a passi del 5%). */
+    val volume: Float = 1f,
+    /** I suoni di sottofondo (fuochi, gocce, fontane), da 0 a 1. */
+    val ambience: Float = 0.5f,
+    /** Tasti del mouse scambiati (mancini). */
+    val leftHanded: Boolean = false,
+    /** Arrampicarsi classico, come il DOS (solo quello che è solido e terra regge l'Avatar); se no migliorato. */
+    val classicClimbing: Boolean = true,
+) {
+    /** Le righe del file, nell'ordine del fork. */
+    fun toText(): String = buildString {
+        append("# Opzioni di Pagan Rebirth (scritte dal gioco; si possono cambiare a gioco chiuso)\n")
+        append("zoom = ${fmt(zoom, 2)}\n")
+        append("music = $music\neffects = $effects\nfootsteps = $footsteps\nvoices = $voices\n")
+        append("volume = ${fmt(volume, 2)}\nambience = ${fmt(ambience, 1)}\n")
+        append("fullscreen = $fullscreen\nleft_handed = $leftHanded\ngamma = ${fmt(gamma, 1)}\n")
+        append("climbing = ${if (classicClimbing) "classic" else "enhanced"}\n")
+    }
+
+    /** I 256 valori di ogni canale con la luminosità scelta (null con gamma 1: niente da fare). */
+    fun gammaTable(): IntArray? {
+        if (gamma == 1f) return null
+        return IntArray(256) { (255.0 * (it / 255.0).pow(1.0 / gamma)).roundToInt().coerceIn(0, 255) }
+    }
+
+    companion object {
+        /** Il file delle opzioni, accanto alla cartella estratta (games/u8/opzioni.txt). */
+        const val FILE = "opzioni.txt"
+
+        fun parse(text: String): GameOptions {
+            var o = GameOptions()
+            for (line in text.lines()) {
+                val (k, v) = line.split('=', limit = 2).takeIf { it.size == 2 }?.map { it.trim() } ?: continue
+                val on = v == "true"
+                o = when (k) {
+                    "zoom" -> o.copy(zoom = v.toFloatOrNull()?.takeIf { it.isFinite() }?.coerceAtLeast(0f) ?: o.zoom)
+                    "music" -> o.copy(music = on)
+                    "effects" -> o.copy(effects = on)
+                    "footsteps" -> o.copy(footsteps = on)
+                    "voices" -> o.copy(voices = on)
+                    "volume" -> o.copy(volume = v.toFloatOrNull()?.coerceIn(0f, 1f) ?: o.volume)
+                    "ambience" -> o.copy(ambience = v.toFloatOrNull()?.coerceIn(0f, 1f) ?: o.ambience)
+                    "fullscreen" -> o.copy(fullscreen = on)
+                    "left_handed" -> o.copy(leftHanded = on)
+                    "gamma" -> o.copy(gamma = v.toFloatOrNull()?.coerceIn(0.3f, 3f) ?: o.gamma)
+                    "climbing" -> o.copy(classicClimbing = v != "enhanced")
+                    else -> o
+                }
+            }
+            return o
+        }
+
+        /** [v] con [decimals] cifre dopo il punto (sempre il punto, come il file del fork). */
+        private fun fmt(v: Float, decimals: Int): String {
+            var k = 1
+            repeat(decimals) { k *= 10 }
+            val n = (v * k).roundToInt()
+            val whole = n / k
+            val part = (n % k).toString().padStart(decimals, '0')
+            return "$whole.$part"
+        }
+    }
+}

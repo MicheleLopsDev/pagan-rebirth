@@ -48,12 +48,22 @@ import kotlin.math.roundToInt
 
 /** La finestra del gioco: il mondo se la cartella estratta va bene, altrimenti un messaggio che dice cosa fare. */
 @Composable
-fun PaganApp(opening: Opening, folder: String, onQuit: () -> Unit = {}, saves: SaveFolder? = null) {
+fun PaganApp(
+    opening: Opening,
+    folder: String,
+    onQuit: () -> Unit = {},
+    saves: SaveFolder? = null,
+    optionsFolder: SaveFolder? = null,
+    onFullscreen: (Boolean) -> Unit = {},
+) {
     when (opening) {
         is Opening.Ready -> {
             val audio = remember(opening) { GameAudio(opening.game, platformAudio()) }
             DisposableEffect(audio) { onDispose { audio.close() } }
-            WorldScreen(remember(opening) { WorldView(opening.game, audio = audio, saves = saves, askName = true).also { it.onQuit = onQuit } })
+            WorldScreen(remember(opening) { WorldView(opening.game, audio = audio, saves = saves, askName = true, optionsFolder = optionsFolder).also {
+                    it.onQuit = onQuit
+                    it.onFullscreen = onFullscreen
+                } })
         }
         Opening.Missing -> Message("Nella cartella $folder non c'è un gioco estratto.\nLancia la configurazione \"estrai tutto\" e riapri la finestra.")
         is Opening.Outdated -> Message(
@@ -86,8 +96,9 @@ fun WorldScreen(view: WorldView) {
     val focus = remember { FocusRequester() }
     val density = LocalDensity.current.density
     LaunchedEffect(Unit) {
-        // Due pixel della finestra per pixel del gioco a ogni punto dello schermo, come il fork.
-        view.camera.zoomNear(2 * density)
+        // Lo zoom delle opzioni, o due pixel della finestra per pixel del gioco a ogni punto dello schermo, come il fork.
+        view.camera.zoomNear(view.options.zoom.takeIf { it > 0f } ?: (2 * density))
+        if (view.options.fullscreen) view.onFullscreen(true)
         version++
         focus.requestFocus()
     }
@@ -228,14 +239,18 @@ fun WorldScreen(view: WorldView) {
                         while (true) {
                             val event = awaitPointerEvent()
                             val pointer = event.changes.firstOrNull() ?: continue
+                            // Mancini (Opzioni): i due tasti scambiati.
+                            val swap = view.options.leftHanded
+                            val leftDown = if (swap) event.buttons.isSecondaryPressed else event.buttons.isPrimaryPressed
+                            val rightDown = if (swap) event.buttons.isPrimaryPressed else event.buttons.isSecondaryPressed
                             when (event.type) {
                                 PointerEventType.Press -> {
-                                    if (event.buttons.isPrimaryPressed && event.buttons.isSecondaryPressed && view.guiding && !view.menu.isOpen) {
+                                    if (leftDown && rightDown && view.guiding && !view.menu.isOpen) {
                                         // Tutti e due i tasti: salta (e non è un clic).
                                         pressed = null
                                         view.moveButton(true)
                                         view.controls.jump()
-                                    } else if (event.buttons.isSecondaryPressed) {
+                                    } else if (rightDown) {
                                         if (view.hover(pointer.position.x, pointer.position.y)) changed()
                                         view.moveButton(true)
                                         changed()
@@ -247,7 +262,7 @@ fun WorldScreen(view: WorldView) {
                                     }
                                 }
                                 PointerEventType.Release -> {
-                                    if (!event.buttons.isSecondaryPressed) view.moveButton(false)
+                                    if (!rightDown) view.moveButton(false)
                                     if (view.slider != null) {
                                         view.release() // (il bottone della barra torna su, il cursore si lascia)
                                         changed()

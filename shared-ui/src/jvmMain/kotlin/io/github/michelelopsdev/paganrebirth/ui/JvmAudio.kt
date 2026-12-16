@@ -6,6 +6,8 @@ import java.util.concurrent.Executors
 import java.util.concurrent.atomic.AtomicInteger
 import javax.sound.midi.MidiSystem
 import javax.sound.midi.Sequencer
+import javax.sound.midi.Synthesizer
+import javax.sound.midi.SysexMessage
 import javax.sound.sampled.AudioSystem
 import javax.sound.sampled.Clip
 import javax.sound.sampled.FloatControl
@@ -27,6 +29,8 @@ class JvmAudio : AudioOut {
     private val clips = HashMap<Int, Clip>()
     private val next = AtomicInteger(1)
     private var sequencer: Sequencer? = null
+    private var synth: Synthesizer? = null
+    private var musicLevel = 1f
 
     override fun play(wav: ByteArray, looping: Boolean, volume: Float): Int {
         val id = next.getAndIncrement()
@@ -57,7 +61,7 @@ class JvmAudio : AudioOut {
     override fun playing(voice: Int): Boolean = voice in live
 
     override fun music(midi: ByteArray?) = onWorker {
-        val s = sequencer ?: MidiSystem.getSequencer().also { it.open(); sequencer = it }
+        val s = sequencer ?: openMusic()
         s.stop()
         if (midi == null) return@onWorker
         s.sequence = MidiSystem.getSequence(ByteArrayInputStream(midi))
@@ -66,12 +70,37 @@ class JvmAudio : AudioOut {
         s.start()
     }
 
+    /** Il volume della musica: il "master volume" del General MIDI mandato al sintetizzatore del JDK. */
+    override fun musicVolume(volume: Float) = onWorker {
+        musicLevel = volume
+        sendVolume()
+    }
+
+    /** Il sequencer collegato al nostro sintetizzatore (così il volume va a quello che suona). */
+    private fun openMusic(): Sequencer {
+        val sy = MidiSystem.getSynthesizer().also { it.open() }
+        val s = MidiSystem.getSequencer(false).also { it.open() }
+        s.transmitter.receiver = sy.receiver
+        synth = sy
+        sequencer = s
+        sendVolume()
+        return s
+    }
+
+    private fun sendVolume() {
+        val sy = synth ?: return
+        val v = (musicLevel.coerceIn(0f, 1f) * 16383).toInt()
+        val data = byteArrayOf(0xF0.toByte(), 0x7F, 0x7F, 0x04, 0x01, (v and 0x7F).toByte(), (v shr 7 and 0x7F).toByte(), 0xF7.toByte())
+        sy.receiver.send(SysexMessage(data, data.size), -1)
+    }
+
     override fun close() {
         live.clear()
         onWorker {
             clips.values.forEach { it.close() }
             clips.clear()
             sequencer?.close()
+            synth?.close()
         }
         worker.shutdown()
     }
