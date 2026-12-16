@@ -52,3 +52,4 @@ games/*
 # Risorse estratte e catalogo locale (contengono grafica, audio e testo del gioco commerciale)
 extracted/
 catalog-local/
+immagini/
