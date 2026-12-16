@@ -65,7 +65,7 @@ class GameTick(
     intrinsics: Intrinsics = IntrinsicTable,
     private val trace: (String) -> Unit = {},
     /** Al primo tick parte l'uovo FIRST della partita nuova (falso per una partita salvata o per le prove dell'Avatar). */
-    private val newGame: Boolean = true,
+    val newGame: Boolean = true,
     /** Le flag globali degli script di un salvataggio (FLAG.DAT); null: tutte a zero, come nella partita nuova. */
     savedGlobals: ByteArray? = null,
     /** L'orologio da cui si riparte (quello di un salvataggio); la partita nuova comincia alle 9 del mattino. */

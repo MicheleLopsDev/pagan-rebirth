@@ -33,6 +33,8 @@ class WorldView(
     private val audio: GameAudio? = null,
     /** La cartella dei salvataggi del diario (games/u8/salvataggi sul PC); null: il diario non salva. */
     saves: SaveFolder? = null,
+    /** Alla partita nuova prima il filmato iniziale e il nome dell'Avatar, come l'originale (la finestra sì, i test no). */
+    private val askName: Boolean = false,
 ) {
     /** Il gioco con la partita che si sta giocando: la nuova, o quella caricata dal diario. */
     private var game: ExtractedGame = newGame
@@ -82,6 +84,17 @@ class WorldView(
 
     /** La mappa non ha niente da mostrare. */
     val isEmpty: Boolean get() = limits == null
+
+    /** Il filmato che si vede (sopra il gioco fermo); null: nessuno. */
+    var film: FilmPlayer? = null
+        private set
+
+    /** I titoli di coda che scorrono (sopra il gioco fermo); null: nessuno. */
+    var roll: CreditsRoll? = null
+        private set
+
+    /** Il brano da riprendere dopo il filmato o i titoli di coda. */
+    private var songBack = 0
 
     init {
         start()
@@ -152,17 +165,6 @@ class WorldView(
         live?.let { FadePainter.invert(target, it.inverted()) }
     }
 
-    /** Il filmato che si vede (sopra il gioco fermo); null: nessuno. */
-    var film: FilmPlayer? = null
-        private set
-
-    /** I titoli di coda che scorrono (sopra il gioco fermo); null: nessuno. */
-    var roll: CreditsRoll? = null
-        private set
-
-    /** Il brano da riprendere dopo il filmato o i titoli di coda. */
-    private var songBack = 0
-
     /** Si vede un filmato o scorrono i titoli: un tasto o un clic li salta. */
     val showing: Boolean get() = film != null || roll != null
 
@@ -206,7 +208,7 @@ class WorldView(
         audio?.playTrack(songBack)
         when (f.after) {
             FilmPlayer.After.MENU -> menu.open(MenuBook.Page.MAIN)
-            FilmPlayer.After.NAME -> menu.open(MenuBook.Page.MAIN) // (la pagina del nome arriva con il blocco 2g-5b)
+            FilmPlayer.After.NAME -> menu.open(MenuBook.Page.NAME)
         }
     }
 
@@ -490,6 +492,10 @@ class WorldView(
             is MenuBook.Action.Load -> load(a.slot)
             MenuBook.Action.Intro -> playFilm(INTRO, FilmPlayer.After.MENU)
             MenuBook.Action.Credits -> rollCredits()
+            is MenuBook.Action.Name -> {
+                session.nameAvatar(a.name)
+                menu.avatar = a.name
+            }
             else -> Unit
         }
     }
@@ -572,6 +578,8 @@ class WorldView(
         session = GameSession(game, first, overlay, audio, windows)
         menu.avatar = session.avatarName
         refreshView()
+        // La partita nuova aspetta che l'Avatar abbia un nome: prima il filmato, poi "Give thy name:".
+        if (askName && session.needsName && !playFilm(INTRO, FilmPlayer.After.NAME)) menu.open(MenuBook.Page.NAME)
     }
 
     /** Rifà disegno e limiti per il mondo che la sessione mostra adesso, con la vista sull'Avatar se c'è. */

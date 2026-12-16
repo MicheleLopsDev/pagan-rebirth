@@ -98,6 +98,18 @@ class GameSession(
     /** Il nome dell'Avatar (per il libro del menu). */
     val avatarName: String get() = game?.vm?.avatarName ?: ""
 
+    /** Il nome dato all'Avatar (dal salvataggio, o scritto alla partita nuova); null finché non ne ha uno. */
+    private var named: String? = data.save?.avatarName()?.also { n -> game?.vm?.avatarName = n }
+
+    /** Partita nuova con l'Avatar senza nome: prima il filmato iniziale, poi "Give thy name:" (scelta 3.3.2). */
+    val needsName: Boolean get() = game?.newGame == true && named == null
+
+    /** Dà il nome all'Avatar: gli script lo dicono da adesso, e i salvataggi lo tengono (AVATAR.DAT). */
+    fun nameAvatar(name: String) {
+        named = name
+        game?.vm?.avatarName = name
+    }
+
     /**
      * La partita com'è adesso come salvataggio nel formato dell'originale (partendo da quello da cui si è caricata);
      * null senza script o senza l'Avatar su questa mappa.
@@ -105,7 +117,8 @@ class GameSession(
     fun snapshot(): SaveGame? {
         val game = game?.takeIf { it.avatar != null } ?: return null
         val base = data.save ?: return null
-        return data.saveWriter.save(base, game)
+        val save = data.saveWriter.save(base, game)
+        return named?.let(save::withAvatarName) ?: save
     }
 
     /** Dove guarda la telecamera del gioco (seguendo l'Avatar o una scena); null senza script o fuori dalla mappa. */

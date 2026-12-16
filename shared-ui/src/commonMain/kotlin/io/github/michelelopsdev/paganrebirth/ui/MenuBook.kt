@@ -18,8 +18,8 @@ class MenuBook(
     private val fonts: (Int) -> GameFont?,
     private val slots: () -> List<SaveSlots.Slot> = { emptyList() },
 ) {
-    /** Le pagine: il libro, il diario per leggere o per scrivere, la domanda per uscire. */
-    enum class Page { MAIN, READ, WRITE, QUIT }
+    /** Le pagine: il libro, il diario per leggere o per scrivere, la domanda per uscire, il nome dell'Avatar. */
+    enum class Page { MAIN, READ, WRITE, QUIT, NAME }
 
     /** Quello che ha scelto il giocatore. */
     sealed interface Action {
@@ -33,6 +33,9 @@ class MenuBook(
 
         /** I titoli di coda (voce 5). */
         data object Credits : Action
+
+        /** Il nome dato all'Avatar alla partita nuova. */
+        data class Name(val name: String) : Action
     }
 
     /** Le pagine del diario. */
@@ -60,8 +63,12 @@ class MenuBook(
 
     val isOpen: Boolean get() = page != null
 
-    /** Si sta scrivendo la descrizione di un salvataggio: i tasti sono lettere. */
-    val typing: Boolean get() = inDiary && diary.typing
+    /** Il nome che si sta scrivendo nella pagina del nome. */
+    var name: String = ""
+        private set
+
+    /** Si sta scrivendo la descrizione di un salvataggio, o il nome dell'Avatar: i tasti sono lettere. */
+    val typing: Boolean get() = inDiary && diary.typing || page == Page.NAME
 
     private val inDiary: Boolean get() = page == Page.READ || page == Page.WRITE
 
@@ -72,6 +79,7 @@ class MenuBook(
     fun open(p: Page) {
         if (p == Page.QUIT) quitFromBook = page == Page.MAIN
         if (p == Page.READ || p == Page.WRITE) diary.open(p == Page.WRITE, slots())
+        if (p == Page.NAME) name = ""
         page = p
         hover = null
     }
@@ -84,6 +92,7 @@ class MenuBook(
     /** Indietro di un livello (Esc, tasto destro): scrittura → diario → libro; domanda → libro (se veniva da lì) → chiuso. */
     fun back() {
         when {
+            page == Page.NAME -> Unit // (per cominciare serve un nome)
             inDiary && diary.stopTyping() -> Unit
             inDiary -> open(Page.MAIN)
             page == Page.QUIT && quitFromBook -> open(Page.MAIN)
@@ -125,6 +134,7 @@ class MenuBook(
 
     fun yes(): Action? = when {
         page == Page.QUIT -> Action.Quit
+        page == Page.NAME -> name.trim().takeIf { it.isNotEmpty() }?.let { close(); Action.Name(it) }
         typing -> diary.enter()
         else -> null
     }
@@ -133,11 +143,22 @@ class MenuBook(
 
     /** Una lettera scritta (nel diario, mentre si scrive la descrizione). */
     fun type(c: Char) {
-        if (typing) diary.type(c)
+        when {
+            page == Page.NAME -> {
+                // Lettere che il gioco sa scrivere, finché il nome con il trattino ci sta nella pagina.
+                val font = fonts(NAME_PAGE_FONT)
+                if (c.code < 32 || !io.github.michelelopsdev.paganrebirth.engine.data.GameText.canEncode(c)) return
+                if (font == null || font.width("$name$c-") < NAME_ROOM) name += c
+            }
+            typing -> diary.type(c)
+        }
     }
 
     fun backspace() {
-        if (typing) diary.backspace()
+        when {
+            page == Page.NAME -> name = name.dropLast(1)
+            typing -> diary.backspace()
+        }
     }
 
     /** Frecce o PagSu e PagGiù nel diario: l'altra doppia pagina. */
@@ -176,6 +197,10 @@ class MenuBook(
         val p = page ?: return
         val vw = target.width
         val vh = target.height
+        if (p == Page.NAME) {
+            drawName(target, vw, vh)
+            return
+        }
         if (p == Page.QUIT) {
             // Sopra il libro quando viene da lì, come lo disegna l'originale.
             if (quitFromBook) drawBook(target, vw, vh, lit = false) else TextPainter.shade(target, 0, 0, vw, vh)
@@ -209,6 +234,20 @@ class MenuBook(
             found += draw(target, ENTRY_ART, 2 * k + if (on) 1 else 0, bx + BOOK_W / 2 + 13, by + 18 + k * 14) to h
         }
         hits = found
+    }
+
+    /** "Give thy name:": il libro con il logo a sinistra e, a destra, la domanda e il nome che si scrive con il trattino. */
+    private fun drawName(target: FrameBuffer, vw: Int, vh: Int) {
+        TextPainter.shade(target, 0, 0, vw, vh)
+        val bx = (vw - BOOK_W) / 2 + BOOK_RIGHT
+        val by = maxOf((vh - BOOK_H) / 2 - BOOK_LIFT, 0)
+        draw(target, BOOK, 0, bx, by)
+        draw(target, LOGO, 0, bx + LEFT_X + (LEFT_W - LOGO_W) / 2, by + PAGE_TOP + (PAGE_H - LOGO_H) / 2)
+        hits = emptyList()
+        val font = fonts(NAME_PAGE_FONT) ?: return
+        val ask = font.render(listOf(ASK_NAME))
+        TextPainter.draw(target, ask, bx + RIGHT_X + 4, by + PAGE_TOP + 6)
+        TextPainter.draw(target, font.render(listOf("$name-")), bx + RIGHT_X + 4, by + PAGE_TOP + 6 + ask.height + 2)
     }
 
     /** "Uscire dal gioco?": la finestra al centro, la domanda in cima, Sì e No sotto. */
@@ -261,6 +300,17 @@ class MenuBook(
         private const val LEFT_X = 36
         private const val LEFT_W = 110
         private const val LOGO_W = 99
+        private const val LOGO_H = 94
+
+        /** La pagina destra e l'altezza delle pagine (MENU.C), per la pagina del nome. */
+        private const val RIGHT_X = 158
+        private const val PAGE_TOP = 8
+        private const val PAGE_H = 132
+
+        /** La domanda del nome, il suo carattere e quanto può essere largo il nome (la pagina destra meno 8). */
+        const val ASK_NAME = "Give thy name:"
+        private const val NAME_PAGE_FONT = 6
+        private const val NAME_ROOM = 102
 
         /** I bottoni Sì e No: quanto dentro dai lati e quanto giù dalla cima. */
         private const val BUTTON_IN = 18

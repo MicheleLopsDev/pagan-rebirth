@@ -21,6 +21,25 @@ class SaveGame private constructor(private val files: Map<String, ByteArray>) {
     /** Lo stesso salvataggio con il file [name] al posto di quello di prima (o in più). */
     fun with(name: String, bytes: ByteArray): SaveGame = SaveGame(files + (name.uppercase() to bytes))
 
+    /** Il nome dell'Avatar in AVATAR.DAT (dal byte 6, al massimo 32, chiuso da uno zero); null se non c'è o è vuoto. */
+    fun avatarName(): String? {
+        val a = get(AVATAR_DAT) ?: return null
+        if (a.size <= NAME_AT) return null
+        val end = minOf(a.size, NAME_AT + NAME_ROOM)
+        val zero = (NAME_AT until end).firstOrNull { a[it].toInt() == 0 } ?: end
+        return GameText.decode(a, NAME_AT, zero).takeIf { it.isNotEmpty() }
+    }
+
+    /** Lo stesso salvataggio con il nome [name] dell'Avatar in AVATAR.DAT (al massimo 31 lettere); com'è se il file manca. */
+    fun withAvatarName(name: String): SaveGame {
+        val a = get(AVATAR_DAT)?.copyOf() ?: return this
+        if (a.size < NAME_AT + NAME_ROOM) return this
+        a.fill(0, NAME_AT, NAME_AT + NAME_ROOM)
+        val bytes = GameText.encode(name)
+        bytes.copyInto(a, NAME_AT, 0, minOf(bytes.size, NAME_ROOM - 1))
+        return with(AVATAR_DAT, a)
+    }
+
     /** Un valore del nostro file [EXTRA] ("clock", "map", "version"); null se non c'è. */
     fun extra(key: String): String? = get(EXTRA)?.decodeToString()?.lines()?.firstNotNullOfOrNull { line ->
         line.split('=', limit = 2).takeIf { it.size == 2 && it[0].trim() == key }?.get(1)?.trim()
@@ -67,6 +86,11 @@ class SaveGame private constructor(private val files: Map<String, ByteArray>) {
 
         /** Il nostro file in più nei salvataggi (l'originale ignora i file che non conosce): righe `chiave=valore`. */
         const val EXTRA = "OPENU8.DAT"
+
+        /** Il file con il nome dell'Avatar, dove sta e quanto è lungo il posto. */
+        const val AVATAR_DAT = "AVATAR.DAT"
+        private const val NAME_AT = 6
+        private const val NAME_ROOM = 32
 
         fun parse(bytes: ByteArray): SaveGame {
             if (bytes.size < MAGIC.size || !bytes.copyOfRange(0, MAGIC.size).contentEquals(MAGIC)) {

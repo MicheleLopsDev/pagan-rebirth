@@ -53,7 +53,7 @@ fun PaganApp(opening: Opening, folder: String, onQuit: () -> Unit = {}, saves: S
         is Opening.Ready -> {
             val audio = remember(opening) { GameAudio(opening.game, platformAudio()) }
             DisposableEffect(audio) { onDispose { audio.close() } }
-            WorldScreen(remember(opening) { WorldView(opening.game, audio = audio, saves = saves).also { it.onQuit = onQuit } })
+            WorldScreen(remember(opening) { WorldView(opening.game, audio = audio, saves = saves, askName = true).also { it.onQuit = onQuit } })
         }
         Opening.Missing -> Message("Nella cartella $folder non c'è un gioco estratto.\nLancia la configurazione \"estrai tutto\" e riapri la finestra.")
         is Opening.Outdated -> Message(
