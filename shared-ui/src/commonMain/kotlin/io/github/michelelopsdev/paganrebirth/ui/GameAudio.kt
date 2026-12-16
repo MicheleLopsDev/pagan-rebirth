@@ -1,0 +1,192 @@
+// Porting della parte "cosa suonare" di crates/u8view/src/audio.rs e frame.rs (sound); il "come" è in AudioOut.
+package io.github.michelelopsdev.paganrebirth.ui
+
+import io.github.michelelopsdev.paganrebirth.content.ExtractedGame
+import io.github.michelelopsdev.paganrebirth.content.audio.MusicJson
+import io.github.michelelopsdev.paganrebirth.content.audio.SpeechJson
+import io.github.michelelopsdev.paganrebirth.content.audio.WavFile
+import io.github.michelelopsdev.paganrebirth.content.graphics.GraphicsJson
+import io.github.michelelopsdev.paganrebirth.engine.audio.Sample
+import io.github.michelelopsdev.paganrebirth.engine.usecode.UiEvent
+
+/**
+ * Come si suona su una piattaforma: suoni WAV (anche in ripetizione) con il loro volume, e un brano MIDI alla volta,
+ * che ricomincia quando finisce. Sul PC è [JvmAudio]; senza scheda audio non fa niente.
+ */
+interface AudioOut {
+    /** Suona [wav] (0-1 di [volume]); restituisce un numero per ritrovarlo. */
+    fun play(wav: ByteArray, looping: Boolean, volume: Float): Int
+
+    fun stop(voice: Int)
+
+    fun volume(voice: Int, volume: Float)
+
+    /** Sta ancora suonando? */
+    fun playing(voice: Int): Boolean
+
+    /** Suona [midi] in ripetizione al posto del brano di prima; null ferma la musica. */
+    fun music(midi: ByteArray?)
+
+    fun close()
+
+    /** Nessun suono (i test, o un PC senza scheda audio). */
+    object Silent : AudioOut {
+        override fun play(wav: ByteArray, looping: Boolean, volume: Float) = 0
+        override fun stop(voice: Int) = Unit
+        override fun volume(voice: Int, volume: Float) = Unit
+        override fun playing(voice: Int) = false
+        override fun music(midi: ByteArray?) = Unit
+        override fun close() = Unit
+    }
+}
+
+/**
+ * Cosa suonare, da quello che chiedono gli script e i fotogrammi (gli `UiEvent` di suono e musica, le frasi con la voce
+ * registrata), con i file della cartella estratta: `sounds/NNN.wav`, `music/<nome>.mid` (per numero da `music.json`),
+ * `speech/<shape>/NNN.wav` (per frase da `speech.json`). Come il fork: un suono che si ripete sostituisce se stesso,
+ * i suoni di sottofondo sono più bassi, i passi pure; un suono che non c'è si salta. Non c'è ancora la posizione del
+ * suono (destra, sinistra, lontano).
+ */
+class GameAudio(private val game: ExtractedGame, private val out: AudioOut) {
+    private class Voice(val id: Int, val sfx: Int?, val item: Int, val looping: Boolean)
+
+    private val voices = mutableListOf<Voice>()
+    private val sfxVolume = HashMap<Int, Float>()
+    private val sounds = HashMap<Int, ByteArray?>()
+    private var song: Int? = null
+
+    private val songs: Map<Int, String> by lazy {
+        game.read(MUSIC_FILE)?.decodeToString()?.let { GraphicsJson.json.decodeFromString<MusicJson>(it) }?.songs.orEmpty()
+            .associate { it.index to it.name }
+    }
+
+    /** Le frasi registrate di ogni shape, nell'ordine dei file (la frase n è il file n). */
+    private val phrases: Map<Int, List<Pair<Int, String>>> by lazy {
+        game.read(SPEECH_FILE)?.decodeToString()?.let { GraphicsJson.json.decodeFromString<SpeechJson>(it) }?.lines.orEmpty()
+            .groupBy({ it.shape }, { it.number to it.phrase })
+    }
+
+    /** Il lato sonoro di un evento degli script; [shapeOf] dà la shape di chi parla (per le voci registrate). */
+    fun on(event: UiEvent, shapeOf: (Int) -> Int?) {
+        when (event) {
+            is UiEvent.Sfx -> sfx(event.sfx, event.item, event.looping, 1f)
+            is UiEvent.Step -> sfx(event.sfx, event.item, false, if (event.run) RUN_STEP else WALK_STEP)
+            is UiEvent.StopSfx -> stopSfx(event.sfx, event.item)
+            is UiEvent.SfxVolume -> setSfxVolume(event.sfx, event.volume)
+            is UiEvent.Music -> music(event.track)
+            // 666 è sempre il Guardiano, che si sente da nessun posto in particolare (DSFXMAN.C playSpeech).
+            is UiEvent.Bark -> speak(if (event.item == GUARDIAN) GUARDIAN else shapeOf(event.item) ?: return, event.text)
+            else -> Unit
+        }
+    }
+
+    /** Un suono di un fotogramma (passo o altro), dalle azioni dei personaggi. */
+    fun frameSound(sfx: Int, item: Int, step: Boolean?) = when (step) {
+        null -> sfx(sfx, item, false, 1f)
+        else -> sfx(sfx, item, false, if (step) RUN_STEP else WALK_STEP)
+    }
+
+    /** Ferma tutto (si cambia mappa: gli script della nuova scelgono la loro musica). */
+    fun stopAll() {
+        voices.forEach { out.stop(it.id) }
+        voices.clear()
+        song = null
+        out.music(null)
+    }
+
+    fun close() {
+        stopAll()
+        out.close()
+    }
+
+    private fun sfx(sfx: Int, item: Int, looping: Boolean, level: Float) {
+        val wav = sounds.getOrPut(sfx) { game.read("sounds/${pad(sfx)}.wav") } ?: return
+        voices.removeAll { !it.looping && !out.playing(it.id) }
+        if (looping) voices.filter { it.sfx == sfx && it.item == item }.forEach { stop(it) }
+        val id = out.play(wav, looping, level * level(sfx, looping))
+        voices += Voice(id, sfx, item, looping)
+    }
+
+    private fun stopSfx(sfx: Int, item: Int?) = voices.filter { it.sfx == sfx && (item == null || it.item == item) }.forEach { stop(it) }
+
+    private fun setSfxVolume(sfx: Int, volume: Int) {
+        sfxVolume[sfx] = volume / 255f
+        for (v in voices) if (v.sfx == sfx) out.volume(v.id, level(sfx, v.looping))
+    }
+
+    private fun stop(v: Voice) {
+        out.stop(v.id)
+        voices.remove(v)
+    }
+
+    /** Il volume di un effetto: quello degli script (1 se niente), più basso per un suono di sottofondo. */
+    private fun level(sfx: Int, looping: Boolean): Float =
+        (sfxVolume[sfx] ?: 1f) * if (looping || sfx in QUIETER) AMBIENT else 1f
+
+    /** Il brano [track] di MUSIC.FLX (0 ferma); se suona già, resta com'è. */
+    private fun music(track: Int) {
+        val name = songs[track]
+        if (track != 0 && name == null) return
+        if (song == track) return
+        song = track
+        out.music(name?.let { game.read("music/$it.mid") })
+    }
+
+    /** La voce registrata di una frase, se la shape [shape] ha frasi che la compongono tutta. */
+    private fun speak(shape: Int, text: String) {
+        val mine = phrases[shape] ?: return
+        val lines = matchPhrases(mine.map { it.second }, text).map { mine[it].first }
+        if (lines.isEmpty()) return
+        val clips = lines.mapNotNull { game.read("speech/$shape/${pad(it)}.wav") }
+        if (clips.isEmpty()) return
+        val id = out.play(joinWavs(clips), false, 1f)
+        voices += Voice(id, null, 0, false)
+    }
+
+    companion object {
+        const val MUSIC_FILE = "music.json"
+        const val SPEECH_FILE = "speech.json"
+        const val GUARDIAN = 666
+
+        /** Quanto sono bassi i suoni di sottofondo (che si ripetono) e i passi, camminando e correndo. */
+        const val AMBIENT = 0.25f
+        const val WALK_STEP = 0.5f
+        const val RUN_STEP = 0.8f
+
+        /** Effetti che si ripetono da soli e stancano: anche loro di sottofondo (la clessidra, le gocce). */
+        private val QUIETER = setOf(0x7A, 0xA3)
+
+        private fun pad(n: Int) = n.toString().padStart(3, '0')
+
+        private fun norm(s: String) = s.split(Regex("\\s+")).filter { it.isNotEmpty() }.joinToString(" ").lowercase()
+
+        /**
+         * Le frasi registrate di cui è fatta una frase, in ordine: ogni volta la più lunga con cui comincia il resto
+         * del testo. Vuoto se il testo non è coperto tutto.
+         */
+        fun matchPhrases(phrases: List<String>, text: String): List<Int> {
+            val normed = phrases.map(::norm)
+            var rest = norm(text)
+            val out = mutableListOf<Int>()
+            while (rest.isNotEmpty()) {
+                val best = normed.withIndex().filter { (_, p) -> p.isNotEmpty() && rest.startsWith(p) }.maxByOrNull { it.value.length }
+                    ?: return emptyList()
+                out += best.index
+                rest = rest.substring(best.value.length).trimStart()
+            }
+            return out
+        }
+
+        /** Unisce WAV a 8 bit mono della stessa frequenza, con un respiro (un ottavo di secondo) tra uno e l'altro. */
+        fun joinWavs(clips: List<ByteArray>): ByteArray {
+            val first = clips.first()
+            val rate = (0..3).sumOf { (first[24 + it].toInt() and 0xFF) shl (8 * it) }
+            val breath = ByteArray(rate / 8) { 0x80.toByte() }
+            val pcm = clips.flatMapIndexed { i, c ->
+                val data = c.copyOfRange(WavFile.HEADER_SIZE, c.size).toList()
+                if (i < clips.size - 1) data + breath.toList() else data
+            }.toByteArray()
+            return WavFile.bytes(Sample(rate, pcm))
+        }
+    }
+}

@@ -184,3 +184,29 @@ Come al solito l'assistente scrive tutto il codice, a blocchi, con un commit e u
 
 **Test**: 289 in tutto (`:engine-u8` 189, `:content-pack` 53, `:tools-extractor` 39, `:shared-ui` 8). Nuovi: `FadeTest` (dissolvenza a nero e ritorno con il lampo che aspetta, dal fork; le tinte; lo schermo capovolto e di nuovo dritto) e `FadePainterTest` (identità, nero, bianco, grigio, righe capovolte).
 
+## Blocco 2d-4: fatto
+
+**Codice** (tutto in `:shared-ui`):
+
+| File | Cosa c'è |
+| --- | --- |
+| `GameAudio.kt` | Cosa suonare, come il fork (`u8view/src/audio.rs` e `frame.rs`): effetti (`sounds/NNN.wav`), passi più bassi (0,5 camminando, 0,8 correndo), suoni di sottofondo a un quarto (quelli che si ripetono, la clessidra, le gocce), volume degli script, musica per numero (`music.json`, 0 ferma, un brano che suona già resta), voci registrate dei Titani, delle statue e del Guardiano (le frasi di `speech.json` più lunghe che compongono tutta la frase, unite con un respiro). Un suono che non c'è si salta. `AudioOut` è il "come", con `AudioOut.Silent` per i test |
+| `JvmAudio.kt` | Il "come" sul PC con Java Sound: un `Clip` per suono, il sintetizzatore MIDI del JDK per la musica, tutto su un filo a parte; senza scheda audio resta in silenzio |
+| `GameSession.kt`, `WorldView.kt`, `WorldScreen.kt`, `Platform.kt` | Gli eventi di suono degli script e i suoni dei fotogrammi vanno a `GameAudio`; cambiando mappa si ferma tutto; la finestra apre l'audio e lo chiude alla fine |
+
+**Non ancora**: la posizione dei suoni (destra, sinistra, lontano), il volume regolabile dal giocatore, la musica del combattimento e la fanfara (arrivano con le parti del gioco che le usano).
+
+**Test**: 294 in tutto (`:engine-u8` 189, `:content-pack` 53, `:tools-extractor` 39, `:shared-ui` 13). Nuovi in `GameAudioTest`: le frasi registrate, i WAV uniti, musica, fuoco che si sostituisce, passi e volumi, suono mancante, la voce di un Titano, e l'inizio della partita che fa partire la musica del molo e il fuoco del campo.
+
+## Fine della sessione 10
+
+La sessione 10 è finita nel codice. La prova del maintainer, una sola:
+
+1. Allineare la cartella del PC all'ultimo commit (come al solito: `git fetch` e `git reset --hard origin/main`, oppure lo fa l'assistente).
+2. Lanciare la configurazione **prova completa**: tutti i test (294) passano e il riepilogo ha **13 righe `[OK]`**. L'ultima, nuova, è "Inizio partita: ... uguale al fork".
+3. Lanciare la configurazione **finestra**. Nella mappa 3:
+   - parte la musica del molo e si sente il fuoco del campo;
+   - la vista scivola verso Devon, che si sveglia, saluta gesticolando e fa la sua domanda;
+   - si risponde con il mouse o con i tasti 1 e 2; dopo "Goodbye." Devon parla della folla sul molo, la vista va a guardarla e poi torna sull'Avatar.
+4. Dire all'assistente come suonano musica ed effetti (volume, qualità del MIDI del JDK) e se qualcosa nella scena non va come nel gioco.
+

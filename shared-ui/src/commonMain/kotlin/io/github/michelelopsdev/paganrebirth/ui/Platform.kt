@@ -8,3 +8,6 @@ expect fun decodePng(bytes: ByteArray): IntArray?
 
 /** Il buffer della vista come immagine di Compose. */
 expect fun FrameBuffer.toImageBitmap(): ImageBitmap
+
+/** Il suono della piattaforma (sul PC Java Sound). */
+expect fun platformAudio(): AudioOut

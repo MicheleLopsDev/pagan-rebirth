@@ -36,6 +36,7 @@
 | 2026-12-13 | Sessione 5, blocco 1e-3: `AudioExtractor`, `--extract-only audio`, configurazione **estrai audio**, prova completa con l'audio (sette righe). Fine della sessione 5 | [Sessione 5](15-sessione-5-suoni-parlato-musica.md#blocco-1e-3-fatto-da-provare-con-prova-completa) |
 | 2026-12-15 | Documento della sessione 6 (filmati, armi, catalogo, `--extract`): 294 + 410 immagini dei filmati, 15 armi in `U8.EXE`; `--compare` tolto, prova sul telefono spostata alla fase 4 | [Sessione 6](16-sessione-6-filmati-armi-catalogo.md) |
 | 2026-12-15 | Sessione 6, blocco 1f-1: `Skf`, `FilmScreen`, `WeaponTable`; i due filmati e le 15 armi si leggono | [Sessione 6](16-sessione-6-filmati-armi-catalogo.md#blocco-1f-1-fatto) |
+| 2026-12-16 | Sessione 10, blocco 2d-4: l'audio nella **finestra** con Java Sound (`GameAudio`, `JvmAudio`): effetti, passi, musica e voci registrate. **Sessione 10 finita nel codice**, in attesa della prova del maintainer | [Sessione 10](20-sessione-10-mondo-che-si-muove.md#fine-della-sessione-10) |
 | 2026-12-16 | Sessione 10, blocco 2d-3: colori del gioco (`Fade`), schermo capovolto (`Inverter`) e le 7 funzioni della palette: funzioni native 192 su 192; `--run-world` di nuovo uguale al fork con la palette vera | [Sessione 10](20-sessione-10-mondo-che-si-muove.md#blocco-2d-3-fatto) |
 | 2026-12-16 | Sessione 10, blocco 2d-2: il tick del gioco (`GameTick`), la telecamera degli script (`GameCamera`) e l'inizio della partita nuova con Devon, anche nella **finestra**; `--run-opening` e **prova inizio**: i primi 30 secondi sono uguali al fork; prova completa con 13 righe | [Sessione 10](20-sessione-10-mondo-che-si-muove.md#blocco-2d-2-fatto) |
 | 2026-12-15 | Sessione 10, blocco 2d-1: le azioni dei personaggi (`Acting`), le 14 funzioni dei personaggi nel `WorldHost`, gli effetti a tempo (`Sprites`), la scena che si aggiorna a pezzi; `--run-world` con le azioni vere è ancora uguale al fork. Suono sul PC: Java Sound | [Sessione 10](20-sessione-10-mondo-che-si-muove.md#blocco-2d-1-fatto) |
@@ -67,14 +68,13 @@
 
 ## In corso
 
-- Sessione 9 finita: prova completa riuscita sul PC (266 test, 12 righe [OK]); manca la prova a mano della **finestra**.
-- Sessione 10: blocchi 2d-1, 2d-2 e 2d-3 fatti; prossimo il blocco 2d-4 (audio), poi la prova del maintainer.
+- Sessione 10 finita nel codice: manca la prova del maintainer (passi in [Fine della sessione 10](20-sessione-10-mondo-che-si-muove.md#fine-della-sessione-10)).
 - Revisione dei documenti da parte del maintainer.
 
 ## Prossimi passi
 
-1. Il maintainer prova la **finestra** (passi 3-5 di [Fine della sessione 9](19-sessione-9-funzioni-native-e-mondo-vivo.md#fine-della-sessione-9)).
-2. Blocchi 2d-2, 2d-3 e 2d-4 della [sessione 10](20-sessione-10-mondo-che-si-muove.md#8-blocchi), poi una sola prova del maintainer.
+1. Il maintainer fa la prova della sessione 10 (comprende quella della finestra rimasta dalla sessione 9).
+2. Poi il documento della sessione 11 (passo 2.4: l'Avatar che si muove, camminate, orari, combattimento).
 
 ## Decisioni aperte
 

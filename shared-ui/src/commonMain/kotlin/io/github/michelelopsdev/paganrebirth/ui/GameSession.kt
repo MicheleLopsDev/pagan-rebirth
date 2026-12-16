@@ -7,14 +7,16 @@ import io.github.michelelopsdev.paganrebirth.engine.render.MapScene
 import io.github.michelelopsdev.paganrebirth.engine.render.ScreenRect
 import io.github.michelelopsdev.paganrebirth.engine.usecode.UsecodeEvent
 import io.github.michelelopsdev.paganrebirth.engine.world.World
+import io.github.michelelopsdev.paganrebirth.engine.world.takeSounds
 
 /**
  * Una partita sulla mappa [map] (docs/19, punto 12): il mondo vivo, gli script con le funzioni native vere, 30 tick
  * al secondo come l'originale, e quello che gli script mostrano ([overlay]). Senza Compose, così si prova nei test.
  * Una mappa alla volta; il tick è quello del gioco ([GameTick]): nella mappa 3 parte la scena iniziale della partita
- * nuova. La scena ha un posto per ogni voce del mondo e si aggiorna solo dove il mondo è cambiato.
+ * nuova. La scena ha un posto per ogni voce del mondo e si aggiorna solo dove il mondo è cambiato. Suoni, musica e
+ * voci vanno ad [audio], se c'è.
  */
-class GameSession(game: ExtractedGame, val map: Int, val overlay: ScriptOverlay) {
+class GameSession(game: ExtractedGame, val map: Int, val overlay: ScriptOverlay, private val audio: GameAudio? = null) {
     val world: World = game.world(map)
     private val typeFlags = game.typeFlags
     private val frames = game::frames
@@ -52,9 +54,12 @@ class GameSession(game: ExtractedGame, val map: Int, val overlay: ScriptOverlay)
             clock -= TICK
             game.step()
             while (game.vm.events.isNotEmpty()) {
-                overlay.push(game.vm.events.removeFirst())
+                val e = game.vm.events.removeFirst()
+                audio?.on(e) { id -> world.get(id)?.shape }
+                overlay.push(e)
                 changed = true
             }
+            for ((sfx, who, step) in world.takeSounds()) audio?.frameSound(sfx, who, step)
             changed = overlay.expire(game.vm, TICK) or changed
         }
         for (i in world.takeDirty()) {

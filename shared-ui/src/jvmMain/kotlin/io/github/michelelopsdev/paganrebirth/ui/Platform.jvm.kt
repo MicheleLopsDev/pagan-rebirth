@@ -17,3 +17,5 @@ actual fun FrameBuffer.toImageBitmap(): ImageBitmap {
     image.setRGB(0, 0, width, height, argb, 0, width)
     return image.toComposeImageBitmap()
 }
+
+actual fun platformAudio(): AudioOut = JvmAudio()

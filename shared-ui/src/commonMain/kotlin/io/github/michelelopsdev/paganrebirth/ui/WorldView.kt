@@ -22,7 +22,11 @@ class ViewFrame(val buffer: FrameBuffer, val offsetX: Float, val offsetY: Float,
  * spaccato dei tetti, atlanti caricati. Parte dalla mappa dell'Avatar, centrata su di lui. Il mondo che si vede è
  * vivo ([session], docs/19): un clic guarda, un doppio clic usa, e sopra compaiono frasi, domande e letture.
  */
-class WorldView(private val game: ExtractedGame, private val decode: (ByteArray) -> IntArray? = ::decodePng) {
+class WorldView(
+    private val game: ExtractedGame,
+    private val decode: (ByteArray) -> IntArray? = ::decodePng,
+    private val audio: GameAudio? = null,
+) {
     val maps: List<Int> = game.maps
     val camera = Camera()
     private val avatar: Pair<Int, MapItem>? = game.avatar()
@@ -162,7 +166,9 @@ class WorldView(private val game: ExtractedGame, private val decode: (ByteArray)
     private fun open(newMap: Int) {
         map = newMap
         gameFocus = null
-        session = GameSession(game, newMap, ScriptOverlay({ fonts.getOrPut(it) { game.font(it, decode) } }, { gumps.getOrPut(it) { game.gump(it, decode) } }))
+        audio?.stopAll()
+        val overlay = ScriptOverlay({ fonts.getOrPut(it) { game.font(it, decode) } }, { gumps.getOrPut(it) { game.gump(it, decode) } })
+        session = GameSession(game, newMap, overlay, audio)
         scene = session.scene
         painter = WorldPainter(scene) { sheet(it) }
         val bounds = scene.bounds()

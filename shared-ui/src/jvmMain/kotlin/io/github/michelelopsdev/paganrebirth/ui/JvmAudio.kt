@@ -1,0 +1,97 @@
+package io.github.michelelopsdev.paganrebirth.ui
+
+import java.io.ByteArrayInputStream
+import java.util.concurrent.ConcurrentHashMap
+import java.util.concurrent.Executors
+import java.util.concurrent.atomic.AtomicInteger
+import javax.sound.midi.MidiSystem
+import javax.sound.midi.Sequencer
+import javax.sound.sampled.AudioSystem
+import javax.sound.sampled.Clip
+import javax.sound.sampled.FloatControl
+import javax.sound.sampled.LineEvent
+import kotlin.math.log10
+
+/**
+ * Il suono sul PC con Java Sound, senza librerie in più (docs/20, punto 3.3, scelta A): un `Clip` per ogni effetto o
+ * voce, il sintetizzatore MIDI del JDK per la musica. Il lavoro si fa su un filo a parte, così la finestra non aspetta.
+ * Se il PC non ha una scheda audio (o Java Sound non va) resta in silenzio, senza errori.
+ */
+class JvmAudio : AudioOut {
+    private val worker = Executors.newSingleThreadExecutor { r -> Thread(r, "pagan-audio").apply { isDaemon = true } }
+
+    /** I suoni chiesti e non ancora finiti o fermati. */
+    private val live = ConcurrentHashMap.newKeySet<Int>()
+
+    /** I suoni già aperti (solo sul filo dell'audio). */
+    private val clips = HashMap<Int, Clip>()
+    private val next = AtomicInteger(1)
+    private var sequencer: Sequencer? = null
+
+    override fun play(wav: ByteArray, looping: Boolean, volume: Float): Int {
+        val id = next.getAndIncrement()
+        live += id
+        onWorker {
+            if (id !in live) return@onWorker // fermato prima di partire
+            try {
+                val clip = AudioSystem.getClip()
+                clip.open(AudioSystem.getAudioInputStream(ByteArrayInputStream(wav)))
+                gain(clip, volume)
+                clip.addLineListener { e -> if (e.type == LineEvent.Type.STOP) onWorker { if (!clip.isRunning) finish(id) } }
+                clips[id] = clip
+                if (looping) clip.loop(Clip.LOOP_CONTINUOUSLY) else clip.start()
+            } catch (e: Exception) {
+                live -= id // (niente scheda audio: come se fosse già finito)
+            }
+        }
+        return id
+    }
+
+    override fun stop(voice: Int) {
+        live -= voice
+        onWorker { finish(voice) }
+    }
+
+    override fun volume(voice: Int, volume: Float) = onWorker { clips[voice]?.let { gain(it, volume) } }
+
+    override fun playing(voice: Int): Boolean = voice in live
+
+    override fun music(midi: ByteArray?) = onWorker {
+        val s = sequencer ?: MidiSystem.getSequencer().also { it.open(); sequencer = it }
+        s.stop()
+        if (midi == null) return@onWorker
+        s.sequence = MidiSystem.getSequence(ByteArrayInputStream(midi))
+        s.loopCount = Sequencer.LOOP_CONTINUOUSLY
+        s.tickPosition = 0
+        s.start()
+    }
+
+    override fun close() {
+        live.clear()
+        onWorker {
+            clips.values.forEach { it.close() }
+            clips.clear()
+            sequencer?.close()
+        }
+        worker.shutdown()
+    }
+
+    private fun finish(id: Int) {
+        live -= id
+        clips.remove(id)?.let { it.stop(); it.close() }
+    }
+
+    /** Il volume (0-1) come guadagno in decibel, se la linea lo permette. */
+    private fun gain(clip: Clip, volume: Float) {
+        if (!clip.isControlSupported(FloatControl.Type.MASTER_GAIN)) return
+        val c = clip.getControl(FloatControl.Type.MASTER_GAIN) as FloatControl
+        val db = if (volume <= 0.0001f) c.minimum else 20f * log10(volume)
+        c.value = db.coerceIn(c.minimum, c.maximum)
+    }
+
+    /** Fa [work] sul filo dell'audio; un errore di Java Sound (niente scheda, formato strano) si ignora. */
+    private fun onWorker(work: () -> Unit) {
+        if (worker.isShutdown) return
+        worker.execute { runCatching(work) }
+    }
+}

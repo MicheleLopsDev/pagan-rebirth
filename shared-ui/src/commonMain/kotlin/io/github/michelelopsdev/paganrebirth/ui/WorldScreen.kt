@@ -11,6 +11,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.text.BasicText
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
@@ -45,7 +46,11 @@ import kotlin.math.roundToInt
 @Composable
 fun PaganApp(opening: Opening, folder: String) {
     when (opening) {
-        is Opening.Ready -> WorldScreen(remember(opening) { WorldView(opening.game) })
+        is Opening.Ready -> {
+            val audio = remember(opening) { GameAudio(opening.game, platformAudio()) }
+            DisposableEffect(audio) { onDispose { audio.close() } }
+            WorldScreen(remember(opening) { WorldView(opening.game, audio = audio) })
+        }
         Opening.Missing -> Message("Nella cartella $folder non c'è un gioco estratto.\nLancia la configurazione \"estrai tutto\" e riapri la finestra.")
         is Opening.Outdated -> Message(
             "La cartella $folder è stata estratta con una versione vecchia dell'estrattore (${opening.version}).\n" +
