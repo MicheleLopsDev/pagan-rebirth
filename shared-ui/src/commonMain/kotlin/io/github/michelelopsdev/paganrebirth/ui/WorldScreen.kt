@@ -125,6 +125,21 @@ fun WorldScreen(view: WorldView) {
                         changed()
                         return@onKeyEvent true
                     }
+                    view.slider?.let { slider ->
+                        // Con la barra della quantità aperta i tasti vanno solo a lei.
+                        if (event.type == KeyEventType.KeyDown) {
+                            when (event.key) {
+                                Key.DirectionLeft, Key.A -> slider.step(-1)
+                                Key.DirectionRight, Key.D -> slider.step(1)
+                                Key.PageDown, Key.MoveHome -> slider.toMin()
+                                Key.PageUp, Key.MoveEnd -> slider.toMax()
+                                Key.Enter, Key.NumPadEnter -> view.sliderTake()
+                                else -> Unit
+                            }
+                            changed()
+                        }
+                        return@onKeyEvent true
+                    }
                     if (view.menu.isOpen) {
                         // Con il menu aperto i tasti vanno solo a lui.
                         if (event.type == KeyEventType.KeyDown) {
@@ -216,12 +231,19 @@ fun WorldScreen(view: WorldView) {
                                         if (view.hover(pointer.position.x, pointer.position.y)) changed()
                                         view.moveButton(true)
                                         changed()
+                                    } else if (view.press(pointer.position.x, pointer.position.y)) {
+                                        pressed = null // (la barra della quantità: non è un clic)
+                                        changed()
                                     } else {
                                         pressed = pointer.position
                                     }
                                 }
                                 PointerEventType.Release -> {
                                     if (!event.buttons.isSecondaryPressed) view.moveButton(false)
+                                    if (view.slider != null) {
+                                        view.release() // (il bottone della barra torna su, il cursore si lascia)
+                                        changed()
+                                    }
                                     val down = pressed ?: continue
                                     pressed = null
                                     if ((pointer.position - down).getDistance() > CLICK_SLOP) continue

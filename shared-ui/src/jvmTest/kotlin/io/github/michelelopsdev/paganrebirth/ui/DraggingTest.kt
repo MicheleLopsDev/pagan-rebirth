@@ -2,8 +2,11 @@ package io.github.michelelopsdev.paganrebirth.ui
 
 import io.github.michelelopsdev.paganrebirth.content.ExtractedGame
 import io.github.michelelopsdev.paganrebirth.content.Opening
+import io.github.michelelopsdev.paganrebirth.engine.data.MapItem
+import io.github.michelelopsdev.paganrebirth.engine.data.ShapeFamily
 import io.github.michelelopsdev.paganrebirth.engine.game.canPickUp
 import io.github.michelelopsdev.paganrebirth.engine.world.World.Companion.AVATAR
+import io.github.michelelopsdev.paganrebirth.engine.world.addInside
 import io.github.michelelopsdev.paganrebirth.engine.world.container
 import io.github.michelelopsdev.paganrebirth.engine.world.contents
 import io.github.michelelopsdev.paganrebirth.engine.world.holds
@@ -22,9 +25,12 @@ import kotlin.test.assertTrue
 class DraggingTest {
     private val folder = File("../games/u8/estratto")
 
+    private var extracted: ExtractedGame? = null
+
     private fun view(): WorldView? {
         if (!folder.resolve("catalog.json").isFile || !folder.resolve("original/GUMPAGE.DAT").isFile) return null
         val game = (ExtractedGame.open { folder.resolve(it).takeIf(File::isFile)?.readBytes() } as Opening.Ready).game
+        extracted = game
         return WorldView(game).also { it.playOpening() }
     }
 
@@ -102,6 +108,51 @@ class DraggingTest {
             .minBy { (px, py) -> kotlin.math.abs(px - feet.first - 30) + kotlin.math.abs(py - feet.second - 10) }
         assertTrue(view.drag(view.inWindow(inside), floor))
         assertNull(w.container(inside), "sul pavimento")
+        assertEquals(0, view.session.game!!.vm.errors, view.session.game!!.vm.lastError)
+    }
+
+    @Test
+    fun `un mucchio dallo zaino al pavimento chiede quanti`() {
+        val view = view() ?: return
+        val game = extracted!!
+        val w = view.session.world
+        val windows = assertNotNull(view.session.windows)
+        val pack = w.contents(AVATAR).first { w.holds(it) }
+        val coin = (0 until 1024).first { game.typeFlags[it].family == ShapeFamily.QUANTITY && game.typeFlags[it].weight > 0 }
+        val pile = w.addInside(MapItem(shape = coin, quality = 10), pack)
+        // La paperdoll e lo zaino aperti (i piedi dell'Avatar prima: le finestre lo coprono).
+        val feet = view.points().filter { (px, py) -> view.mapThingAt(px, py) == AVATAR }.maxBy { it.second }
+        val (fx, fy) = view.windowPoint(view.onMap(AVATAR))
+        view.click(fx, fy, double = true)
+        view.run(1f)
+        val doll = view.inWindow(pack)
+        view.click(view.windowPoint(doll).first, view.windowPoint(doll).second, double = true)
+        view.run(1f)
+        assertTrue(pack in windows.items())
+        val floor = view.points().filter { (px, py) -> view.session.windowHit(px, py) == null && view.mapThingAt(px, py)?.let { it != AVATAR } == true }
+            .minBy { (px, py) -> kotlin.math.abs(px - feet.first - 30) + kotlin.math.abs(py - feet.second) }
+        assertTrue(view.drag(view.inWindow(pile), floor))
+        // La barra chiede quanti (all'inizio tutti), e il gioco è fermo.
+        val slider = assertNotNull(view.slider)
+        assertEquals(10, slider.amount)
+        assertTrue(!view.update(1f), "gioco fermo")
+        // Tre volte "meno" con il bottone, poi OK.
+        val frame = view.render(WIDTH, HEIGHT)
+        val window = game.gump(QuantitySlider.WINDOW, ::decodePng)!!.frames[0]
+        val atX = (frame.buffer.width - window.width) / 2
+        val atY = (frame.buffer.height - window.height) / 2
+        val less = view.windowPoint(atX + 36 + 2 to atY + QuantitySlider.KNOB_Y + 2)
+        repeat(3) {
+            assertTrue(view.press(less.first, less.second))
+            view.release()
+        }
+        assertEquals(7, slider.amount)
+        val ok = view.windowPoint(atX + 158 + 2 to atY + QuantitySlider.KNOB_Y + 2)
+        assertTrue(view.press(ok.first, ok.second))
+        assertNull(view.slider)
+        assertEquals(3, w.get(pile)!!.quality, "nello zaino ne restano 3")
+        val part = w.area(w.get(AVATAR)!!.x, w.get(AVATAR)!!.y, 400).first { w.get(it)!!.shape == coin && w.container(it) == null }
+        assertEquals(7, w.get(part)!!.quality, "per terra 7")
         assertEquals(0, view.session.game!!.vm.errors, view.session.game!!.vm.lastError)
     }
 

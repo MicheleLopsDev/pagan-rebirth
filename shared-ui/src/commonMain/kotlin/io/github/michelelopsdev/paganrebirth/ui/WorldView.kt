@@ -131,6 +131,7 @@ class WorldView(
             s.drawWindows(target)
             s.overlay.draw(target) { id -> speakerRect(s, id, view) }
             carried?.let { drag -> drawCarried(target, s, drag, view) }
+            s.slider?.draw(target, ::gump, ::font)
         }
         // I colori del gioco e lo schermo capovolto, su tutto come nel fork.
         live?.colours()?.let { FadePainter.apply(target, it) }
@@ -154,6 +155,39 @@ class WorldView(
             is ItemDrag.Preview.Cursor -> cursors?.draw(p.frame, bx, by, false, target)
             ItemDrag.Preview.Nothing -> Unit
         }
+    }
+
+    private fun gump(n: Int): SpriteSheet? = gumps.getOrPut(n) { game.gump(n, decode) }
+
+    private fun font(n: Int): GameFont? = fonts.getOrPut(n) { game.font(n, decode) }
+
+    /** La barra della quantità aperta (un mucchio lasciato, o la domanda di uno script); null: nessuna. */
+    val slider: QuantitySlider? get() = liveSession()?.slider?.takeIf { !peeking }
+
+    /** Dove è il puntatore sulla barra mentre se ne trascina il cursore (x del buffer, con la parte non intera). */
+    private var sliderX = 0f
+
+    /**
+     * Il tasto sinistro premuto nel punto ([x], [y]) della finestra: con la barra della quantità aperta va a lei (un
+     * bottone, o il cursore da trascinare). True se era sua.
+     */
+    fun press(x: Float, y: Float): Boolean {
+        val s = slider ?: return false
+        val (bx, by) = bufferPoint(x, y) ?: return true
+        sliderX = bx.toFloat()
+        s.press(bx, by, ::gump)?.let(session::answerSlider)
+        return true
+    }
+
+    /** Invio o OK: la barra prende il numero scelto. */
+    fun sliderTake() {
+        val s = slider ?: return
+        session.answerSlider(QuantitySlider.Answer.Take(s.amount))
+    }
+
+    /** Esc o il tasto destro: la barra si chiude, il mucchio resta dov'era (uno script riceve il numero mostrato). */
+    fun sliderCancel() {
+        if (slider != null) session.answerSlider(QuantitySlider.Answer.Cancel)
     }
 
     private val cursors: SpriteSheet? by lazy { game.cursors(decode) }
@@ -193,6 +227,7 @@ class WorldView(
     fun click(x: Float, y: Float, double: Boolean): Boolean {
         val live = liveSession() ?: return false
         val (bx, by) = bufferPoint(x, y) ?: return false
+        if (slider != null) return true // (la barra ha già avuto il tasto premuto)
         if (menu.isOpen) {
             menuAction(menu.click(bx, by))
             return true
@@ -246,6 +281,7 @@ class WorldView(
     fun grab(x: Float, y: Float): Boolean {
         grabbed = null
         carried = null
+        if (slider != null) return true // (si trascina il cursore della barra, non la vista)
         val live = liveSession()?.takeIf { !menu.isOpen && !peeking && !it.overlay.blocking } ?: return false
         val (bx, by) = bufferPoint(x, y) ?: return false
         grabbed = live.grabWindow(bx, by)
@@ -261,7 +297,12 @@ class WorldView(
 
     /** Il mouse trascina di ([dx], [dy]) pixel della finestra: la finestra presa, o la cosa portata, lo segue. True se era loro. */
     fun dragBy(dx: Float, dy: Float): Boolean {
-        val zoom = lastFrame?.zoom ?: return grabbed != null || carried != null
+        val zoom = lastFrame?.zoom ?: return grabbed != null || carried != null || slider != null
+        slider?.let {
+            sliderX += dx / zoom
+            it.drag(floor(sliderX).toInt())
+            return true
+        }
         if (carried != null) {
             pointer = pointer.first + dx / zoom to pointer.second + dy / zoom
             return true
@@ -279,10 +320,15 @@ class WorldView(
     /** Il tasto sinistro è stato lasciato: la finestra resta dov'è, la cosa portata si lascia dove è il puntatore. */
     fun release() {
         grabbed = null
+        slider?.release()
         val drag = carried ?: return
         carried = null
         val where = where() ?: return
-        drag.drop(session, where, floor(pointer.first).toInt(), floor(pointer.second).toInt())?.let(session.overlay::notice)
+        // (Un mucchio: prima la barra chiede quanti.)
+        drag.drop(session, where, floor(pointer.first).toInt(), floor(pointer.second).toInt())?.let {
+            controls.release()
+            session.slider = it
+        }
     }
 
     /** La cosa della mappa disegnata più in alto nel punto ([bx], [by]) del buffer dell'ultima immagine (null: niente). */
@@ -296,6 +342,10 @@ class WorldView(
 
     /** Il tasto destro del mouse premuto o lasciato: tenuto, l'Avatar va verso il puntatore; nel menu torna indietro. */
     fun moveButton(pressed: Boolean) {
+        if (slider != null) {
+            if (pressed) sliderCancel()
+            return
+        }
         if (menu.isOpen) {
             if (pressed) menuAction(if (menu.isOpen) menu.escape() else null)
             return
@@ -308,6 +358,7 @@ class WorldView(
 
     /** Esc: apre il menu, o torna indietro di un livello. */
     fun escape() {
+        if (slider != null) return sliderCancel()
         if (peeking) return backToAvatar()
         if (liveSession() == null) return
         controls.release() // (l'Avatar si ferma: i tasti tenuti non contano più)

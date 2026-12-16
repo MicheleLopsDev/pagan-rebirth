@@ -6,9 +6,14 @@ import io.github.michelelopsdev.paganrebirth.engine.game.Place
 import io.github.michelelopsdev.paganrebirth.engine.game.canMerge
 import io.github.michelelopsdev.paganrebirth.engine.game.canPickUp
 import io.github.michelelopsdev.paganrebirth.engine.game.dropKind
+import io.github.michelelopsdev.paganrebirth.engine.game.backpack
 import io.github.michelelopsdev.paganrebirth.engine.game.equip
+import io.github.michelelopsdev.paganrebirth.engine.game.isPile
+import io.github.michelelopsdev.paganrebirth.engine.game.letGo
 import io.github.michelelopsdev.paganrebirth.engine.game.merge
 import io.github.michelelopsdev.paganrebirth.engine.game.moveItem
+import io.github.michelelopsdev.paganrebirth.engine.game.splitOnto
+import io.github.michelelopsdev.paganrebirth.engine.game.splitTo
 import io.github.michelelopsdev.paganrebirth.engine.game.stow
 import io.github.michelelopsdev.paganrebirth.engine.game.withinReach
 import io.github.michelelopsdev.paganrebirth.engine.render.Picker
@@ -58,22 +63,27 @@ class ItemDrag private constructor(val id: Int, private val grabX: Int, private 
 
     /**
      * Lascia la cosa con il puntatore in ([bx], [by]): su un mucchio con cui si unisce, nella finestra (o nella borsa in
-     * una finestra) sotto, indossata sulla paperdoll, o su quello che c'è sotto sulla mappa. Null se è andata (o se,
-     * lasciata sull'Avatar, non va: resta dov'era senza dire niente, come il DOS), se no il motivo.
+     * una finestra) sotto, indossata sulla paperdoll, o su quello che c'è sotto sulla mappa. Se non va, l'avviso in alto
+     * dice perché (lasciata sull'Avatar resta dov'era senza dire niente, come il DOS). Un mucchio non va subito:
+     * l'originale chiede quanti, e la barra della quantità da aprire è il risultato (chi ha visto è già avvisato).
      */
-    fun drop(s: GameSession, w: Where, bx: Int, by: Int): String? {
+    fun drop(s: GameSession, w: Where, bx: Int, by: Int): QuantitySlider? {
         val game = s.game ?: return null
-        pileUnder(s, w, bx, by)?.let { return game.merge(id, it) }
         val held = bx - grabX to by - grabY
         val wearable = s.world.get(id)?.let { s.world.slotOf(it.shape) } != null
-        val to = when (val target = s.windows?.dropTarget(s.world, bx, by, held, id)) {
-            is GumpWindows.Drop.Into -> Place.Into(target.container, target.at)
-            GumpWindows.Drop.Wear -> return if (wearable) game.equip(id) else game.stow(id)
-            GumpWindows.Drop.Nowhere -> return WONT_GO
-            null -> mapDrop(s, w, bx, by) ?: return WONT_GO
+        val dest = pileUnder(s, w, bx, by)?.let { QuantitySlider.Dest.Pile(it) } ?: when (val target = s.windows?.dropTarget(s.world, bx, by, held, id)) {
+            is GumpWindows.Drop.Into -> QuantitySlider.Dest.To(Place.Into(target.container, target.at))
+            GumpWindows.Drop.Wear -> if (wearable) return null.also { game.equip(id)?.let(s.overlay::notice) } else QuantitySlider.Dest.Stow
+            GumpWindows.Drop.Nowhere -> return null.also { s.overlay.notice(WONT_GO) }
+            null -> mapDrop(s, w, bx, by)?.let { QuantitySlider.Dest.To(it) } ?: return null.also { s.overlay.notice(WONT_GO) }
         }
-        val why = game.moveItem(id, to)
-        return if (to == Place.Avatar) null else why
+        val pile = s.world.get(id)?.takeIf { game.isPile(id) }
+        if (pile != null) {
+            game.letGo(id)
+            return QuantitySlider.forPile(id, pile.quality, dest)
+        }
+        put(s, id, null, dest)
+        return null
     }
 
     /** Il mucchio su cui si lascerebbe la cosa (in una finestra o sulla mappa), se si unisce con lei ed è a portata. */
@@ -116,6 +126,23 @@ class ItemDrag private constructor(val id: Int, private val grabX: Int, private 
         const val CROSS = 40
 
         private const val WONT_GO = "It won't go there."
+
+        /** Sposta [id] (o [n] del mucchio) in [dest]; se non va, l'avviso in alto dice perché (sull'Avatar niente). */
+        fun put(s: GameSession, id: Int, n: Int?, dest: QuantitySlider.Dest) {
+            val game = s.game ?: return
+            val why = when (dest) {
+                is QuantitySlider.Dest.Pile -> if (n == null) game.merge(id, dest.onto) else game.splitOnto(id, n, dest.onto)
+                is QuantitySlider.Dest.To -> if (n == null) game.moveItem(id, dest.place) else game.splitTo(id, n, dest.place)
+                QuantitySlider.Dest.Stow -> when {
+                    n == null -> game.stow(id)
+                    else -> game.backpack()?.let { pack -> game.splitTo(id, n, Place.Into(pack, GumpWindows.STOW_AT)) } ?: NO_BACKPACK
+                }
+                is QuantitySlider.Dest.Script -> null
+            }
+            if (why != null && dest != QuantitySlider.Dest.To(Place.Avatar)) s.overlay.notice(why)
+        }
+
+        private const val NO_BACKPACK = "You have no backpack."
 
         /** Le cose della mappa disegnate nel punto ([bx], [by]) del buffer, dalla più in alto. */
         private fun targets(s: GameSession, w: Where, bx: Int, by: Int): List<Int> =

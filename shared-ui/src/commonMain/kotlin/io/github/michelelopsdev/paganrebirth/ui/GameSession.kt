@@ -124,9 +124,13 @@ class GameSession(
     fun update(seconds: Float, input: () -> AvatarInput = { AvatarInput.NONE }): Boolean {
         val game = game ?: return false
         if (peeking) return false
+        if (slider != null) {
+            clock = 0f // (con la barra della quantità aperta il gioco è fermo, come nel fork)
+            return false
+        }
         clock += seconds.coerceIn(0f, MAX_CATCH_UP)
         var changed = false
-        while (clock >= TICK) {
+        while (clock >= TICK && slider == null) {
             clock -= TICK
             game.step(if (overlay.blocking) AvatarInput.NONE else input())
             while (game.vm.events.isNotEmpty()) {
@@ -134,6 +138,7 @@ class GameSession(
                 audio?.on(e) { id -> world.get(id)?.shape }
                 overlay.push(e)
                 window(e, game)
+                if (e is UiEvent.Slider) slider = QuantitySlider.forScript(e.pid, e.min, e.max, e.step)
                 changed = true
             }
             for ((sfx, who, step) in game.world.takeSounds()) audio?.frameSound(sfx, who, step)
@@ -171,6 +176,22 @@ class GameSession(
             is UiEvent.OpenGump -> w.open(game.world, e.item, e.gump, viewSize.first, viewSize.second)
             is UiEvent.CloseGump -> w.close(e.item)
             UiEvent.CloseItemGumps -> closeWindows()
+            else -> Unit
+        }
+    }
+
+    /** La barra della quantità aperta (un mucchio lasciato, o la domanda di uno script): finché c'è, il gioco è fermo. */
+    var slider: QuantitySlider? = null
+
+    /** Il giocatore ha risposto alla barra: la parte del mucchio va, o lo script riceve il numero mostrato. */
+    fun answerSlider(a: QuantitySlider.Answer) {
+        val s = slider ?: return
+        slider = null
+        val dest = s.dest
+        when {
+            // (Uno script riceve quello che si vede in tutti e due i casi.)
+            dest is QuantitySlider.Dest.Script -> game?.vm?.finish(dest.pid, s.amount)
+            a is QuantitySlider.Answer.Take -> ItemDrag.put(this, s.item, a.amount, dest)
             else -> Unit
         }
     }
