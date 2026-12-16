@@ -9,6 +9,7 @@ import io.github.michelelopsdev.paganrebirth.content.graphics.TypeFlagJson
 import io.github.michelelopsdev.paganrebirth.content.world.AnimJson
 import io.github.michelelopsdev.paganrebirth.content.world.GlobsJson
 import io.github.michelelopsdev.paganrebirth.content.world.MapJson
+import io.github.michelelopsdev.paganrebirth.engine.data.Weapon
 import io.github.michelelopsdev.paganrebirth.engine.data.AnimAction
 import io.github.michelelopsdev.paganrebirth.engine.data.AnimFrame
 import io.github.michelelopsdev.paganrebirth.engine.data.CachedArea
@@ -87,8 +88,13 @@ class ExtractedGame private constructor(
     /** Quanto difende un'arma impugnata (la tabella di U8.EXE in weapons.json); 0 senza la tabella, come il fork. */
     fun weaponArmour(shape: Int): Int = weaponArmours[shape] ?: 0
 
-    private val weaponArmours: Map<Int, Int> by lazy {
-        json<WeaponsJson>(WEAPONS_JSON)?.weapons.orEmpty().associate { it.shape to it.armour }
+    private val weaponArmours: Map<Int, Int> by lazy { weapons.associate { it.shape to it.armour } }
+
+    /** Le armi della tabella di U8.EXE (weapons.json); vuota se manca. */
+    val weapons: List<Weapon> by lazy {
+        json<WeaponsJson>(WEAPONS_JSON)?.weapons.orEmpty().map {
+            Weapon(it.shape, it.hold, it.modifier, it.base, it.dexAttack, it.dexDefend, it.armour, it.damageType)
+        }
     }
 
     private val globs: Globs by lazy {
@@ -169,6 +175,7 @@ class ExtractedGame private constructor(
         override fun frameCount(shape: Int) = frames(shape).size
         override fun hasPixels(shape: Int, frame: Int) = (frames(shape).getOrNull(frame)?.width ?: 0) > 0
         override fun anim(shape: Int, action: Int) = anims[shape]?.get(action)
+        override fun frameWidth(shape: Int, frame: Int) = frames(shape).getOrNull(frame)?.width ?: 0
     }
 
     /** Il mondo vivo della mappa [map] nella partita (nuova o del salvataggio aperto). */
@@ -200,7 +207,7 @@ class ExtractedGame private constructor(
         return GameTick(
             world, stats(), usecode, newGame = clock == null,
             savedGlobals = save?.get(FLAG), startClock = clock ?: GameTick.NEW_GAME_CLOCK, source = worldSource,
-        )
+        ).also { it.weapons = weapons }
     }
 
     /** Lo script del gioco (original/EUSECODE.FLX); null se manca. */

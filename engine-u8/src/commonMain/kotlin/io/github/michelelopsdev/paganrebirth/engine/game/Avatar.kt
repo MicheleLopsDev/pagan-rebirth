@@ -203,6 +203,11 @@ class Avatar private constructor(var dir: Int, first: Boolean, combat: Boolean) 
         act?.struck = true
     }
 
+    /** Un colpo preso parando: l'arma sobbalza e torna su. */
+    fun parry() {
+        if (blocking && !busy()) queue(ActorAction.START_BLOCK, null)
+    }
+
     internal fun stance(): Int = if (combat) ActorAction.COMBAT_STAND else ActorAction.STAND
 
     /** Ferma tutto quello che fa, dov'è. */

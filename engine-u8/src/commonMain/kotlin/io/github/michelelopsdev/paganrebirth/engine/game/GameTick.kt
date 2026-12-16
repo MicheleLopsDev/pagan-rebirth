@@ -4,6 +4,7 @@ package io.github.michelelopsdev.paganrebirth.engine.game
 
 import io.github.michelelopsdev.paganrebirth.engine.data.ActorAction
 import io.github.michelelopsdev.paganrebirth.engine.data.ItemFlag
+import io.github.michelelopsdev.paganrebirth.engine.data.Weapon
 import io.github.michelelopsdev.paganrebirth.engine.usecode.IntrinsicTable
 import io.github.michelelopsdev.paganrebirth.engine.usecode.Intrinsics
 import io.github.michelelopsdev.paganrebirth.engine.usecode.Request
@@ -13,6 +14,7 @@ import io.github.michelelopsdev.paganrebirth.engine.usecode.UsecodeEvent
 import io.github.michelelopsdev.paganrebirth.engine.usecode.UsecodeVm
 import io.github.michelelopsdev.paganrebirth.engine.usecode.WorldHost
 import io.github.michelelopsdev.paganrebirth.engine.usecode.traceText
+import io.github.michelelopsdev.paganrebirth.engine.world.Dmg
 import io.github.michelelopsdev.paganrebirth.engine.world.Eggs
 import io.github.michelelopsdev.paganrebirth.engine.world.Elsewhere
 import io.github.michelelopsdev.paganrebirth.engine.world.WorldSource
@@ -53,7 +55,7 @@ import io.github.michelelopsdev.paganrebirth.engine.world.tickSprites
  * veloce (ogni [FAST_AREA_EVERY] tick), gli effetti a tempo, gli script con quello che chiedono, la telecamera e i
  * gesti di chi parla (docs/20, blocco 2d-2).
  *
- * Non ci sono ancora: cure, combattimento e terremoti (sessione 14).
+ * Il combattimento (Combat.kt, Fight.kt) e la cura dell'Avatar (Heal.kt) arrivano con la sessione 14.
  *
  * Quello che gli script mostrano resta in [vm] (`events`): lo prende chi chiama, dopo [step]. [trace] riceve le righe
  * `E` (eventi partiti), `Q` (lavoro chiesto) e `H` (teletrasporti saltati), come il programma di confronto.
@@ -130,6 +132,18 @@ class GameTick(
     /** La crescita accumulata di forza, destrezza e intelligenza dell'Avatar. */
     internal val growth = IntArray(3)
 
+    /** Le armi della tabella di U8.EXE (vuota: i numeri approssimati del fork, [weapon]). */
+    var weapons: List<Weapon> = emptyList()
+
+    /** Chi combatte da solo e cosa sta facendo (Fight.kt). */
+    internal val fights = HashMap<Int, Fighter>()
+
+    /** La cura lenta e la fame dell'Avatar (Heal.kt). */
+    var recovery = Recovery()
+
+    /** I fuochi lasciati dalla Flame Sting. */
+    internal val flares = mutableListOf<Flare>()
+
     init {
         world.classic = true // (arrampicarsi come il DOS, la scelta predefinita del fork)
         world.clearFlag(ItemFlag.GUMP_OPEN) // (le finestre aperte di un salvataggio non tornano)
@@ -158,7 +172,7 @@ class GameTick(
             if (!avatarDead && falling) a.keepHolding(world, given.dir != null) else if (!avatarDead) a.update(world, given, Avatar.DT)
             a.takeBump()?.let { (sure, dir) ->
                 // Ha sbattuto: fa male, di sicuro o 1 volta su 3 (ANIMPRIM.C).
-                if (sure || world.roll(3) == 0) hurtAvatar(dir, 1, falling = false)
+                if (sure || world.roll(3) == 0) receiveHit(AVATAR, 0, dir, 1, Dmg.PIERCE)
             }
             world.setLastAnim(AVATAR, a.action())
             a.takeDrop()?.let { v ->
@@ -180,7 +194,7 @@ class GameTick(
                 }
                 null -> Unit
             }
-            a.takeSwing() // (combattimento)
+            a.takeSwing()?.let { (dir, range) -> if (swing(AVATAR, dir, range)) avatar?.struck() }
         }
         val mark = world.people.sounds.size
         advance()
@@ -263,6 +277,8 @@ class GameTick(
         schedule()
         walk()
         loiter()
+        heal()
+        tickFlares()
         world.tickSprites()
         finishEnded()
         fly()
@@ -320,6 +336,10 @@ class GameTick(
                 is Request.CameraMove -> camera.moveTo(r.to)?.let(done::add)
                 is Request.Sprite -> world.startSprite(r.pid, r.shape, r.first, r.last, r.repeats, r.delay, r.at)
                 is Request.StopActing -> world.stopActing(r.id)
+                is Request.Hit -> receiveHit(r.target, r.by, r.dir, r.damage, r.kind)
+                is Request.SetDead -> stats[r.id]?.let { stats[r.id] = it.copy(dead = r.dead) }
+                is Request.Grow -> grow(r.stat, r.amount)
+                is Request.Feed -> feed(r.food)
                 is Request.Loiter -> startLoitering(r.id)
                 is Request.SetHour -> {
                     clock = r.hours * TICKS_PER_MINUTE * 60

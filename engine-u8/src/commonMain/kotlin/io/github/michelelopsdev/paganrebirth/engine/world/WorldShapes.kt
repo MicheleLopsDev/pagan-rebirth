@@ -18,4 +18,7 @@ interface WorldShapes {
 
     /** L'azione [action] della shape da ANIM.DAT (null se non c'è). */
     fun anim(shape: Int, action: Int): AnimAction? = null
+
+    /** La larghezza del fotogramma in pixel (0 se non c'è); senza le immagini, 2 per quelli con pixel. */
+    fun frameWidth(shape: Int, frame: Int): Int = if (hasPixels(shape, frame)) 2 else 0
 }

@@ -12,6 +12,7 @@ import io.github.michelelopsdev.paganrebirth.engine.usecode.UsecodeEvent
 import io.github.michelelopsdev.paganrebirth.engine.usecode.UsecodeVm
 import io.github.michelelopsdev.paganrebirth.engine.world.Corner
 import io.github.michelelopsdev.paganrebirth.engine.world.Point
+import io.github.michelelopsdev.paganrebirth.engine.world.Dmg
 import io.github.michelelopsdev.paganrebirth.engine.world.World.Companion.AVATAR
 import io.github.michelelopsdev.paganrebirth.engine.world.contacts
 import io.github.michelelopsdev.paganrebirth.engine.world.container
@@ -49,19 +50,8 @@ private const val KILL_FROM = 104
 /** La gravità di `fall` degli script e delle cose spinte giù. */
 internal const val GRAVITY = 4
 
-/** Un colpo da almeno questo fa barcollare di più (HEAVY del fork). */
-private const val HEAVY = 6
-
-/** I tipi di danno che servono qui (dmg del fork): perforante (niente armatura, non si schiva) e caduta. */
-internal const val DMG_PIERCE = 0x80
-internal const val DMG_FALLING = 0x100
-
 /** Il suono di chi si fa male cadendo. */
 private const val FALL_HURT_SFX = 51
-
-/** Forza e destrezza crescono fino a 25; la crescita si accumula fino a 650. */
-private const val STAT_MAX = 25
-private const val STAT_GROWTH = 650
 
 /** Manda [id] in volo ([vx], [vy], [vz] unità a tick, tirato giù da [gravity]); a uno già in volo si somma la spinta. */
 fun GameTick.hurl(id: Int, vx: Int, vy: Int, vz: Int, gravity: Int, pid: Int?) {
@@ -253,11 +243,8 @@ private fun GameTick.landed(id: Int, height: Int) {
     val s = stats[id]?.takeIf { !it.dead && world.get(id)?.npc != 0 } ?: return
     val dir = world.get(id)?.let { world.facingBy(it, true) ?: world.facingBy(it, false) } ?: 0
     if (height >= HURT_FROM) {
-        // (Gli altri personaggi feriti da una caduta: con il combattimento.)
-        if (id == AVATAR) {
-            hurtAvatar(dir, if (height < KILL_FROM) (height - 72) / 4 else s.hp, falling = true)
-            vm.events.addLast(UiEvent.Sfx(FALL_HURT_SFX, 0, false))
-        }
+        receiveHit(id, 0, dir, if (height < KILL_FROM) (height - 72) / 4 else s.hp, Dmg.FALLING or Dmg.PIERCE)
+        vm.events.addLast(UiEvent.Sfx(FALL_HURT_SFX, 0, false))
     } else if (world.lastAnim(id) == ActorAction.DIE) {
         // (Morendo, continua a morire.)
     } else if (id == AVATAR) {
@@ -269,58 +256,6 @@ private fun GameTick.landed(id: Int, height: Int) {
         val land = world.play(id, ActorAction.LAND, dir) != null
         if (world.inCombat(id)) {
             if (land) world.thenPlay(id, ActorAction.COMBAT_STAND, dir) else world.play(id, ActorAction.COMBAT_STAND, dir)
-        }
-    }
-}
-
-/**
- * L'Avatar colpito da niente (una caduta, un urto) da [dir] con [damage] perforante: receive_hit del fork per questo
- * caso (niente armatura, non si schiva). Ferito da una caduta va a terra; da un urto barcolla o si ferma.
- */
-internal fun GameTick.hurtAvatar(dir: Int, damage: Int, falling: Boolean) {
-    val s = stats[AVATAR]?.takeIf { world.get(AVATAR) != null } ?: return
-    if (s.dead) return
-    if (damage > 0 && !s.immortal && !s.invincible) {
-        if (damage >= s.hp) {
-            if (s.withstandDeath) {
-                stats[AVATAR] = s.copy(hp = s.maxHp(), withstandDeath = false) // (salvato, una volta)
-            } else {
-                avatarDies((dir + 4) % 8)
-                return
-            }
-        } else {
-            stats[AVATAR] = s.copy(hp = s.hp - damage)
-        }
-    }
-    if (falling && damage > 0) {
-        avatar?.knockDown(damage < HEAVY)
-        return
-    }
-    if (damage > 0) avatar?.hurt(damage >= HEAVY)
-}
-
-/** L'Avatar muore: i suoi processi finiscono, esce dalla guardia, cade. */
-private fun GameTick.avatarDies(facing: Int) {
-    stats[AVATAR]?.let { stats[AVATAR] = it.copy(dead = true, hp = 0) }
-    vm.killItemProcesses(AVATAR, UsecodeVm.PROC_TYPE_ALL, 0)
-    world.setInCombat(AVATAR, false)
-    world.play(AVATAR, ActorAction.DIE, facing)
-    avatarDead = true
-}
-
-/** La forza (0), la destrezza (1) o l'intelligenza (2) dell'Avatar crescono di [n] verso il prossimo punto. */
-internal fun GameTick.grow(stat: Int, n: Int) {
-    val s = stats[AVATAR] ?: return
-    val value = listOf(s.str, s.dex, s.int)[stat]
-    if (value >= STAT_MAX) return
-    growth[stat] += n
-    val acc = growth[stat]
-    if (acc >= STAT_GROWTH || world.roll(STAT_GROWTH - acc) == 0) {
-        growth[stat] = 0
-        stats[AVATAR] = when (stat) {
-            0 -> s.copy(str = s.str + 1)
-            1 -> s.copy(dex = s.dex + 1)
-            else -> s.copy(int = s.int + 1)
         }
     }
 }

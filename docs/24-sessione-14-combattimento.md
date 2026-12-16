@@ -93,10 +93,9 @@ Nessun formato nuovo. Fame e cura vanno nel salvataggio dove le mette il fork (i
 
 | Test | Modulo | Gioco vero |
 | --- | --- | --- |
-| `RealCombatTest`: un colpo con e senza armatura, i tipi di danno, la morte con quello che si lascia, la chiamata d'aiuto, la crescita | `:tools-extractor` | Sì |
+| `RealCombatTest`: un colpo con e senza armatura, i tipi di danno, la morte, la chiamata d'aiuto, la crescita, la cura (un punto al minuto), la fame e il cibo | `:tools-extractor` | Sì |
 | `RealFightTest`: due persone in guardia si cercano, si avvicinano e si colpiscono finché una muore, come nel fork | `:tools-extractor` | Sì |
 | `RealSpawnTest`: un uovo fa uscire il mostro giusto in un posto libero, che esce di scena lontano e rientra; il bottino alla morte | `:tools-extractor` | Sì |
-| `HealTest`: un punto al minuto, la fame, il cibo | `:engine-u8` | No |
 | `--run-combat` uguale al fork (traccia e salvataggio) | `:tools-extractor` | Sì |
 | `CombatControlsTest`: C, doppio clic, parata, l'arma disegnata | `:shared-ui` | Sì |
 
@@ -119,3 +118,13 @@ Nessun formato nuovo. Fame e cura vanno nel salvataggio dove le mette il fork (i
 | 2h-5 | Nella finestra: comandi (scelta 3.3.1 = B: mouse dell'originale più F, G, Ctrl), puntatore rosso, arma disegnata | **Prova del maintainer**: **prova completa** e **finestra** |
 
 Se un blocco viene grosso si divide in due pezzi (a e b).
+
+## Blocco 2h-1: fatto
+
+- **`game/Combat.kt`** (nuovo), porting di `combat.rs`: `swing` e `swingTarget` (la prima persona viva davanti, altrimenti la prima cosa non fissa), `receiveHit` (danno di chi colpisce, tipi di danno e difese, Slayer, armatura al 3% a punto, dimezzata contro il fuoco e da storditi, parata, tiro di destrezza per colpire, sangue sull'Avatar, salvato una volta da `withstandDeath`, barcollare, stordimento da calcio, risposta a chi colpisce e chiamata d'aiuto), `die` (caduta con l'animazione della specie o il rialzarsi all'indietro, fanfara se era un nemico dell'Avatar, cercatori che vanno in pezzi), `callForHelp`, le cose colpite (`gotHit`, si rompono o volano via), `grow` (spostato qui da `Gravity.kt`), gli effetti delle armi (Bone Crusher, il fulmine di Slayer, il fuoco della Flame Sting con `tickFlares`) e i numeri delle armi (`weapon`: la tabella di U8.EXE, altrimenti i numeri approssimati del fork).
+- **`game/Heal.kt`** (nuovo), porting di `heal.rs`: `Recovery` (tick e fame), `heal` a ogni tick (un punto di vita al minuto, uno di mana a metà, la fame che sale fino a 200), `feed`.
+- **`game/Fight.kt`** (nuovo, la prima parte): `Fighter`, `joinFight` (smette di camminare e girare, finiscono i suoi script, parte lo script `cast`), `resumeFight`, `fairGame`. Chi combatte da solo arriva nel blocco 2h-2.
+- **`Monsters.kt`** ha il tipo di danno e le difese di ogni specie e l'oggetto `Dmg`; `Equip.kt` ha `kickBonus` e `armourDefence`; `Avatar` ha `parry`; `WorldShapes.frameWidth`; `ExtractedGame.weapons` e `play` le passa a `GameTick.weapons`.
+- **`GameTick`**: esegue le richieste `Hit`, `SetDead`, `Grow` e `Feed`; il colpo dell'Avatar arriva (`takeSwing` → `swing`, e i fotogrammi dopo non colpiscono più); urti e cadute passano da `receiveHit` come nel fork (le cadute ora feriscono tutti, non solo l'Avatar); cura e fuochi a ogni tick nel posto del fork. `hurtAvatar` e `avatarDies` di `Gravity.kt` non servono più.
+- Restano per dopo: quello che lasciano i mostri morti, i non morti che si rialzano, il teschio che scoppia e `Hatch`/`Created` (blocco 2h-3), le esplosioni delle cose colpite (sessione 15), l'arma disegnata sopra chi muore (blocco 2h-5).
+- **Test**: `RealCombatTest` (8): colpo perforante e risposta, difesa magica, morte, immortale e `withstandDeath`, chiamata d'aiuto, il colpo che arriva alla persona davanti, la caduta dell'Avatar, la crescita, cura, mana, fame e cibo. 369 test; la prova completa resta con 17 `[OK]` (le tracce del fork non cambiano: il loro confronto con il combattimento arriva nel blocco 2h-4).

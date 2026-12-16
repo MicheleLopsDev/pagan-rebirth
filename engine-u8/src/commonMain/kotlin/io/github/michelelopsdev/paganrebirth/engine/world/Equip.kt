@@ -169,3 +169,9 @@ fun World.armourClass(who: Int, weaponArmour: (Int) -> Int): Int = contents(who)
             else -> armourValue(it.shape, it.frame)
         }
     }
+
+/** Quanto aggiunge a un calcio quello che si porta alle gambe (la tabella di ScummVM: i gambali magici). */
+fun kickBonus(shape: Int): Int = if (shape == 845) 3 else 0
+
+/** Contro che tipi di danno protegge un pezzo d'armatura ([Dmg]): lo scudo magico, il fuoco. */
+fun armourDefence(shape: Int): Int = if (shape == 842) Dmg.FIRE else 0
