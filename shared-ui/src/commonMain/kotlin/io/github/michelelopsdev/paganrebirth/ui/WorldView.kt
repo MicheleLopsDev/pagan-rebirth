@@ -128,7 +128,7 @@ class WorldView(
         // (Finestre, frasi e domande sono della mappa dove si gioca: guardando un'altra mappa non si mostrano.)
         live?.takeIf { !peeking }?.let { s ->
             s.viewSize = view.width to view.height
-            s.windows?.draw(target, s.world)
+            s.drawWindows(target)
             s.overlay.draw(target) { id -> speakerRect(s, id, view) }
         }
         // I colori del gioco e lo schermo capovolto, su tutto come nel fork.
@@ -190,8 +190,8 @@ class WorldView(
                 if (double) live.use(w.id) else live.look(w.id)
                 return true
             }
-            is GumpWindows.Hit.Window -> {
-                live.windowClick(w.index, double)
+            is GumpWindows.Hit.Window, GumpWindows.Hit.Gauge -> {
+                live.windowClick(w, bx, by, double)
                 return true
             }
             null -> Unit
@@ -213,6 +213,41 @@ class WorldView(
         if (menu.isOpen) return menu.hover(bx, by)
         lastView?.let { controls.pointAt(bx, by, it.width, it.height) }
         return live.overlay.hover(bx, by)
+    }
+
+    /** La finestra che si sta spostando con il mouse, e la parte di pixel del gioco non ancora fatta. */
+    private var grabbed: Int? = null
+    private var grabRest = 0f to 0f
+
+    /**
+     * Il tasto sinistro comincia a trascinare dal punto ([x], [y]) della finestra: se lì c'è la cornice di una finestra
+     * (o l'indicatore), si sposta quella invece della vista. True se ha preso una finestra.
+     */
+    fun grab(x: Float, y: Float): Boolean {
+        grabbed = null
+        val live = liveSession()?.takeIf { !menu.isOpen && !peeking } ?: return false
+        val (bx, by) = bufferPoint(x, y) ?: return false
+        grabbed = live.grabWindow(bx, by)
+        grabRest = 0f to 0f
+        return grabbed != null
+    }
+
+    /** Il mouse trascina di ([dx], [dy]) pixel della finestra: la finestra presa lo segue. True se c'era una finestra presa. */
+    fun dragBy(dx: Float, dy: Float): Boolean {
+        val item = grabbed ?: return false
+        val zoom = lastFrame?.zoom ?: return true
+        val fx = grabRest.first + dx / zoom
+        val fy = grabRest.second + dy / zoom
+        val mx = fx.toInt()
+        val my = fy.toInt()
+        grabRest = fx - mx to fy - my
+        if (mx != 0 || my != 0) session.windows?.moveBy(item, mx, my)
+        return true
+    }
+
+    /** Il tasto sinistro è stato lasciato: la finestra resta dov'è. */
+    fun release() {
+        grabbed = null
     }
 
     /** Il tasto destro del mouse premuto o lasciato: tenuto, l'Avatar va verso il puntatore; nel menu torna indietro. */
@@ -345,7 +380,7 @@ class WorldView(
         controls.release()
         audio?.stopAll()
         val overlay = ScriptOverlay({ fonts.getOrPut(it) { game.font(it, decode) } }, { gumps.getOrPut(it) { game.gump(it, decode) } })
-        val windows = GumpWindows(game.typeFlags, { gumps.getOrPut(it) { game.gump(it, decode) } }, ::sheet, game::gumpArea)
+        val windows = GumpWindows(game.typeFlags, { gumps.getOrPut(it) { game.gump(it, decode) } }, ::sheet, game::gumpArea) { fonts.getOrPut(it) { game.font(it, decode) } }
         val first = game.avatar()?.first?.takeIf { it in maps } ?: maps.firstOrNull() ?: 0
         session = GameSession(game, first, overlay, audio, windows)
         menu.avatar = session.avatarName

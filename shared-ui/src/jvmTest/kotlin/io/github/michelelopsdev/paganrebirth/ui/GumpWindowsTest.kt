@@ -3,6 +3,7 @@ package io.github.michelelopsdev.paganrebirth.ui
 import io.github.michelelopsdev.paganrebirth.content.ExtractedGame
 import io.github.michelelopsdev.paganrebirth.content.Opening
 import io.github.michelelopsdev.paganrebirth.engine.data.ItemFlag
+import io.github.michelelopsdev.paganrebirth.engine.game.load
 import io.github.michelelopsdev.paganrebirth.engine.world.World.Companion.AVATAR
 import io.github.michelelopsdev.paganrebirth.engine.world.contents
 import io.github.michelelopsdev.paganrebirth.engine.world.holds
@@ -114,6 +115,45 @@ class GumpWindowsTest {
         val doll = assertNotNull(windows.windowAt(AVATAR))
         assertNotEquals(doll, windows.windowAt(pack), "lo zaino si apre accanto alla paperdoll")
         assertEquals(0, view.session.game!!.vm.errors, view.session.game!!.vm.lastError)
+    }
+
+    @Test
+    fun `il bottone delle statistiche mostra vita e mana e le finestre si spostano col mouse`() {
+        val game = game() ?: return
+        val view = WorldView(game)
+        view.playOpening()
+        val windows = assertNotNull(view.session.windows)
+        val g = view.session.game!!
+        view.clickOnMap(AVATAR, double = true)
+        view.run(1f)
+        assertTrue(AVATAR in windows.items())
+        // I numeri della paperdoll: quelli dell'Avatar, con il peso che porta.
+        val stats = assertNotNull(view.session.paperdollStats(AVATAR))
+        assertEquals(g.stats[AVATAR]!!.str, stats.str)
+        assertEquals(g.load().first, stats.weight)
+        assertTrue(stats.armour >= 0)
+        // Il bottone: un punto della paperdoll dove lo è.
+        val index = windows.items().indexOf(AVATAR)
+        val frame = view.render(WIDTH, HEIGHT)
+        val button = (0 until frame.buffer.height).flatMap { y -> (0 until frame.buffer.width).map { x -> x to y } }
+            .first { (x, y) -> windows.onStatsButton(index, x, y) && view.session.windowHit(x, y) == GumpWindows.Hit.Window(index) }
+        view.clickAt(button, double = false)
+        assertNotNull(windows.gauge, "l'indicatore si vede")
+        // La paperdoll si sposta trascinandola dalla cornice.
+        val before = assertNotNull(windows.windowAt(AVATAR))
+        val corner = view.pointOf(GumpWindows.Hit.Window(windows.items().indexOf(AVATAR)))
+        val (wx, wy) = view.windowPoint(corner.first, corner.second)
+        assertTrue(view.grab(wx, wy))
+        assertTrue(view.dragBy(40 * frame.zoom, 20 * frame.zoom))
+        view.release()
+        assertEquals(before.first + 40 to before.second + 20, windows.windowAt(AVATAR))
+        // Chiusa la paperdoll, un doppio clic sull'indicatore lo chiude e la riapre.
+        assertTrue(view.session.closeWindow(AVATAR))
+        view.clickAt(view.pointOf(GumpWindows.Hit.Gauge), double = true)
+        view.run(1f)
+        assertEquals(null, windows.gauge)
+        assertTrue(AVATAR in windows.items(), "la paperdoll si è riaperta")
+        assertEquals(0, g.vm.errors, g.vm.lastError)
     }
 
     @Test

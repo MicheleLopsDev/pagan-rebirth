@@ -141,3 +141,11 @@ Il blocco 2g-3 è stato diviso in due: **2g-3a** le finestre, **2g-3b** il botto
 - **`OriginalFiles`** copia anche `STATIC/GUMPAGE.DAT` in `original/`; **`ExtractedGame.gumpArea`** lo legge (senza il file: 8, 8, 80, 60 come il fork). Bisogna rifare l'estrazione (lo fa la prova completa).
 - **Test**: `GumpWindowsTest` (3): il baule si apre con un doppio clic, un clic dentro guarda, un doppio clic sulla cornice lo richiude (flag della finestra tolta); doppio clic sull'Avatar apre la paperdoll e dallo zaino la sua finestra accanto; una finestra chiusa si riapre dov'era e la mappa nuova tiene solo i posti dell'Avatar. 346 test.
 
+## Blocco 2g-3b: fatto
+
+- **`GumpWindows`**: accanto alla paperdoll i numeri (forza, intelligenza, destrezza, armatura, vita, mana, peso) nei caratteri 0 e 12 del gioco, e il bottone (U8GUMPS 38); il bottone mostra l'indicatore di vita e mana (U8GUMPS 33) nell'angolo in basso a sinistra, con le barre nei colori del gioco. L'indicatore è grande come nell'originale (il fork lo raddoppia perché disegna l'interfaccia fuori dallo zoom del mondo; qui tutto è nel buffer della vista e cresce con lo zoom). Le finestre e l'indicatore si spostano (`moveBy`).
+- **`GameSession`**: `windowClick` (bottone, cornice, indicatore: un doppio clic lo chiude e apre la paperdoll se non è aperta e nessuno script tiene fermo l'Avatar), `grabWindow`, `paperdollStats` (per l'Avatar l'armatura indossata, per un'altra persona quella della sua specie), `drawWindows`.
+- **`WorldView`** e **`WorldScreen`**: trascinare con il tasto sinistro dalla cornice di una finestra (o dall'indicatore) sposta la finestra invece della vista (`grab`, `dragBy`, `release`).
+- **`Equip.kt`**: `armourValue` (la tabella di ScummVM come il fork) e `World.armourClass`. **`ExtractedGame`**: `colours` (palette.json) e `weaponArmour` (weapons.json).
+- **Test**: `ArmourTest` (1) e una prova nuova in `GumpWindowsTest`: i numeri della paperdoll, il bottone che mostra l'indicatore, la paperdoll spostata trascinandola, il doppio clic sull'indicatore che la riapre. 348 test.
+

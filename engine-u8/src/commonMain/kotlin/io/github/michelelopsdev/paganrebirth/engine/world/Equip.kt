@@ -1,5 +1,5 @@
 // Porting della parte di crates/u8engine/src/equip.rs che serve agli script: pesi, posto nei contenitori, cose indossate.
-// Armi, armature e disegno della bambola arrivano con il combattimento.
+// Anche quanto difendono le armature (per la paperdoll); armi e colpi arrivano con il combattimento.
 package io.github.michelelopsdev.paganrebirth.engine.world
 
 import io.github.michelelopsdev.paganrebirth.engine.data.ItemFlag
@@ -137,3 +137,35 @@ fun World.holds(id: Int): Boolean = get(id)?.let { shapes.typeFlags[it.shape].fa
 fun World.wornZ(shape: Int): Int = slotOf(shape)?.let { it.code - 1 } ?: 6
 
 private fun ceilDiv(a: Int, b: Int) = (a + b - 1) / b
+
+/**
+ * Quanto difende un pezzo d'armatura (la tabella di ScummVM, armour_value del fork): per tipo, che è il fotogramma
+ * diviso 2; un tipo oltre la tabella vale come l'ultimo, le cose che non sono armature 0.
+ */
+fun armourValue(shape: Int, frame: Int): Int {
+    val byKind = when (shape) {
+        523 -> intArrayOf(4, 3, 2) // corazza, cotta di maglia, cuoio bollito
+        530 -> intArrayOf(2, 2, 1, 3) // bracciali: due tipi a 2, cuoio 1, guanti di piastre 3
+        531 -> intArrayOf(4, 2, 2, 3, 3) // elmi
+        532 -> intArrayOf(2, 3) // gambali di cuoio, di piastre
+        539 -> intArrayOf(4, 3) // scudo grande, piccolo
+        823 -> intArrayOf(1) // vestiti
+        841 -> intArrayOf(8) // armatura magica (versione 2.13)
+        64 -> intArrayOf(6) // armatura d'argento magica
+        842, 843 -> intArrayOf(5) // scudo e elmo magici
+        844, 845 -> intArrayOf(4) // bracciali e gambali magici
+        else -> return 0
+    }
+    return byKind.getOrElse(frame / 2) { byKind.last() }
+}
+
+/** La difesa di [who]: le armature indossate, più quanto difende l'arma impugnata ([weaponArmour], dalla tabella di U8.EXE). */
+fun World.armourClass(who: Int, weaponArmour: (Int) -> Int): Int = contents(who).mapNotNull { get(it) }
+    .filter { it.flags and ItemFlag.EQUIPPED != 0 }
+    .sumOf {
+        when (slotOf(it.shape)) {
+            Slot.WEAPON -> weaponArmour(it.shape)
+            null -> 0
+            else -> armourValue(it.shape, it.frame)
+        }
+    }

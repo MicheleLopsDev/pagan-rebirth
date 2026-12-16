@@ -1,6 +1,8 @@
 package io.github.michelelopsdev.paganrebirth.content
 
+import io.github.michelelopsdev.paganrebirth.content.film.WeaponsJson
 import io.github.michelelopsdev.paganrebirth.content.graphics.GraphicsJson
+import io.github.michelelopsdev.paganrebirth.content.graphics.PaletteJson
 import io.github.michelelopsdev.paganrebirth.content.graphics.ShapeSheetJson
 import io.github.michelelopsdev.paganrebirth.content.graphics.TypeFlagJson
 import io.github.michelelopsdev.paganrebirth.content.world.AnimJson
@@ -73,6 +75,19 @@ class ExtractedGame private constructor(
         val bytes = ByteArray(shapes.size * TypeFlags.RECORD_SIZE)
         shapes.forEachIndexed { i, shape -> shape.raw.chunked(2).forEachIndexed { b, hex -> bytes[i * TypeFlags.RECORD_SIZE + b] = hex.toInt(16).toByte() } }
         TypeFlags(bytes)
+    }
+
+    /** I 256 colori del gioco (palette.json), ARGB opachi; neri se il file manca. */
+    val colours: IntArray by lazy {
+        val list = json<PaletteJson>(PALETTE_JSON)?.colors.orEmpty()
+        IntArray(256) { i -> list.getOrNull(i)?.removePrefix("#")?.toIntOrNull(16)?.let { it or (0xFF shl 24) } ?: (0xFF shl 24) }
+    }
+
+    /** Quanto difende un'arma impugnata (la tabella di U8.EXE in weapons.json); 0 senza la tabella, come il fork. */
+    fun weaponArmour(shape: Int): Int = weaponArmours[shape] ?: 0
+
+    private val weaponArmours: Map<Int, Int> by lazy {
+        json<WeaponsJson>(WEAPONS_JSON)?.weapons.orEmpty().associate { it.shape to it.armour }
     }
 
     private val globs: Globs by lazy {
@@ -253,6 +268,8 @@ class ExtractedGame private constructor(
         const val TYPEFLAG_FILE = "typeflag.json"
         const val GLOBS_FILE = "globs.json"
         const val ANIM_FILE = "anim.json"
+        const val PALETTE_JSON = "palette.json"
+        const val WEAPONS_JSON = "weapons.json"
         private const val NONFIXED = "NONFIXED.DAT"
         private const val ITEMCACH = "ITEMCACH.DAT"
         private const val NPCDATA = "NPCDATA.DAT"

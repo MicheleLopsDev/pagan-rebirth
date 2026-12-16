@@ -5,13 +5,20 @@ import io.github.michelelopsdev.paganrebirth.engine.data.SaveGame
 import io.github.michelelopsdev.paganrebirth.engine.game.AvatarInput
 import io.github.michelelopsdev.paganrebirth.engine.game.GameTick
 import io.github.michelelopsdev.paganrebirth.engine.game.WorldAt
+import io.github.michelelopsdev.paganrebirth.engine.game.load
 import io.github.michelelopsdev.paganrebirth.engine.game.nearAvatar
 import io.github.michelelopsdev.paganrebirth.engine.game.windowClosed
 import io.github.michelelopsdev.paganrebirth.engine.usecode.UiEvent
+import io.github.michelelopsdev.paganrebirth.engine.render.FrameBuffer
 import io.github.michelelopsdev.paganrebirth.engine.render.MapScene
 import io.github.michelelopsdev.paganrebirth.engine.render.ScreenRect
 import io.github.michelelopsdev.paganrebirth.engine.usecode.UsecodeEvent
+import io.github.michelelopsdev.paganrebirth.engine.world.Monsters
 import io.github.michelelopsdev.paganrebirth.engine.world.World
+import io.github.michelelopsdev.paganrebirth.engine.world.World.Companion.AVATAR
+import io.github.michelelopsdev.paganrebirth.engine.world.armourClass
+import io.github.michelelopsdev.paganrebirth.engine.world.contents
+import io.github.michelelopsdev.paganrebirth.engine.world.weight
 import io.github.michelelopsdev.paganrebirth.engine.world.takeSounds
 
 /**
@@ -183,13 +190,56 @@ class GameSession(
     fun windowHit(x: Int, y: Int): GumpWindows.Hit? = if (peeking) null else windows?.hit(world, x, y)
 
     /**
-     * Un clic sulla cornice della finestra [index]: la porta davanti; con [double] usa la cosa di cui è (anche con
-     * l'Avatar fermo per uno script, come CONTGUMP.C), e il suo script la chiude come l'ha aperta: un baule si richiude.
+     * Un clic su una finestra (non su una cosa dentro), nel punto ([x], [y]) del buffer. Sul bottone delle statistiche
+     * della paperdoll mostra l'indicatore di vita e mana. Sulla cornice la porta davanti; con [double] usa la cosa di cui
+     * è (anche con l'Avatar fermo per uno script, come CONTGUMP.C), e il suo script la chiude come l'ha aperta: un baule
+     * si richiude. Un doppio clic sull'indicatore lo chiude e apre la paperdoll (se non è aperta e nessuno script tiene
+     * fermo l'Avatar).
      */
-    fun windowClick(index: Int, double: Boolean) {
+    fun windowClick(hit: GumpWindows.Hit, x: Int, y: Int, double: Boolean) {
         val w = windows ?: return
-        val item = w.itemOf(w.raise(index)) ?: return
-        if (double && !overlay.blocking) game?.trigger(item, UsecodeEvent.USE)
+        val game = game ?: return
+        when (hit) {
+            is GumpWindows.Hit.Window -> {
+                if (w.onStatsButton(hit.index, x, y)) return w.showGauge(viewSize.first, viewSize.second)
+                val item = w.itemOf(w.raise(hit.index)) ?: return
+                if (double && !overlay.blocking) game.trigger(item, UsecodeEvent.USE)
+            }
+            GumpWindows.Hit.Gauge -> if (double) {
+                w.gauge = null
+                if (!game.inStasis() && AVATAR !in w.items() && !overlay.blocking) game.trigger(AVATAR, UsecodeEvent.USE)
+            }
+            is GumpWindows.Hit.Item -> Unit
+        }
+    }
+
+    /** La finestra (o l'indicatore, [GumpWindows.GAUGE_ID]) che si prende per spostarla nel punto ([x], [y]) del buffer; null se lì non c'è. */
+    fun grabWindow(x: Int, y: Int): Int? {
+        val w = windows ?: return null
+        return when (val hit = windowHit(x, y)) {
+            is GumpWindows.Hit.Window -> if (w.onStatsButton(hit.index, x, y)) null else w.itemOf(w.raise(hit.index))
+            GumpWindows.Hit.Gauge -> GumpWindows.GAUGE_ID
+            else -> null
+        }
+    }
+
+    /**
+     * I numeri della paperdoll di [item]: i suoi, l'armatura (l'Avatar: quella che indossa; un altro: quella della sua
+     * specie) e il peso che porta.
+     */
+    fun paperdollStats(item: Int): GumpWindows.Stats? {
+        val game = game ?: return null
+        val st = game.stats[item] ?: return null
+        val weight = if (item == AVATAR) game.load().first else (world.contents(item).sumOf { world.weight(it) } + 9) / 10
+        val armour = if (item == AVATAR) world.armourClass(AVATAR, data::weaponArmour) else world.get(item)?.let { Monsters[it.shape]?.armour } ?: 0
+        return GumpWindows.Stats(st.str, st.int, st.dex, armour, st.hp, st.mana, weight)
+    }
+
+    /** Disegna le finestre e l'indicatore di vita e mana dell'Avatar. */
+    fun drawWindows(target: FrameBuffer) {
+        val w = windows?.takeIf { !peeking } ?: return
+        w.draw(target, world, ::paperdollStats)
+        game?.stats?.get(AVATAR)?.let { w.drawGauge(target, it.hp, it.maxHp(), it.mana, it.maxMana(), data.colours) }
     }
 
     /** Il giocatore guarda [id] (un clic): parte il suo evento look. */

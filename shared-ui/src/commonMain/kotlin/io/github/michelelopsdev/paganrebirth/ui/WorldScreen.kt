@@ -178,9 +178,18 @@ fun WorldScreen(view: WorldView) {
                     true
                 }
                 .pointerInput(view) {
-                    detectDragGestures { change, drag ->
+                    detectDragGestures(
+                        onDragStart = { p -> view.grab(p.x, p.y) },
+                        onDragEnd = { view.release() },
+                        onDragCancel = { view.release() },
+                    ) { change, drag ->
                         if (view.controls.moveButton) return@detectDragGestures // (il tasto destro guida l'Avatar)
                         change.consume()
+                        // (Sulla cornice di una finestra si sposta la finestra, altrove la vista.)
+                        if (view.dragBy(drag.x, drag.y)) {
+                            changed()
+                            return@detectDragGestures
+                        }
                         val zoom = view.camera.zoom(size.width.coerceAtLeast(1), size.height.coerceAtLeast(1))
                         view.move((-drag.x / zoom).roundToInt(), (-drag.y / zoom).roundToInt())
                         changed()

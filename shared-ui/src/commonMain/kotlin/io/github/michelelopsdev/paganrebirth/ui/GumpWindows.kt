@@ -1,6 +1,6 @@
 // Porting di crates/u8view/src/gumps.rs del fork (finestre, contenuto, posti ricordati, cosa c'è sotto il mouse) e di
-// paperdoll_look di crates/u8engine/src/equip.rs. Bottone delle statistiche e indicatore: blocco 2g-3b; dove si
-// lascia una cosa trascinata: blocco 2g-4.
+// paperdoll_look di crates/u8engine/src/equip.rs, con il bottone delle statistiche, l'indicatore di vita e mana e i
+// numeri della paperdoll (paperdoll_stats di draw.rs). Dove si lascia una cosa trascinata: blocco 2g-4.
 package io.github.michelelopsdev.paganrebirth.ui
 
 import io.github.michelelopsdev.paganrebirth.engine.data.ItemFlag
@@ -9,8 +9,10 @@ import io.github.michelelopsdev.paganrebirth.engine.data.ShapeFamily
 import io.github.michelelopsdev.paganrebirth.engine.data.ShapeFlag
 import io.github.michelelopsdev.paganrebirth.engine.data.TypeFlags
 import io.github.michelelopsdev.paganrebirth.engine.render.FrameBuffer
+import io.github.michelelopsdev.paganrebirth.engine.render.GameFont
 import io.github.michelelopsdev.paganrebirth.engine.render.ScreenRect
 import io.github.michelelopsdev.paganrebirth.engine.render.SpriteSheet
+import io.github.michelelopsdev.paganrebirth.engine.render.TextPainter
 import io.github.michelelopsdev.paganrebirth.engine.world.World
 import io.github.michelelopsdev.paganrebirth.engine.world.World.Companion.AVATAR
 import io.github.michelelopsdev.paganrebirth.engine.world.contents
@@ -31,17 +33,23 @@ class GumpWindows(
     private val gumps: (Int) -> SpriteSheet?,
     private val sheets: (Int) -> SpriteSheet?,
     private val area: (Int) -> IntArray,
+    /** I caratteri del gioco, per i numeri della paperdoll (null: senza numeri). */
+    private val fonts: (Int) -> GameFont? = { null },
 ) {
+    /** I numeri accanto alla paperdoll: forza, intelligenza, destrezza, armatura, vita, mana, peso portato. */
+    data class Stats(val str: Int, val int: Int, val dex: Int, val armour: Int, val hits: Int, val mana: Int, val weight: Int)
+
     /** Con che cosa si ricorda il posto di una finestra: le cose dell'Avatar per shape (cambiano numero su ogni mappa), le altre per numero. */
     sealed interface Spot {
         data class Carried(val shape: Int) : Spot
         data class OnMap(val id: Int) : Spot
     }
 
-    /** Cosa c'è sotto il mouse: una cosa dentro una finestra, o la finestra stessa (il suo posto nell'elenco). */
+    /** Cosa c'è sotto il mouse: una cosa dentro una finestra, la finestra stessa (il suo posto nell'elenco), l'indicatore. */
     sealed interface Hit {
         data class Item(val id: Int) : Hit
         data class Window(val index: Int) : Hit
+        data object Gauge : Hit
     }
 
     private class Win(val item: Int, val gump: Int, var x: Int, var y: Int, val spot: Spot)
@@ -53,6 +61,9 @@ class GumpWindows(
 
     /** Dov'era ogni finestra quando si è chiusa: si riapre lì (l'originale le riapriva sempre da capo). */
     private val spots = HashMap<Spot, Pair<Int, Int>>()
+
+    /** Dov'è l'indicatore di vita e mana (angolo in alto a sinistra), quando si vede. */
+    var gauge: Pair<Int, Int>? = null
 
     /** Le cose che hanno la finestra aperta, dalla più in basso. */
     fun items(): List<Int> = wins.map { it.item }
@@ -129,8 +140,9 @@ class GumpWindows(
         return wins.size - 1
     }
 
-    /** Sposta la finestra di [item] di ([dx], [dy]). */
+    /** Sposta la finestra di [item] (o l'indicatore, [GAUGE_ID]) di ([dx], [dy]). */
     fun moveBy(item: Int, dx: Int, dy: Int) {
+        if (item == GAUGE_ID) gauge = gauge?.let { (x, y) -> x + dx to y + dy }
         wins.firstOrNull { it.item == item }?.let {
             it.x += dx
             it.y += dy
@@ -148,8 +160,27 @@ class GumpWindows(
         return ScreenRect(look.x - f.xoff, look.y - f.yoff, f.width, f.height)
     }
 
-    /** La cosa più in alto nel punto ([x], [y]): una cosa dentro una finestra, o una finestra. */
+    /** Il punto ([x], [y]) è sul bottone delle statistiche della finestra [index] (la paperdoll)? */
+    fun onStatsButton(index: Int, x: Int, y: Int): Boolean {
+        val w = wins.getOrNull(index) ?: return false
+        return w.gump == PAPERDOLL && x - w.x - STATS_BUTTON[0] in 0 until STATS_BUTTON[2] && y - w.y - STATS_BUTTON[1] in 0 until STATS_BUTTON[3]
+    }
+
+    /** Mostra l'indicatore di vita e mana nell'angolo in basso a sinistra di una vista [vw] x [vh], se non si vede già lì. */
+    fun showGauge(vw: Int, vh: Int) {
+        val (w, h) = size(GAUGE)
+        val seen = gauge?.let { (x, y) -> x + w > 2 && y + h > 2 && x < vw - 2 && y < vh - 2 } == true
+        if (!seen) gauge = GAUGE_MARGIN to vh - h - GAUGE_MARGIN
+    }
+
+    /** La cosa più in alto nel punto ([x], [y]): l'indicatore, una cosa dentro una finestra, o una finestra. */
     fun hit(world: World, x: Int, y: Int): Hit? {
+        gauge?.let { (gx, gy) ->
+            val (w, h) = size(GAUGE)
+            val px = x - gx
+            val py = y - gy
+            if (px in 1 until w - 1 && py in 1 until h - 1 && gumps(GAUGE)?.opaque(0, px, py, false) == true) return Hit.Gauge
+        }
         for (i in wins.indices.reversed()) {
             val w = wins[i]
             for (id in contents(world, w).asReversed()) {
@@ -163,15 +194,20 @@ class GumpWindows(
                 }
                 if (on) return Hit.Item(id)
             }
-            if (gumps(w.gump)?.opaque(0, x - w.x, y - w.y, false) == true) return Hit.Window(i)
+            // (Il bottone sta in un buco della paperdoll.)
+            if (gumps(w.gump)?.opaque(0, x - w.x, y - w.y, false) == true || onStatsButton(i, x, y)) return Hit.Window(i)
         }
         return null
     }
 
-    /** Disegna le finestre, dalla più in basso, con le cose dentro. */
-    fun draw(target: FrameBuffer, world: World) {
+    /**
+     * Disegna le finestre, dalla più in basso, con le cose dentro; accanto alla paperdoll i numeri di [stats] (della
+     * persona della finestra) e il bottone, sotto le finestre che le stanno sopra.
+     */
+    fun draw(target: FrameBuffer, world: World, stats: (Int) -> Stats? = { null }) {
         for (w in wins) {
             gumps(w.gump)?.draw(0, w.x, w.y, false, target)
+            if (w.gump == PAPERDOLL) stats(w.item)?.let { drawStats(target, w, it) }
             for (id in contents(world, w)) {
                 val it = world.get(id) ?: continue
                 val look = look(world, w, it)
@@ -179,6 +215,41 @@ class GumpWindows(
                 sheets(it.shape)?.draw(look.frame, look.x, look.y, it.flags and ItemFlag.FLIPPED != 0, target)
             }
         }
+    }
+
+    /**
+     * Disegna l'indicatore: la vita ([hits] su [maxHits]) e il mana ([mana] su [maxMana]) in barre larghe 3 dei
+     * colori [colours] del gioco, alte 14 quando sono piene (MiniStatsGump di ScummVM). Grande come nell'originale.
+     */
+    fun drawGauge(target: FrameBuffer, hits: Int, maxHits: Int, mana: Int, maxMana: Int, colours: IntArray) {
+        val (x, y) = gauge ?: return
+        gumps(GAUGE)?.draw(0, x, y, false, target)
+        val bottom = y + GAUGE_BOTTOM + 1
+        for ((bar, values) in GAUGE_BARS.zip(listOf(hits to maxHits, mana to maxMana))) {
+            val (now, most) = values
+            val h = if (most > 0) now.coerceIn(0, most) * GAUGE_HEIGHT / most else 0
+            bar.second.forEachIndexed { i, c ->
+                val col = x + bar.first + i
+                for (py in bottom - h until bottom) put(target, col, py, colours.getOrElse(c) { 0 })
+            }
+        }
+    }
+
+    /** I numeri della paperdoll: i nomi finiscono ai due punti della finestra (x 122), i numeri centrati tra lì e il bordo. */
+    private fun drawStats(target: FrameBuffer, w: Win, s: Stats) {
+        val rows = listOf("STR" to s.str, "INT" to s.int, "DEX" to s.dex, "ARMR" to maxOf(s.armour, 0), "HITS" to maxOf(s.hits, 0), "MANA" to maxOf(s.mana, 0), "WGHT" to s.weight)
+        val names = fonts(STAT_NAMES)
+        val values = fonts(STAT_VALUES)
+        rows.forEachIndexed { k, (name, value) ->
+            val mid = w.y + 23 + k * 9
+            names?.render(listOf(name))?.let { TextPainter.draw(target, it, w.x + 122 - it.width, mid - it.height / 2) }
+            values?.render(listOf(value.toString()))?.let { TextPainter.draw(target, it, w.x + 136 - it.width / 2, mid - it.height / 2) }
+        }
+        gumps(STATS_BUTTON_SHAPE)?.draw(0, w.x + STATS_BUTTON[0], w.y + STATS_BUTTON[1], false, target)
+    }
+
+    private fun put(target: FrameBuffer, x: Int, y: Int, argb: Int) {
+        if (x in 0 until target.width && y in 0 until target.height) target.argb[y * target.width + x] = argb
     }
 
     private fun size(gump: Int): Pair<Int, Int> =
@@ -238,6 +309,24 @@ class GumpWindows(
 
         /** Lo zaino disegnato sulla schiena della figura ([x, y, w, h] nella finestra): fa da zaino (prenderlo, aprirlo, lasciarci cose). */
         private val PACK = intArrayOf(49, 25, 10, 25)
+
+        /** Il bottone delle statistiche della paperdoll ([x, y, w, h] nella finestra; U8GUMPS 38) apre l'indicatore. */
+        private val STATS_BUTTON = intArrayOf(81, 84, 70, 15)
+        private const val STATS_BUTTON_SHAPE = 38
+
+        /** I caratteri dei nomi e dei numeri della paperdoll. */
+        private const val STAT_NAMES = 0
+        private const val STAT_VALUES = 12
+
+        /** L'indicatore di vita e mana (U8GUMPS 33): barre da x 6 (vita) e 13 (mana), fondo a y 19, alte 14 piene, in questi colori. */
+        const val GAUGE = 33
+        private val GAUGE_BARS = listOf(6 to intArrayOf(41, 39, 37), 13 to intArrayOf(138, 139, 141))
+        private const val GAUGE_BOTTOM = 19
+        private const val GAUGE_HEIGHT = 14
+        private const val GAUGE_MARGIN = 5
+
+        /** Fa le veci dell'indicatore dove le finestre si chiamano con la loro cosa (spostarlo, doppio clic). */
+        const val GAUGE_ID = 0xFFFF
 
         /** Le finestre di cose più lontane di così dall'Avatar (di traverso, in altezza) si chiudono, come nel fork. */
         const val RANGE_XY = 1024
