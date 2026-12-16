@@ -27,6 +27,7 @@ Ogni aspetto del progetto ha il suo documento. Leggere nell'ordine:
 21. [Sessione 11: l'Avatar che si muove e il menu](21-sessione-11-avatar-e-menu.md): l'Avatar guidato con mouse e tasti, salti, cadute, camminate degli script; il menu del libro, il diario per salvare e caricare, uscire.
 22. [Sessione 12: il mondo intero](22-sessione-12-mondo-intero.md): cambi di mappa con le mappe visitate tenute com'erano, persone sulle altre mappe, orari a ogni ora del gioco, girovagare; inventario e altre voci del menu passano alla sessione 13.
 23. [Sessione 13: inventario e menu](23-sessione-13-inventario-e-menu.md): finestre delle borse e paperdoll, prendere, posare, lanciare, indossare, dividere e unire i mucchi; nel menu filmato iniziale, opzioni e titoli di coda; due scelte per il maintainer.
+24. [Sessione 14: combattimento](24-sessione-14-combattimento.md): colpi, danni, morte dei nemici, nemici che combattono e mostri che nascono, `--run-combat` confrontato col fork; una scelta per il maintainer.
 
 ## Flusso di lavoro
 

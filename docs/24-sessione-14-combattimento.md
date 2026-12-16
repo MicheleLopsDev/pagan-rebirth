@@ -1,0 +1,121 @@
+# Sessione 14: combattimento
+
+*Scritto il 16 dicembre 2026.* È l'ottava sessione della [fase 2](06-fase-2-porting-rust-kotlin.md#3-ordine-del-porting), il blocco 2h (passo 2.7 della fase 2). Parte da quello che c'è dopo la [sessione 13](23-sessione-13-inventario-e-menu.md): l'Avatar prende, posa, indossa e lancia le cose, e il menu ha tutte le sue voci. **Non si combatte ancora.** L'Avatar sa già mettersi in guardia, colpire, calciare e parare (sessione 11), ma il colpo non arriva a nessuno. Gli script che colpiscono (`receiveHit`) non fanno niente, i mostri non escono dalle uova e nessuno attacca.
+
+In questa sessione arriva il combattimento. Nella sessione 15 arriva il resto che serve per finire il gioco: morte e resurrezione dell'Avatar, le magie fatte dal motore (palle di fuoco, Grant Peace), esplosioni e fuochi, la scelta del bersaglio delle magie, il filmato finale, il salvataggio rapido e i tasti che mancano. Dopo, una prova lunga su una partita intera.
+
+## 1. Cosa deve succedere
+
+Alla fine della sessione, nella **finestra**:
+
+- con **C** (o con un doppio clic destro sull'Avatar) l'Avatar estrae l'arma o la ripone, come nell'originale. Il puntatore diventa rosso e **l'arma impugnata si vede** in mano all'Avatar, disegnata con WPNOVLAY.DAT come nell'originale;
+- in guardia, un **doppio clic sinistro colpisce**, un **doppio clic destro calcia**, il **tasto sinistro tenuto para**; il tasto destro dietro l'Avatar lo fa indietreggiare (comandi del fork, che sono quelli dell'originale);
+- il colpo **arriva**: alla prima persona davanti, altrimenti alla prima cosa che non è fissa, con il danno calcolato come nel fork. Il fork segue la lettura che ScummVM fa dell'originale: arma, forza, destrezza, armatura, i tipi di danno (lama, botta, fuoco, non morti, magia, Slayer, perforante) e le difese. Le cose colpite vengono spinte via;
+- chi è colpito **reagisce**: barcolla, para, sanguina, muore con la sua animazione e lascia quello che porta. Chi è vicino e dalla sua parte **accorre** (`call_for_help`);
+- chi è in guardia e non è l'Avatar **combatte da solo**, come nel fork (CombatProcess di ScummVM): sceglie il nemico secondo lo schieramento, si avvicina con il pathfinder dell'originale, si gira, colpisce quando arriva e riprende fiato prima del colpo dopo. I mutaforma si nascondono da albero e prendono la figura dell'Avatar;
+- i **mostri escono dalle uova** quando gli script li fanno schiudere. Prendono un posto libero tra i personaggi, come nei salvataggi dell'originale, con vita e destrezza tirate a sorte dalla loro specie. Escono di scena quando lasciano la zona vicina o l'Avatar cambia mappa. Morendo lasciano il loro bottino, e i non morti si rialzano dove l'originale li fa rialzare;
+- l'Avatar **si cura piano**: un punto di vita al minuto e uno di mana ogni mezzo minuto, con la fame che sale e il cibo che la cala (`feedAvatar`). La forza, la destrezza e l'intelligenza **crescono** con l'uso (`grow`);
+- l'indicatore di vita e mana e i numeri della paperdoll seguono tutto questo.
+
+Resta fuori, per la sessione 15:
+
+- la **morte dell'Avatar**, con la schermata e il ritorno al menu, e la resurrezione;
+- le magie che il motore fa da solo (palle di fuoco di `TonysBalls`, Grant Peace), le esplosioni e i fuochi (`Explode`, `Ignite`), la scelta del bersaglio (`UiEvent.Target`) e i terremoti;
+- il filmato finale e la vittoria, il salvataggio rapido (F7, F8), i tasti I e Z (zaino e paperdoll);
+- i trucchi e i "contenuti restaurati" del fork, che sono opzioni sue e non dell'originale.
+
+## 2. Cosa c'è nel fork
+
+| File del fork | Righe | Cosa fa | Cosa si porta |
+| --- | --- | --- | --- |
+| `u8engine/src/combat.rs` | 565 | Il colpo che arriva (`swing`, `swing_target`), le ferite (`receive_hit`: danno, armatura, difese, sangue, morte, spinta alle cose), la chiamata d'aiuto, il tipo di difesa, la crescita delle caratteristiche | Tutto |
+| `u8engine/src/fight.rs` | 490 | Chi combatte da solo: bersaglio, avvicinarsi, girarsi, colpire, riprendere fiato; mutaforma; finta morte | Tutto |
+| `u8engine/src/spawn.rs` | 483 | Mostri dalle uova (`hatch_monster`, `make_monster`), posti liberi tra i personaggi, uscita di scena, morte di un mostro (bottino, `monster_died`), non morti che si rialzano (`rise`), chiamate delle animazioni (fantasmi, teschi) | Tutto tranne il vagare (`loiter`), che c'è già dalla sessione 12 |
+| `u8engine/src/heal.rs` | 61 | La cura lenta e la fame | Tutto |
+| `u8engine/src/monsters.rs` | 105 | I dati dei mostri per shape | C'è già (`Monsters.kt`, sessione 10) |
+| `u8engine/src/npc.rs` (una parte) | ~120 | Il pathfinder dell'originale passo per passo (`Dos`), usato da chi si avvicina al nemico | La parte che serve a `fight.rs` |
+| `u8engine/src/game/events.rs` (una parte) | ~10 | `Hit`, `SetDead`, `Hatch`, `Grow`, `Feed`, `Created` dalle richieste degli script | Tutto |
+| `u8engine/src/avatar.rs` (una parte) | ~40 | Dove si disegna l'arma impugnata (`weapon_overlay`) | Tutto |
+| `u8view/src/controls.rs` (una parte) | ~120 | I comandi del combattimento: C, doppio clic destro sull'Avatar, parata, colpo, calcio, indietreggiare, puntatore rosso | Tutto |
+| `u8render/src/painter.rs` (una parte) | ~40 | L'arma disegnata sopra l'Avatar | Tutto |
+
+In Kotlin ci sono già:
+
+- dalla sessione 11, l'Avatar in guardia (`Avatar.kt`: arma estratta o riposta, colpo, calcio, parata, il colpo che "esce" con `takeSwing`);
+- dalla sessione 10, i dati dei mostri (`Monsters.kt`) e le funzioni native che chiedono queste cose: `receiveHit`, `MonsterEgg::hatch`, `setInCombat`, `feedAvatar`. Oggi però le richieste `Hit`, `SetDead`, `Hatch`, `Grow`, `Feed` e `Created` arrivano a `GameTick` e nessuno le esegue;
+- dalla fase 1, `weapon-overlay.json`, che è già estratto.
+
+## 3. Scelte
+
+### 3.1 Scelte dell'assistente (facilità e velocità)
+
+- **Come nelle sessioni prima**: il motore in `:engine-u8` (`game/Combat.kt`, `game/Fight.kt`, `game/Spawn.kt`, `game/Heal.kt`), con le stesse regole e lo stesso ordine di estrazione dei numeri a sorte del fork. Così si confronta con il fork senza la finestra. La finestra mette solo i comandi e l'arma disegnata.
+- **Numeri a sorte**: quelli del mondo (`World.random`), già allineati al fork. Ogni chiamata nuova si fa nello stesso punto del fork, altrimenti le tracce divergono.
+- **Il confronto** con un programma Rust che resta nel container, come sempre (vedi 3.2).
+
+### 3.2 Il confronto con il fork
+
+- **`--run-combat`**: dalla partita salvata sulla mappa 3, a tick fissi:
+  - l'Avatar estrae l'arma e colpisce una persona e una cosa;
+  - uno script fa schiudere un uovo di mostri vicino all'Avatar, il mostro combatte da solo e muore;
+  - una persona colpita chiama aiuto;
+  - l'Avatar mangia e si cura.
+
+  La traccia scrive ogni colpo (chi, chi è colpito, danno, vita che resta), ogni morte, ogni mostro che esce o esce di scena; alla fine il salvataggio, come nelle altre prove. Traccia e salvataggio devono essere uguali a quelli del fork.
+- La **prova completa** passa da 17 a **18 righe**, con la configurazione **prova combattimento** (21 configurazioni).
+
+### 3.3 Da scegliere per il maintainer
+
+**3.3.1 Comandi del combattimento.**
+
+- **A (consigliata): come l'originale e il fork.** C per l'arma, poi tutto con il mouse: doppio clic sinistro colpisce, doppio clic destro calcia, sinistro tenuto para, destro tenuto cammina (dietro: indietreggia).
+- **B: come A, più tre tasti.** Per chi gioca con la tastiera (frecce o WASD per muoversi): F colpisce, G calcia, Ctrl tenuto para. Non sono tasti dell'originale, quindi si aggiungono anche nella scheda Tasti delle Opzioni.
+
+## 4. Classi e risorse
+
+| # | Classe o file | Modulo | Cosa fa | Nuovo o cambiato |
+| --- | --- | --- | --- | --- |
+| 1 | `game/Combat.kt` | `:engine-u8` | `swing`, `swingTarget`, `receiveHit`, `callForHelp`, `defenceType`, `grow`, porting di `combat.rs` | Nuovo |
+| 2 | `game/Fight.kt` | `:engine-u8` | Chi combatte da solo, mutaforma, finta morte, porting di `fight.rs` | Nuovo |
+| 3 | `game/Spawn.kt` | `:engine-u8` | Mostri dalle uova, posti liberi, uscita di scena, bottino, non morti che si rialzano, porting di `spawn.rs` | Nuovo |
+| 4 | `game/Heal.kt` | `:engine-u8` | Cura lenta e fame, porting di `heal.rs` | Nuovo |
+| 5 | `world/Pathfinder.kt` o `game/Walk.kt` | `:engine-u8` | Il passo del pathfinder dell'originale per chi insegue un nemico | Cambiato |
+| 6 | `game/GameTick.kt` | `:engine-u8` | Le richieste `Hit`, `SetDead`, `Hatch`, `Grow`, `Feed`, `Created`; il colpo dell'Avatar; combattimento, cura e mostri a ogni tick; il salvataggio tiene fame e cura | Cambiato |
+| 7 | `WorldPainter` | `:engine-u8` | L'arma impugnata disegnata sopra l'Avatar (`weapon-overlay.json`) | Cambiato |
+| 8 | `Controls.kt`, `WorldView.kt`, `WorldScreen.kt` | `:shared-ui` | C, doppi clic, parata, puntatore rosso, scheda Tasti | Cambiati |
+| 9 | `RunCombatCommand.kt` | `:tools-extractor` | `--run-combat`, la configurazione **prova combattimento**, una riga in più nella **prova completa** | Nuovo |
+
+## 5. Formati
+
+Nessun formato nuovo. Fame e cura vanno nel salvataggio dove le mette il fork (il nostro file in più, `OPENU8.DAT`). I posti dei mostri sono quelli dei personaggi in NPCDATA.DAT, come nell'originale.
+
+## 6. Test
+
+| Test | Modulo | Gioco vero |
+| --- | --- | --- |
+| `RealCombatTest`: un colpo con e senza armatura, i tipi di danno, la morte con quello che si lascia, la chiamata d'aiuto, la crescita | `:tools-extractor` | Sì |
+| `RealFightTest`: due persone in guardia si cercano, si avvicinano e si colpiscono finché una muore, come nel fork | `:tools-extractor` | Sì |
+| `RealSpawnTest`: un uovo fa uscire il mostro giusto in un posto libero, che esce di scena lontano e rientra; il bottino alla morte | `:tools-extractor` | Sì |
+| `HealTest`: un punto al minuto, la fame, il cibo | `:engine-u8` | No |
+| `--run-combat` uguale al fork (traccia e salvataggio) | `:tools-extractor` | Sì |
+| `CombatControlsTest`: C, doppio clic, parata, l'arma disegnata | `:shared-ui` | Sì |
+
+## 7. Casi limite
+
+- **Colpire mentre si parla**: gli script dei dialoghi mettono via l'arma (`clrAvatarInCombat`), come nell'originale.
+- **Un mostro che esce in un posto pieno**: non esce, come nel fork.
+- **Finiti i posti dei personaggi**: l'uovo non fa uscire niente.
+- **Salvare con mostri in giro**: restano nei loro posti, come nei salvataggi dell'originale.
+- **L'Avatar a vita zero**: per ora resta in piedi con zero punti; la morte vera arriva nella sessione 15. Il motore segna già "morto" come il fork, ma la finestra non lo mostra.
+
+## 8. Blocchi
+
+| Blocco | Cosa si fa | Cosa si vede alla fine |
+| --- | --- | --- |
+| 2h-1 | `Combat.kt` e `Heal.kt`: il colpo che arriva, le ferite, la morte, la chiamata d'aiuto, la crescita, la cura e la fame; le richieste degli script | Nei test: i colpi fanno il danno del fork |
+| 2h-2 | `Fight.kt` e il passo del pathfinder dell'originale: chi combatte da solo | Nei test: due persone combattono come nel fork |
+| 2h-3 | `Spawn.kt`: mostri dalle uova, uscita di scena, bottino, non morti | Nei test: gli uova fanno uscire i mostri del fork |
+| 2h-4 | `--run-combat` e **prova combattimento** uguali al fork; prova completa con 18 righe | La traccia e il salvataggio sono uguali a quelli del fork |
+| 2h-5 | Nella finestra: comandi (scelta 3.3.1), puntatore rosso, arma disegnata | **Prova del maintainer**: **prova completa** e **finestra** |
+
+Se un blocco viene grosso si divide in due pezzi (a e b).

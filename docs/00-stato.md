@@ -36,6 +36,7 @@
 | 2026-12-13 | Sessione 5, blocco 1e-3: `AudioExtractor`, `--extract-only audio`, configurazione **estrai audio**, prova completa con l'audio (sette righe). Fine della sessione 5 | [Sessione 5](15-sessione-5-suoni-parlato-musica.md#blocco-1e-3-fatto-da-provare-con-prova-completa) |
 | 2026-12-15 | Documento della sessione 6 (filmati, armi, catalogo, `--extract`): 294 + 410 immagini dei filmati, 15 armi in `U8.EXE`; `--compare` tolto, prova sul telefono spostata alla fase 4 | [Sessione 6](16-sessione-6-filmati-armi-catalogo.md) |
 | 2026-12-15 | Sessione 6, blocco 1f-1: `Skf`, `FilmScreen`, `WeaponTable`; i due filmati e le 15 armi si leggono | [Sessione 6](16-sessione-6-filmati-armi-catalogo.md#blocco-1f-1-fatto) |
+| 2026-12-16 | Documento della sessione 14 (combattimento): `Combat.kt`, `Fight.kt`, `Spawn.kt`, `--run-combat`, comandi nella finestra; una scelta per il maintainer (comandi del combattimento) | [Sessione 14](24-sessione-14-combattimento.md) |
 | 2026-12-16 | Sessione 13, blocco 2g-5d: il pannello delle Opzioni (voce 4 del libro o F1), con le schede del fork. Fine della sessione 13 | [Sessione 13](23-sessione-13-inventario-e-menu.md#fine-della-sessione-13) |
 | 2026-12-16 | Sessione 13, blocco 2g-5c: le opzioni come il fork in `games/u8/opzioni.txt` (zoom, schermo intero, luminosità, musica, effetti, passi, voci, volume, sottofondo, mancini, arrampicata) e quello che cambiano nel gioco | [Sessione 13](23-sessione-13-inventario-e-menu.md#blocco-2g-5c-fatto) |
 | 2026-12-16 | Sessione 13, blocco 2g-5b: la partita nuova come l'originale, con il filmato iniziale e "Give thy name:"; il nome resta nei salvataggi | [Sessione 13](23-sessione-13-inventario-e-menu.md#blocco-2g-5b-fatto) |
@@ -97,6 +98,7 @@
 - Sessione 11 finita nel codice: manca la prova del maintainer (passi in [Fine della sessione 11](21-sessione-11-avatar-e-menu.md#fine-della-sessione-11)).
 - Sessione 12 finita nel codice: manca la prova del maintainer (passi in [Fine della sessione 12](22-sessione-12-mondo-intero.md#fine-della-sessione-12)).
 - Sessione 13 finita nel codice: manca la prova del maintainer (passi in [Fine della sessione 13](23-sessione-13-inventario-e-menu.md#fine-della-sessione-13)).
+- Sessione 14 (combattimento) in corso: [documento](24-sessione-14-combattimento.md).
 - Revisione dei documenti da parte del maintainer.
 
 ## Prossimi passi
