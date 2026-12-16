@@ -1,0 +1,116 @@
+# Sessione 13: inventario e menu
+
+*Scritto il 16 dicembre 2026.* Settima sessione della [fase 2](06-fase-2-porting-rust-kotlin.md#3-ordine-del-porting): è il blocco 2g. Parte da quello che ha fatto la [sessione 12](22-sessione-12-mondo-intero.md): l'Avatar cambia mappa, le persone seguono i loro orari, il salvataggio tiene tutte le mappe. Però l'Avatar **non può prendere niente**: le finestre delle borse e il paperdoll non si aprono, le cose non si spostano, non si indossano e non si usano dallo zaino. Nel menu funzionano solo diario ed Esci.
+
+Questa sessione porta l'inventario e le altre voci del menu. Poi il combattimento (sessione 14), la traduzione italiana dentro il gioco (fase 3) e Android (fase 4).
+
+## 1. Cosa deve succedere
+
+Alla fine della sessione, nella **finestra**:
+
+- un doppio clic su una borsa, un baule o un cadavere **apre la sua finestra** (lo fa lo script dell'oggetto, come nell'originale), con dentro le cose al loro posto; un doppio clic sull'Avatar apre il **paperdoll**, con quello che indossa e lo zaino sulla schiena; il bottone delle statistiche apre il piccolo indicatore di vita e mana;
+- le cose si **trascinano** con il tasto sinistro tenuto: dalla mappa o da una finestra alla mappa, a un'altra finestra, sull'Avatar (indossate o nello zaino) o sul paperdoll; mentre si trascina si vede dove andrebbe, oppure il mirino se andrebbe **lanciata** (lontano, fuori portata) o la **croce rossa** se non si può;
+- un mucchio (monete, frecce, reagenti) si **divide** con la barra della quantità, e due mucchi uguali si **uniscono**;
+- quello che non si raggiunge, che pesa troppo o che non entra **resta dov'era**, con il motivo nella riga in alto;
+- chi è vicino e vede l'Avatar prendere una cosa altrui lo **nota** (l'evento `avatarStole` dello script, come nell'originale);
+- nelle finestre un clic **guarda** una cosa e un doppio clic la **usa** (mangiare, leggere un libro dello zaino, accendere una torcia);
+- nel menu del gioco funzionano anche **Filmato iniziale**, **Opzioni** e **Titoli di coda** (vedi le scelte 3.3).
+
+Restano fuori, per le prossime sessioni:
+
+- **combattimento**, armi impugnate che colpiscono, magie, mostri, morte e resurrezione (sessione 14); un'arma si indossa e si toglie già in questa sessione, ma non si usa per colpire;
+- i **testi in italiano** dentro il gioco (fase 3).
+
+## 2. Cosa c'è nel fork
+
+| File del fork | Righe | Cosa fa | Cosa si porta |
+| --- | --- | --- | --- |
+| `u8engine/src/game/items.rs` | 718 | Spostare le cose (`move_item`, `drop_kind`, `Place`), prendere (`can_pick_up`, portata `REACH` 160, `within_reach`, peso e carico `load`), lasciare (`let_go`, con `avatarStole` per chi vede), dividere e unire i mucchi (`split_to`, `split_onto`, `merge`, al massimo 666), indossare e mettere nello zaino (`equip`, `stow`, `onto_avatar`), lanciare (`missile`) | Tutto |
+| `u8engine/src/equip.rs` | 318 | Pesi, spazio nei contenitori, posti del corpo, aspetto del paperdoll | C'è già quasi tutto (`Equip.kt`, sessione 9); si aggiunge `paperdoll_look` |
+| `u8view/src/gumps.rs` | 514 | Le finestre delle cose (contenitori e paperdoll): aprire, chiudere, ricordare dove erano, disegnare il contenuto, il bottone e l'indicatore di vita e mana, trovare cosa c'è sotto il mouse e dove si può posare | Tutto, in `shared-ui` |
+| `u8view/src/controls.rs` (una parte) | ~300 | Trascinare: prendere, l'ombra di dove andrebbe, il puntatore (posare, lanciare, croce rossa), spostare le finestre | La parte del trascinare |
+| `u8view/src/slider.rs` | 240 | La barra della quantità (finestra 20 di U8GUMPS) | Tutto |
+| `u8view/src/films.rs` | 187 | Il filmato iniziale e quello finale, con parlato e sottotitoli | Il filmato iniziale (i fotogrammi, il parlato e i sottotitoli sono già estratti, sessione 6) |
+| `u8view/src/credits.rs` | 206 | I titoli di coda che scorrono, con la loro musica | Tutto (`credits.txt` è già estratto) |
+| `u8view/src/panel.rs`, `settings.rs` | 579 + 295 | Il pannello delle opzioni e il file dove si salvano | Secondo la scelta 3.3.1 |
+| `u8view/src/menu.rs` (una parte) | ~60 | La pagina del nome ("Give thy name:") della partita nuova | Secondo la scelta 3.3.2 |
+
+In Kotlin oggi gli script mandano già `OpenGump`, `CloseGump` e `CloseItemGumps` (sessione 9), ma la finestra non li mostra; `Equip.kt` sa pesi, posti e spazio.
+
+## 3. Scelte
+
+### 3.1 Scelte dell'assistente (facilità e velocità)
+
+- **Il motore sposta le cose, la finestra le mostra**: `game/Items.kt` in `:engine-u8` fa tutto quello che cambia il mondo (con gli stessi controlli ed eventi del fork), così si confronta con il fork senza la finestra; `GumpWindows` e il trascinare stanno in `:shared-ui`.
+- **Le finestre si disegnano nel buffer del gioco**, come frasi, libri e menu (scelta A della sessione 9), con la grafica di U8GUMPS.
+- **Trascinare come l'originale** (tasto sinistro tenuto, come il fork): posare entro la portata, lanciare oltre, croce rossa se non si può.
+- **Dove si riaprono le finestre**: dove erano state chiuse, come il fork (l'originale le riapriva sempre al centro); le cose dell'Avatar si ricordano per shape, perché cambiano numero da una mappa all'altra.
+
+### 3.2 Il confronto con il fork
+
+Come nelle sessioni precedenti, un programma Rust solo nel container fa la stessa parte del gioco e scrive una traccia; le impronte devono essere uguali.
+
+- **`--run-items`**: dalla mappa 3, una serie fissa di spostamenti intorno all'Avatar: prendere cose dalla mappa e metterle nello zaino, posarle di nuovo, indossarne una e toglierla, dividere un mucchio e riunirlo, una cosa troppo lontana (lanciata) e una che non si può prendere (rifiutata). Per ognuno la traccia scrive il risultato e gli eventi partiti; alla fine il salvataggio, confrontato come in `--save-check`.
+- La **prova completa** passa da 16 a **17 righe**.
+
+### 3.3 Da scegliere per il maintainer
+
+**3.3.1 Cosa c'è nelle Opzioni.**
+
+- **A (consigliata): poche voci.** Musica, effetti, voci (sì o no ciascuna), volume, schermo intero e la scala della finestra; si salvano in `games/u8/opzioni.txt` e valgono anche alla partenza successiva. È quello che serve per giocare.
+- **B: come il fork.** Circa venti voci: anche il tipo di ridimensionamento, i caratteri leggibili per i dialoghi, la luminosità, il mouse per mancini, i trucchi dell'originale, l'arrampicata classica o migliorata, le borse "comode". Molte toccano parti che in Kotlin non ci sono ancora (ridimensionamento, trucchi).
+- **C: niente Opzioni in questa sessione.** La voce resta spenta; si fa più avanti.
+
+**3.3.2 La partita nuova.**
+
+- **A (consigliata): come l'originale.** Alla partita nuova (e caricando "The Beginning..." dal diario) parte il filmato iniziale, poi il libro chiede il nome dell'Avatar ("Give thy name:"), poi la scena di Devon. Il nome è quello che dicono gli script e che resta nei salvataggi.
+- **B: si salta.** La partita comincia subito con la scena di Devon e il nome resta "Avatar"; il filmato si vede solo dal menu.
+
+## 4. Classi e risorse
+
+| # | Classe o file | Modulo | Cosa fa | Nuovo o cambiato |
+| --- | --- | --- | --- | --- |
+| 1 | `game/Items.kt` | `:engine-u8` | `Place`, `DropKind`, `moveItem`, `dropKind`, `canPickUp`, `withinReach`, `load`, `letGo`, `splitTo`, `splitOnto`, `merge`, `ontoAvatar`, `equip`, `stow`, `backpack`, `missile`, porting di `items.rs` | Nuovo |
+| 2 | `world/Equip.kt` | `:engine-u8` | `paperdollLook` (come si disegna una cosa indossata) | Cambiato |
+| 3 | `GumpWindows.kt` | `:shared-ui` | Le finestre aperte dagli script: contenuto, paperdoll, bottone e indicatore di vita e mana, cosa c'è sotto il mouse, dove si posa, dove si riaprono | Nuovo |
+| 4 | `Dragging.kt` | `:shared-ui` | Trascinare una cosa: ombra, puntatore, rilascio | Nuovo |
+| 5 | `QuantitySlider.kt` | `:shared-ui` | La barra della quantità per dividere un mucchio | Nuovo |
+| 6 | `FilmPlayer.kt`, `CreditsRoll.kt` | `:shared-ui` | Il filmato iniziale e i titoli di coda nel buffer | Nuovi |
+| 7 | `OptionsBook.kt`, `GameOptions.kt` | `:shared-ui` | Le opzioni (secondo la scelta 3.3.1) e il file dove si tengono | Nuovi |
+| 8 | `MenuBook.kt`, `WorldView.kt`, `WorldScreen.kt`, `GameSession.kt` | `:shared-ui` | Le voci nuove del menu, la pagina del nome (scelta 3.3.2), mouse e tasti per finestre e trascinare | Cambiati |
+| 9 | `RunItemsCommand.kt` | `:tools-extractor` | `--run-items`, la configurazione **prova oggetti**, una riga in più nella **prova completa** | Nuovo |
+
+## 5. Formati
+
+Nessun formato nuovo del gioco. Le opzioni (se la scelta 3.3.1 non è C) stanno in `games/u8/opzioni.txt`, righe `chiave = valore`, come il file del fork; le chiavi sconosciute si ignorano e quelle mancanti prendono il valore normale.
+
+## 6. Test
+
+| Test | Modulo | Gioco vero |
+| --- | --- | --- |
+| `ItemsTest`: portata, peso, spazio, mucchi divisi e uniti (al massimo 666), indossare in un posto libero | `:engine-u8` | No |
+| `RealItemsTest`: `--run-items` uguale al fork; dopo gli spostamenti il salvataggio si rilegge uguale | `:tools-extractor` | Sì |
+| `GumpWindowsTest`: una finestra si apre con le cose al loro posto, si sposta, si chiude e si riapre dov'era; il paperdoll mostra quello che l'Avatar indossa | `:shared-ui` | Sì |
+| `DraggingTest`: trascinare dallo zaino alla mappa, dalla mappa all'Avatar, oltre la portata (lancio) e dove non si può (croce rossa) | `:shared-ui` | Sì |
+| `MenuBookTest`: le voci nuove del menu aprono filmato, opzioni e titoli di coda | `:shared-ui` | No |
+
+## 7. Casi limite
+
+- **Una cosa che si trascina mentre il suo contenitore si chiude**: si lascia dove era.
+- **Lo zaino dentro lo zaino**, o una borsa dentro sé stessa: rifiutato.
+- **Troppo peso**: rifiutato con il motivo, come il fork ("That's too heavy.").
+- **Un mucchio diviso in una finestra piena**: la parte nuova va dove c'è posto, altrimenti resta unita.
+- **Cambiare mappa con finestre aperte**: si chiudono (già così dal blocco 2f-1, `GUMP_OPEN`).
+- **Salvare con una cosa in mano**: torna dov'era prima di salvare.
+
+## 8. Blocchi
+
+| Blocco | Cosa si fa | Cosa si vede alla fine |
+| --- | --- | --- |
+| 2g-1 | `Items.kt`: spostare, prendere, lasciare, dividere e unire, indossare, zaino, lancio, con gli eventi del fork | Nei test: le regole di portata, peso, spazio e mucchi |
+| 2g-2 | `--run-items` e la configurazione **prova oggetti** uguali al fork; prova completa con 17 righe | La traccia e il salvataggio sono uguali a quelli del fork |
+| 2g-3 | Le finestre: contenitori e paperdoll aperti dagli script, bottone e indicatore di vita e mana, guardare e usare dentro le finestre, spostarle | Nella finestra: doppio clic su una borsa o sull'Avatar |
+| 2g-4 | Trascinare, lanciare, croce rossa, barra della quantità | Nella finestra: le cose si spostano tra mappa, finestre e Avatar |
+| 2g-5 | Menu: filmato iniziale, titoli di coda, Opzioni (scelta 3.3.1), nome dell'Avatar (scelta 3.3.2) | **Prova del maintainer**: **prova completa** e **finestra** |
+
+Se un blocco viene grosso si divide in due pezzi (a e b), come nelle sessioni 11 e 12.
