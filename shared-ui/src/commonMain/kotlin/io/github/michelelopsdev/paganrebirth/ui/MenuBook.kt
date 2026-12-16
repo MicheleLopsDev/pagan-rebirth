@@ -1,0 +1,202 @@
+package io.github.michelelopsdev.paganrebirth.ui
+
+import io.github.michelelopsdev.paganrebirth.engine.render.FrameBuffer
+import io.github.michelelopsdev.paganrebirth.engine.render.GameFont
+import io.github.michelelopsdev.paganrebirth.engine.render.ScreenRect
+import io.github.michelelopsdev.paganrebirth.engine.render.SpriteSheet
+import io.github.michelelopsdev.paganrebirth.engine.render.TextPainter
+
+/**
+ * Il menu del gioco disegnato con la grafica originale (docs/21, blocco 2e-4; `menu.rs` del fork rifatto sul nostro
+ * buffer): il libro con le sue voci (Esc) e la domanda per uscire (Alt-X, o la voce Esci). Per ora funziona solo Esci;
+ * Leggi e Scrivi nel diario arrivano con il blocco 2e-5, le altre voci con la sessione 12 (scelta 3.3.2 A). Senza
+ * Compose, così si prova nei test. Tutte le misure sono in pixel del gioco, come nel DOS a 320 x 200.
+ */
+class MenuBook(private val gumps: (Int) -> SpriteSheet?, private val fonts: (Int) -> GameFont?) {
+    /** Le pagine: il libro, la domanda per uscire. */
+    enum class Page { MAIN, QUIT }
+
+    /** Quello che ha scelto il giocatore. */
+    enum class Action { CLOSE, QUIT }
+
+    /** La pagina aperta; null: il menu è chiuso. */
+    var page: Page? = null
+        private set
+
+    /** Il nome dell'Avatar, sotto il logo. */
+    var avatar: String = ""
+
+    /** La domanda per uscire è venuta dal libro (No torna lì, non fuori). */
+    private var quitFromBook = false
+
+    /** Dove sono le voci e i bottoni nell'ultima immagine, e quello sotto il mouse. */
+    private var hits: List<Pair<ScreenRect, Hit>> = emptyList()
+    private var hover: Hit? = null
+
+    private sealed interface Hit {
+        data class Entry(val k: Int) : Hit
+        data object Yes : Hit
+        data object No : Hit
+    }
+
+    val isOpen: Boolean get() = page != null
+
+    /** Dove sono, nell'ultima immagine, le voci del libro (o Sì e No della domanda), in pixel del buffer. */
+    val targets: List<ScreenRect> get() = hits.map { it.first }
+
+    /** Apre [p] (dal libro la domanda per uscire si disegna sopra il libro). */
+    fun open(p: Page) {
+        if (p == Page.QUIT) quitFromBook = page == Page.MAIN
+        page = p
+        hover = null
+    }
+
+    fun close() {
+        page = null
+        hover = null
+    }
+
+    /** Indietro di un livello (Esc, tasto destro): domanda → libro (se veniva da lì) → chiuso. */
+    fun back() {
+        when {
+            page == Page.QUIT && quitFromBook -> open(Page.MAIN)
+            else -> close()
+        }
+    }
+
+    /** Esc: apre il libro se il menu è chiuso, se no torna indietro. Restituisce [Action.CLOSE] se si è chiuso. */
+    fun escape(): Action? {
+        if (!isOpen) {
+            open(Page.MAIN)
+            return null
+        }
+        back()
+        return if (isOpen) null else Action.CLOSE
+    }
+
+    /** Il mouse sul punto ([x], [y]) del buffer. True se la voce illuminata è cambiata. */
+    fun hover(x: Int, y: Int): Boolean {
+        val h = hit(x, y)
+        val changed = h != hover
+        hover = h
+        return changed
+    }
+
+    /** Un clic nel punto ([x], [y]) del buffer. */
+    fun click(x: Int, y: Int): Action? = hit(x, y)?.let(::act)
+
+    /** I tasti da 1 a 6 nel libro scelgono una voce; S/Y o Invio e N nella domanda per uscire. */
+    fun number(n: Int): Action? = if (page == Page.MAIN && n in 1..ENTRIES) entry(n - 1) else null
+
+    fun yes(): Action? = if (page == Page.QUIT) Action.QUIT else null
+
+    fun no(): Action? = if (page == Page.QUIT) act(Hit.No) else null
+
+    private fun hit(x: Int, y: Int): Hit? = hits.firstOrNull { (r, _) -> x >= r.x && x < r.x + r.width && y >= r.y && y < r.y + r.height }?.second
+
+    private fun act(h: Hit): Action? = when (h) {
+        is Hit.Entry -> entry(h.k)
+        Hit.Yes -> Action.QUIT
+        Hit.No -> {
+            back()
+            if (isOpen) null else Action.CLOSE
+        }
+    }
+
+    /** Una voce del libro (da 0, numerate nel libro da 1): per ora solo Esci (5). */
+    private fun entry(k: Int): Action? {
+        if (k == QUIT_ENTRY) open(Page.QUIT)
+        return null
+    }
+
+    /** Disegna il menu sopra la vista [target]. */
+    fun draw(target: FrameBuffer) {
+        val p = page ?: return
+        val vw = target.width
+        val vh = target.height
+        if (p == Page.QUIT) {
+            // Sopra il libro quando viene da lì, come lo disegna l'originale.
+            if (quitFromBook) drawBook(target, vw, vh, lit = false) else TextPainter.shade(target, 0, 0, vw, vh)
+            drawQuit(target, vw, vh)
+            return
+        }
+        drawBook(target, vw, vh, lit = true)
+    }
+
+    /** Il libro centrato (un po' più su e più a destra, come nel DOS), con il logo, il nome e le voci. */
+    private fun drawBook(target: FrameBuffer, vw: Int, vh: Int, lit: Boolean) {
+        TextPainter.shade(target, 0, 0, vw, vh)
+        val bx = (vw - BOOK_W) / 2 + BOOK_RIGHT
+        val by = maxOf((vh - BOOK_H) / 2 - BOOK_LIFT, 0)
+        draw(target, BOOK, 0, bx, by)
+        // Come il MenuGump di ScummVM: il logo in cima alla pagina sinistra con il nome sotto, le voci a 14 di distanza
+        // da 18 in giù sulla destra.
+        val logoX = bx + LEFT_X + (LEFT_W - LOGO_W) / 2
+        draw(target, LOGO, 0, logoX, by + 10)
+        if (avatar.isNotEmpty()) {
+            fonts(NAME_FONT)?.render(listOf(avatar))?.let { TextPainter.draw(target, it, logoX + (LOGO_W - it.width) / 2, by + 117) }
+        }
+        val found = mutableListOf<Pair<ScreenRect, Hit>>()
+        for (k in 0 until ENTRIES) {
+            val h = Hit.Entry(k)
+            val on = lit && hover == h
+            found += draw(target, ENTRY_ART, 2 * k + if (on) 1 else 0, bx + BOOK_W / 2 + 13, by + 18 + k * 14) to h
+        }
+        hits = found
+    }
+
+    /** "Uscire dal gioco?": la finestra al centro, la domanda in cima, Sì e No sotto. */
+    private fun drawQuit(target: FrameBuffer, vw: Int, vh: Int) {
+        val window = size(QUIT_WINDOW)
+        val x = (vw - window.first) / 2
+        val y = (vh - window.second) / 2
+        draw(target, QUIT_WINDOW, 0, x, y)
+        draw(target, QUIT_ASK, 0, x + (window.first - size(QUIT_ASK).first) / 2, y + 5)
+        val yes = draw(target, QUIT_YES, if (hover == Hit.Yes) 1 else 0, x + BUTTON_IN, y + BUTTON_DOWN)
+        val no = draw(target, QUIT_NO, if (hover == Hit.No) 1 else 0, x + window.first - BUTTON_IN - size(QUIT_NO).first, y + BUTTON_DOWN)
+        hits = listOf(yes to Hit.Yes, no to Hit.No)
+    }
+
+    /** Disegna il fotogramma [frame] del gump [gump] con l'origine in ([x], [y]); il rettangolo che copre. */
+    private fun draw(target: FrameBuffer, gump: Int, frame: Int, x: Int, y: Int): ScreenRect {
+        val sheet = gumps(gump)
+        val f = sheet?.frames?.getOrNull(frame)?.takeUnless { it.isEmpty } ?: return ScreenRect(x, y, 0, 0)
+        sheet.draw(frame, x, y, false, target)
+        return ScreenRect(x - f.xoff, y - f.yoff, f.width, f.height)
+    }
+
+    private fun size(gump: Int): Pair<Int, Int> = gumps(gump)?.frames?.getOrNull(0)?.let { it.width to it.height } ?: (0 to 0)
+
+    companion object {
+        /** I gump di U8GUMPS.FLX: il libro, il logo, le voci (il fotogramma 2k è la voce k, 2k + 1 la stessa illuminata). */
+        const val BOOK = 35
+        const val LOGO = 32
+        const val ENTRY_ART = 37
+
+        /** La domanda per uscire: finestra, domanda, Sì e No (fotogramma 0 su, 1 premuto). */
+        const val QUIT_WINDOW = 17
+        const val QUIT_ASK = 18
+        const val QUIT_YES = 47
+        const val QUIT_NO = 50
+
+        /** Le voci del libro (sei: le altre due compaiono solo a gioco finito) e quella di Esci. */
+        const val ENTRIES = 6
+        const val QUIT_ENTRY = 5
+
+        /** Misure del libro e della pagina sinistra, e di quanto l'originale lo disegna più su e più a destra (DOS). */
+        private const val BOOK_W = 307
+        private const val BOOK_H = 158
+        private const val BOOK_LIFT = 11
+        private const val BOOK_RIGHT = 4
+        private const val LEFT_X = 36
+        private const val LEFT_W = 110
+        private const val LOGO_W = 99
+
+        /** I bottoni Sì e No: quanto dentro dai lati e quanto giù dalla cima. */
+        private const val BUTTON_IN = 18
+        private const val BUTTON_DOWN = 41
+
+        /** Il carattere del nome dell'Avatar. */
+        private const val NAME_FONT = 6
+    }
+}

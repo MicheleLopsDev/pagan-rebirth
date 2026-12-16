@@ -19,7 +19,7 @@ fun main() {
             title = EngineInfo.NAME,
             state = rememberWindowState(width = 1280.dp, height = 800.dp),
         ) {
-            PaganApp(opening, folder.path)
+            PaganApp(opening, folder.path, onQuit = ::exitApplication)
         }
     }
 }

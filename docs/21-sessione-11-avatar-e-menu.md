@@ -251,3 +251,19 @@ Nel gioco non cambia ancora niente: il pathfinder lo userà `Walk` nel blocco 2e
 
 **Test**: 315 in tutto (`:tools-extractor` 56). Nuovo `RealWalkTest` (2): le 234 camminate uguali al fork; una camminata chiesta da uno script nel tick porta il personaggio alla meta e fa riprendere lo script.
 
+## Blocco 2e-4: fatto
+
+**Codice**:
+
+| File | Cosa c'è |
+| --- | --- |
+| `:shared-ui` `MenuBook.kt` (nuovo) | Il menu del gioco (da `menu.rs` del fork, rifatto sul nostro buffer di pixel con i gump estratti): il libro (gump 35) un po' più su e più a destra del centro come nel DOS, il logo (32) con il nome dell'Avatar sotto, le sei voci (37) a 14 di distanza che si illuminano sotto il mouse; la domanda "are you sure you want to quit?" (17, 18) con yes e no (47, 50), disegnata sopra il libro se viene da lì. Esc torna indietro di un livello |
+| `:shared-ui` `WorldView.kt`, `WorldScreen.kt`, `GameSession.kt` | Esc apre il menu (e torna indietro), Alt-X apre la domanda; con il menu aperto il gioco è fermo e i tasti vanno solo al menu: i numeri da 1 a 6 scelgono una voce, S, Y o Invio dicono sì, N dice no; un clic sceglie, il tasto destro torna indietro. Aprendo il menu l'Avatar si ferma |
+| `:desktop` `Main.kt` | Sì chiude la finestra |
+
+**Le voci**: per ora funziona Esci (6). Leggi e Scrivi nel diario (2 e 3) arrivano con il blocco 2e-5; Filmato iniziale, Opzioni e Titoli di coda (1, 4, 5) si vedono ma non fanno niente fino alla sessione 12 (scelta 3.3.2 A).
+
+**Test**: 318 in tutto (`:shared-ui` 20). Nuovo `MenuBookTest` (3, con la cartella estratta): Esc apre il libro con sei voci una sotto l'altra a 14 di distanza e il gioco si ferma, una voce che non fa ancora niente lascia il libro aperto, Esc lo chiude; la voce Esci (con un clic) chiede, No torna al libro, Sì esce; Alt-X chiede, No o Esc tornano al gioco.
+
+**Nella finestra** (provata nel container): dopo "Goodbye." Esc apre il libro come l'originale, con "Avatar" sotto il logo; 6 apre la domanda sopra il libro; Y chiude la finestra.
+

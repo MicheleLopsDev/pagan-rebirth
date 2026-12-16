@@ -37,6 +37,9 @@ class GameSession(game: ExtractedGame, val map: Int, val overlay: ScriptOverlay,
     /** In questa mappa c'è l'Avatar da guidare. */
     val hasAvatar: Boolean get() = game?.avatar != null
 
+    /** Il nome dell'Avatar (per il libro del menu). */
+    val avatarName: String get() = game?.vm?.avatarName ?: ""
+
     /** Dove guarda la telecamera del gioco (seguendo l'Avatar o una scena); null senza script o fuori dalla mappa. */
     fun focus(): WorldAt? = game?.camera?.focus(world)
 

@@ -37,6 +37,9 @@ class WorldView(
     private val fonts = HashMap<Int, GameFont?>()
     private val gumps = HashMap<Int, SpriteSheet?>()
 
+    /** Il menu del gioco (Esc) e la domanda per uscire (Alt-X): aperto, il gioco è fermo. */
+    val menu = MenuBook({ gumps.getOrPut(it) { game.gump(it, decode) } }, { fonts.getOrPut(it) { game.font(it, decode) } })
+
 
     var map: Int = avatar?.first?.takeIf { it in maps } ?: maps.firstOrNull() ?: 0
         private set
@@ -94,6 +97,7 @@ class WorldView(
         // I colori del gioco e lo schermo capovolto, su tutto come nel fork.
         live?.colours()?.let { FadePainter.apply(target, it) }
         live?.let { FadePainter.invert(target, it.inverted()) }
+        menu.draw(target)
         // Il rettangolo comincia a un pixel intero: lo spostamento rimette il centro nel mezzo della finestra.
         val exactLeft = camera.centreX - width / zoom / 2
         val exactTop = camera.centreY - height / zoom / 2
@@ -106,6 +110,7 @@ class WorldView(
     /** Passa il tempo del gioco ([seconds] veri). True se c'è da ridisegnare. */
     fun update(seconds: Float): Boolean {
         val live = liveSession() ?: return false
+        if (menu.isOpen) return false // (con il menu aperto il gioco è fermo)
         val changed = live.update(seconds, controls::input)
         // La vista va dove la porta il gioco quando la sua telecamera si sposta (l'Avatar, una scena); in mezzo si
         // può guardare in giro con i tasti.
@@ -125,6 +130,10 @@ class WorldView(
     fun click(x: Float, y: Float, double: Boolean): Boolean {
         val live = liveSession() ?: return false
         val (bx, by) = bufferPoint(x, y) ?: return false
+        if (menu.isOpen) {
+            menuAction(menu.click(bx, by))
+            return true
+        }
         if (live.clickOverlay(bx, by)) return true
         val view = lastView ?: return false
         val hit = Picker.pick(live.scene, ::sheet, view.x + bx, view.y + by, cutaway) ?: return false
@@ -140,13 +149,45 @@ class WorldView(
     fun hover(x: Float, y: Float): Boolean {
         val live = liveSession() ?: return false
         val (bx, by) = bufferPoint(x, y) ?: return false
+        if (menu.isOpen) return menu.hover(bx, by)
         lastView?.let { controls.pointAt(bx, by, it.width, it.height) }
         return live.overlay.hover(bx, by)
     }
 
-    /** Il tasto destro del mouse premuto o lasciato: tenuto, l'Avatar va verso il puntatore. */
+    /** Il tasto destro del mouse premuto o lasciato: tenuto, l'Avatar va verso il puntatore; nel menu torna indietro. */
     fun moveButton(pressed: Boolean) {
+        if (menu.isOpen) {
+            if (pressed) menuAction(if (menu.isOpen) menu.escape() else null)
+            return
+        }
         controls.moveButton = pressed && guiding
+    }
+
+    /** Si chiede di uscire dal gioco (Sì nella domanda): chi apre la finestra la chiude. */
+    var onQuit: () -> Unit = {}
+
+    /** Esc: apre il menu, o torna indietro di un livello. */
+    fun escape() {
+        if (liveSession() == null) return
+        controls.release() // (l'Avatar si ferma: i tasti tenuti non contano più)
+        menuAction(menu.escape())
+    }
+
+    /** Alt-X: la domanda per uscire. */
+    fun askQuit() {
+        controls.release()
+        menu.open(MenuBook.Page.QUIT)
+    }
+
+    /** Un tasto con il menu aperto: i numeri scelgono una voce, S/Y o Invio e N rispondono alla domanda. */
+    fun menuNumber(n: Int) = menuAction(menu.number(n))
+
+    fun menuYes() = menuAction(menu.yes())
+
+    fun menuNo() = menuAction(menu.no())
+
+    private fun menuAction(a: MenuBook.Action?) {
+        if (a == MenuBook.Action.QUIT) onQuit()
     }
 
     /** In questa mappa i tasti di movimento guidano l'Avatar (se no spostano la vista). */
@@ -175,8 +216,8 @@ class WorldView(
         val roofs = cutaway?.let { "tagliati sopra ${it + 1}" } ?: "tutti"
         val empty = if (isEmpty) " · niente da mostrare" else ""
         val live = when {
-            guiding -> " · tasto destro o frecce: cammina (Maiuscolo: corre) · Spazio o due tasti: salta · clic: guarda, doppio clic: usa"
-            liveSession() != null -> " · clic: guarda, doppio clic: usa"
+            guiding -> " · tasto destro o frecce: cammina (Maiuscolo: corre) · Spazio o due tasti: salta · clic: guarda, doppio clic: usa · Esc: menu"
+            liveSession() != null -> " · clic: guarda, doppio clic: usa · Esc: menu"
             else -> ""
         }
         return "Mappa $map · x ${2 * sx + 4 * sy} y ${4 * sy - 2 * sx} · zoom $zoomText · tetti: $roofs$empty$live"
@@ -189,6 +230,7 @@ class WorldView(
         audio?.stopAll()
         val overlay = ScriptOverlay({ fonts.getOrPut(it) { game.font(it, decode) } }, { gumps.getOrPut(it) { game.gump(it, decode) } })
         session = GameSession(game, newMap, overlay, audio)
+        menu.avatar = session.avatarName
         scene = session.scene
         painter = WorldPainter(scene) { sheet(it) }
         val bounds = scene.bounds()

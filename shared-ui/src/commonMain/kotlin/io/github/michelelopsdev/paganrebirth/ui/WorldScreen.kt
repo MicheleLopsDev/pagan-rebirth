@@ -26,6 +26,7 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.FilterQuality
 import androidx.compose.ui.input.key.Key
+import androidx.compose.ui.input.key.isAltPressed
 import androidx.compose.ui.input.key.KeyEventType
 import androidx.compose.ui.input.key.key
 import androidx.compose.ui.input.key.onKeyEvent
@@ -46,12 +47,12 @@ import kotlin.math.roundToInt
 
 /** La finestra del gioco: il mondo se la cartella estratta va bene, altrimenti un messaggio che dice cosa fare. */
 @Composable
-fun PaganApp(opening: Opening, folder: String) {
+fun PaganApp(opening: Opening, folder: String, onQuit: () -> Unit = {}) {
     when (opening) {
         is Opening.Ready -> {
             val audio = remember(opening) { GameAudio(opening.game, platformAudio()) }
             DisposableEffect(audio) { onDispose { audio.close() } }
-            WorldScreen(remember(opening) { WorldView(opening.game, audio = audio) })
+            WorldScreen(remember(opening) { WorldView(opening.game, audio = audio).also { it.onQuit = onQuit } })
         }
         Opening.Missing -> Message("Nella cartella $folder non c'è un gioco estratto.\nLancia la configurazione \"estrai tutto\" e riapri la finestra.")
         is Opening.Outdated -> Message(
@@ -72,8 +73,8 @@ private fun Message(text: String) {
  * Il mondo: rotella o + e - per lo zoom, PagSu e PagGiù per cambiare mappa, T per i tetti, trascinare con il mouse per
  * guardare in giro. Sulla mappa dell'Avatar lo si guida con il tasto destro tenuto o con frecce e WASD (Maiuscolo per
  * correre), Spazio o tutti e due i tasti saltano, un clic guarda e un doppio clic usa; nelle altre mappe frecce e WASD
- * spostano la vista. Le risposte si scelgono con il mouse o con i tasti da 1 a 9. Si ridisegna solo quando qualcosa
- * cambia.
+ * spostano la vista. Le risposte si scelgono con il mouse o con i tasti da 1 a 9. Esc apre il menu del gioco (e torna
+ * indietro), Alt-X chiede se uscire; con il menu aperto il gioco è fermo. Si ridisegna solo quando qualcosa cambia.
  */
 @Composable
 fun WorldScreen(view: WorldView) {
@@ -111,6 +112,29 @@ fun WorldScreen(view: WorldView) {
                 .focusRequester(focus)
                 .focusable()
                 .onKeyEvent { event ->
+                    if (event.type == KeyEventType.KeyDown && event.key == Key.Escape) {
+                        view.escape()
+                        changed()
+                        return@onKeyEvent true
+                    }
+                    if (event.type == KeyEventType.KeyDown && event.key == Key.X && event.isAltPressed) {
+                        view.askQuit()
+                        changed()
+                        return@onKeyEvent true
+                    }
+                    if (view.menu.isOpen) {
+                        // Con il menu aperto i tasti vanno solo a lui.
+                        if (event.type == KeyEventType.KeyDown) {
+                            val number = NUMBER_KEYS.indexOf(event.key)
+                            when {
+                                number >= 0 -> view.menuNumber(number + 1)
+                                event.key == Key.Y || event.key == Key.S || event.key == Key.Enter -> view.menuYes()
+                                event.key == Key.N -> view.menuNo()
+                            }
+                            changed()
+                        }
+                        return@onKeyEvent true
+                    }
                     val move = MOVE_KEYS[event.key]
                     if (move != null && view.guiding && event.type != KeyEventType.Unknown) {
                         return@onKeyEvent view.controls.key(move, event.type == KeyEventType.KeyDown)
@@ -162,7 +186,7 @@ fun WorldScreen(view: WorldView) {
                             val pointer = event.changes.firstOrNull() ?: continue
                             when (event.type) {
                                 PointerEventType.Press -> {
-                                    if (event.buttons.isPrimaryPressed && event.buttons.isSecondaryPressed && view.guiding) {
+                                    if (event.buttons.isPrimaryPressed && event.buttons.isSecondaryPressed && view.guiding && !view.menu.isOpen) {
                                         // Tutti e due i tasti: salta (e non è un clic).
                                         pressed = null
                                         view.moveButton(true)
@@ -170,6 +194,7 @@ fun WorldScreen(view: WorldView) {
                                     } else if (event.buttons.isSecondaryPressed) {
                                         if (view.hover(pointer.position.x, pointer.position.y)) changed()
                                         view.moveButton(true)
+                                        changed()
                                     } else {
                                         pressed = pointer.position
                                     }

@@ -36,6 +36,7 @@
 | 2026-12-13 | Sessione 5, blocco 1e-3: `AudioExtractor`, `--extract-only audio`, configurazione **estrai audio**, prova completa con l'audio (sette righe). Fine della sessione 5 | [Sessione 5](15-sessione-5-suoni-parlato-musica.md#blocco-1e-3-fatto-da-provare-con-prova-completa) |
 | 2026-12-15 | Documento della sessione 6 (filmati, armi, catalogo, `--extract`): 294 + 410 immagini dei filmati, 15 armi in `U8.EXE`; `--compare` tolto, prova sul telefono spostata alla fase 4 | [Sessione 6](16-sessione-6-filmati-armi-catalogo.md) |
 | 2026-12-15 | Sessione 6, blocco 1f-1: `Skf`, `FilmScreen`, `WeaponTable`; i due filmati e le 15 armi si leggono | [Sessione 6](16-sessione-6-filmati-armi-catalogo.md#blocco-1f-1-fatto) |
+| 2026-12-16 | Sessione 11, blocco 2e-4: il menu del gioco (`MenuBook`) con la grafica originale: Esc apre il libro, Esci e Alt-X chiedono "are you sure you want to quit?"; con il menu aperto il gioco è fermo | [Sessione 11](21-sessione-11-avatar-e-menu.md#blocco-2e-4-fatto) |
 | 2026-12-16 | Sessione 11, blocco 2e-3b: le camminate degli script (`Walk`, da `npc.rs`) nel tick, come il pathfinder dell'originale; 234 camminate nelle mappe 3 e 40 uguali al fork | [Sessione 11](21-sessione-11-avatar-e-menu.md#blocco-2e-3b-fatto) |
 | 2026-12-16 | Sessione 11, blocco 2e-3a (il 2e-3 diviso in due su richiesta del maintainer): la ricerca della strada (`Pathfinder`, da `path.rs`), 432 strade nelle mappe 3 e 40 uguali al fork | [Sessione 11](21-sessione-11-avatar-e-menu.md#blocco-2e-3a-fatto) |
 | 2026-12-16 | Sessione 11, blocco 2e-2: salti, arrampicate e cadute (`Gravity`): l'Avatar salta (Spazio o i due tasti del mouse), si arrampica, si aggrappa alle sporgenze, cade dai bordi e si fa male da 80 in su; sbattere fa male, la fatica fa crescere forza e destrezza; `--run-avatar` con salti e cadute uguale al fork; 8 test da `climbing.rs` | [Sessione 11](21-sessione-11-avatar-e-menu.md#blocco-2e-2-fatto) |
@@ -74,12 +75,12 @@
 ## In corso
 
 - Sessione 10 finita nel codice; la finestra è stata provata dal maintainer, manca la conferma delle 13 righe `[OK]` della prova completa.
-- Sessione 11 (scelte tutte A): blocchi 2e-1, 2e-2, 2e-3a e 2e-3b fatti, prossimo 2e-4 (il menu con Esc e la domanda per uscire).
+- Sessione 11 (scelte tutte A): blocchi 2e-1, 2e-2, 2e-3a, 2e-3b e 2e-4 fatti, prossimo 2e-5 (il diario: salvare e caricare).
 - Revisione dei documenti da parte del maintainer.
 
 ## Prossimi passi
 
-1. Blocchi 2e-4 e 2e-5 della [sessione 11](21-sessione-11-avatar-e-menu.md#8-blocchi), poi la prova del maintainer.
+1. Blocco 2e-5 della [sessione 11](21-sessione-11-avatar-e-menu.md#8-blocchi), poi la prova del maintainer.
 2. Dopo: sessione 12 (orari dei personaggi, cambi di mappa, inventario, le altre voci del menu), poi il combattimento.
 
 ## Decisioni aperte
