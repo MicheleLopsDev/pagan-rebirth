@@ -3,7 +3,6 @@ package io.github.michelelopsdev.paganrebirth.engine.game
 
 import io.github.michelelopsdev.paganrebirth.engine.data.ActorAction
 import io.github.michelelopsdev.paganrebirth.engine.data.ItemFlag
-import io.github.michelelopsdev.paganrebirth.engine.data.MapItem
 import io.github.michelelopsdev.paganrebirth.engine.usecode.UsecodeEvent
 import io.github.michelelopsdev.paganrebirth.engine.world.Dmg
 import io.github.michelelopsdev.paganrebirth.engine.world.Geom
@@ -444,15 +443,6 @@ private fun GameTick.strikeRange(id: Int, dir: Int, step: Int): Int {
 private fun GameTick.stance(id: Int, dir: Int) {
     if (world.play(id, ActorAction.COMBAT_STAND, dir) == null) world.play(id, ActorAction.STAND, dir)
 }
-
-/** Quanti [shape] vivi ci sono entro [range] da [it]. */
-internal fun GameTick.near(shape: Int, it: MapItem, range: Int): Int = world.area(it.x, it.y, range).count { o ->
-    val t = world.get(o)
-    t != null && t.shape == shape && dist(t, it) <= range && stats[o]?.dead != true && !world.isVoid(o)
-}
-
-private fun dist(a: MapItem, b: MapItem) =
-    maxOf(kotlin.math.abs(a.x - b.x), kotlin.math.abs(a.y - b.y), kotlin.math.abs(a.z - b.z))
 
 /** Un tick di chi si finge morto (Actor::setFeignDeath): caduto, si rialza; e degli storditi che rinvengono. */
 internal fun GameTick.feign() {

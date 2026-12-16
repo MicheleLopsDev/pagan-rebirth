@@ -84,9 +84,12 @@ internal class Flare(val at: Triple<Int, Int, Int>, var ticks: Int = 0, var fiel
 internal fun GameTick.swing(who: Int, dir: Int, range: Int): Boolean {
     val target = swingTarget(who, dir, range) ?: return false
     receiveHit(target, who, dir, 0, 0)
-    // (hitAnimCall di ANIMCALL.C: il teschio che va a segno scoppia, con la sessione dei mostri; l'arma dell'Avatar,
-    // non col calcio, ha il suo effetto.)
-    if (world.get(who)?.shape == 1 && avatar?.lastAction() != ActorAction.KICK) weaponStrikes(who, target, dir)
+    // (hitAnimCall di ANIMCALL.C: il teschio che va a segno scoppia; l'arma dell'Avatar, non col calcio, ha il suo
+    // effetto.)
+    when (world.get(who)?.shape) {
+        Monsters.SKULL -> skullBursts(who)
+        1 -> if (avatar?.lastAction() != ActorAction.KICK) weaponStrikes(who, target, dir)
+    }
     return true
 }
 
@@ -402,13 +405,14 @@ private fun GameTick.damageBy(by: Int): Int {
 
 /**
  * [id] muore (per un colpo di tipo [kind]): cade, smette di camminare e combattere. La morte dell'Avatar finisce la
- * partita (la schermata arriva nella sessione 15); quello che i mostri lasciano arriva con i mostri.
+ * partita (la schermata arriva nella sessione 15). Lascia quello che lascia la sua specie (Spawn.kt).
  */
 internal fun GameTick.die(id: Int, facing: Int, kind: Int) {
     stats[id]?.let { stats[id] = it.copy(dead = true, hp = 0) }
     // Ogni suo processo finisce (killAllButDeathAnim di ITEM.C); quello che recita è sostituito dalla caduta.
     endProcs(id)
     stopWalking(id)
+    val target = world.target(id) // (chi si rialza torna contro di lui)
     world.setInCombat(id, false)
     // Un tipo senza morte in ANIM.DAT ma con un rialzarsi (shape 209): quello all'indietro lo stende.
     val shape = world.get(id)?.shape ?: 0
@@ -426,8 +430,9 @@ internal fun GameTick.die(id: Int, facing: Int, kind: Int) {
     // Un nemico dell'Avatar a terra mentre lui combatte: una fanfara.
     val foe = stats[id]?.let { s -> stats[AVATAR]?.let { s.isEnemy(it) } } == true
     if (foe && world.inCombat(AVATAR)) vm.events.addLast(UiEvent.Victory)
-    // A terra per sempre, non recita più niente (receiveHit di ITEM.C).
-    stats[id]?.let { stats[id] = it.copy(animLock = true) }
+    monsterDied(id, kind, target)
+    // A terra per sempre, non recita più niente (receiveHit di ITEM.C: non chi si rialza).
+    if (rising.none { it.id == id }) stats[id]?.let { stats[id] = it.copy(animLock = true) }
     monster(id)?.burstsInto?.let { burst(id, it) }
 }
 

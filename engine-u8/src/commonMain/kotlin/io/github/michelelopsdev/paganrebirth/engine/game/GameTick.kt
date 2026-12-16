@@ -144,6 +144,9 @@ class GameTick(
     /** I fuochi lasciati dalla Flame Sting. */
     internal val flares = mutableListOf<Flare>()
 
+    /** I morti che si rialzeranno (Spawn.kt). */
+    internal val rising = mutableListOf<Rising>()
+
     init {
         world.classic = true // (arrampicarsi come il DOS, la scelta predefinita del fork)
         world.clearFlag(ItemFlag.GUMP_OPEN) // (le finestre aperte di un salvataggio non tornano)
@@ -264,7 +267,7 @@ class GameTick(
         clock++
         val aloft = world.tickActing(flights.map { it.id })
         finishEnded()
-        world.people.calls.clear() // (fantasmi e teschi: combattimento)
+        animCalls()
         for (id in world.people.gone.toList().also { world.people.gone.clear() }) vanish(id)
         for (id in world.animate(tick)) if (world.isFast(id)) trigger(id, UsecodeEvent.ANIM)
         for (h in eggs.check(world)) when (h) {
@@ -278,6 +281,7 @@ class GameTick(
         schedule()
         walk()
         loiter()
+        rise()
         heal()
         tickFlares()
         world.tickSprites()
@@ -325,6 +329,12 @@ class GameTick(
     }
 
     private fun runScripts() {
+        // I posti liberi per createActor degli script: le altre mappe cambiano solo col cambio di mappa, e lo script
+        // controlla quella di adesso; una volta al secondo basta.
+        if (tick % 30 == 0 || vm.freeNpcs.isEmpty()) {
+            vm.freeNpcs.clear()
+            vm.freeNpcs += freeNpcs()
+        }
         vm.minutes = clock / TICKS_PER_MINUTE
         vm.clock = clock
         vm.tick()
@@ -343,6 +353,8 @@ class GameTick(
                 is Request.SetDead -> stats[r.id]?.let { stats[r.id] = it.copy(dead = r.dead) }
                 is Request.Grow -> grow(r.stat, r.amount)
                 is Request.Feed -> feed(r.food)
+                is Request.Hatch -> hatchMonster(r.egg)
+                is Request.Created -> madeActor(r.id)
                 is Request.Loiter -> startLoitering(r.id)
                 is Request.SetHour -> {
                     clock = r.hours * TICKS_PER_MINUTE * 60
@@ -428,13 +440,15 @@ class GameTick(
     internal fun endProcs(id: Int) = vm.killItemProcesses(id, UsecodeVm.PROC_TYPE_ALL, 0)
 
     /** Una creatura messa via: fuori dalla mappa, il suo posto libero. */
-    internal fun putAway(id: Int) {
+    fun putAway(id: Int) {
         val it = world.get(id) ?: return
         endProcs(id)
         world.set(id, it.copy(flags = it.flags or ItemFlag.ETHEREAL))
         world.setVoid(id, true)
         world.setInCombat(id, false)
+        fights.remove(id)
         stopLoitering(id)
+        rising.removeAll { r -> r.id == id }
         stopWalking(id)
     }
 
