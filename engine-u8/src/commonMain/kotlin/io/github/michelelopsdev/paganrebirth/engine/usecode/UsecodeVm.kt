@@ -57,6 +57,13 @@ class UsecodeVm(
     /** L'Avatar in stasi: gira una scena, il giocatore non lo comanda. */
     var stasis = false
 
+    /** La matrice dei colori e la dissolvenza in corso (dissolvenze e temporali degli script). */
+    val fade = Fade()
+
+    /** Lo schermo capovolto e il processo che lo aspetta. */
+    val inverter = Inverter()
+    internal var inverterPid: Int? = null
+
     /** Come gli script chiamano l'Avatar (il nome scelto dal giocatore). */
     var avatarName = "Avatar"
 
@@ -100,6 +107,8 @@ class UsecodeVm(
     /** Fa girare tutti i processi pronti per un tick. */
     fun tick() {
         ticks++
+        fade.tick()
+        if (inverter.tick()) inverterPid?.let { inverterPid = null; terminate(it, 0) }
         val expired = processes.filter { p ->
             val body = p.body
             body is Body.Timer && !p.done && run {

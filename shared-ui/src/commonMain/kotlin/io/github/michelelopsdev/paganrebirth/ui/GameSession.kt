@@ -34,6 +34,12 @@ class GameSession(game: ExtractedGame, val map: Int, val overlay: ScriptOverlay)
     /** Dove guarda la telecamera del gioco (seguendo l'Avatar o una scena); null senza script o fuori dalla mappa. */
     fun focus(): WorldAt? = game?.camera?.focus(world)
 
+    /** La matrice dei colori del gioco adesso (dissolvenze, temporali, lampi); null senza script. */
+    fun colours(): IntArray? = game?.vm?.fade?.matrix
+
+    /** Quanto è capovolto lo schermo (0 dritto, 0x8000 capovolto). */
+    fun inverted(): Int = game?.vm?.inverter?.state ?: 0
+
     /**
      * Passa il tempo ([seconds] veri, al massimo un quarto di secondo per volta): un tick ogni trentesimo di secondo.
      * True se c'è da ridisegnare.

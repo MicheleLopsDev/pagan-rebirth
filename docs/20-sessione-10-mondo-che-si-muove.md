@@ -167,3 +167,20 @@ Come al solito l'assistente scrive tutto il codice, a blocchi, con un commit e u
 
 **Nella finestra** (provata nel container): aperta la mappa 3, la vista scivola verso Devon, che saluta e fa la sua domanda.
 
+## Blocco 2d-3: fatto
+
+**Codice**:
+
+| File | Cosa c'è |
+| --- | --- |
+| `:engine-u8` `usecode/Fade.kt` | `Fade`: la matrice dei colori (tre righe di rosso, verde, blu e costante, 0x800 = 1), le dissolvenze con la loro priorità, le 7 tinte (grigio, senza rosso, pioggia, tempesta di fuoco, saturato, due scambi di canali) e i colori pieni. `Inverter`: lo schermo che si capovolge, un passo ogni due tick, e l'intreccio delle righe a metà giro |
+| `:engine-u8` `usecode/PaletteIntrinsics.kt` | Le 7 funzioni native: `fadeToBlack`, `fadeFromBlack`, `fadeToWhite`, `fadeFromWhite`, `fadeToPaletteTransform`, `lightningBolt`, `invertScreen`. Ora le funzioni native sono **192 su 192** (le altre 4 righe della tabella non hanno funzione nemmeno nel fork) |
+| `:engine-u8` `usecode/UsecodeVm.kt` | La macchina tiene `fade` e `inverter` e li fa avanzare a ogni tick, prima dei timer, come il fork |
+| `:engine-u8` `render/FadePainter.kt` | Ricolora il buffer già disegnato con la matrice, come lo shader del fork, e lo capovolge |
+| `:shared-ui` `GameSession.kt`, `WorldView.kt` | La finestra applica colori e capovolgimento su tutto (mondo, frasi, domande e pagine) |
+| `:engine-u8` `game/OpeningRunner.kt` | La traccia di `--run-opening` ha anche le righe `P` (matrice dei colori) e `V` (capovolto) quando cambiano |
+
+**Confronto con il fork**: il programma Rust non lascia più fuori le funzioni della palette. `--run-world` ha una nuova impronta (alcune cose della mappa 3 aspettano una dissolvenza), di nuovo uguale al fork riga per riga. I primi 30 secondi della partita non usano la palette: la traccia di `--run-opening` resta la stessa.
+
+**Test**: 289 in tutto (`:engine-u8` 189, `:content-pack` 53, `:tools-extractor` 39, `:shared-ui` 8). Nuovi: `FadeTest` (dissolvenza a nero e ritorno con il lampo che aspetta, dal fork; le tinte; lo schermo capovolto e di nuovo dritto) e `FadePainterTest` (identità, nero, bianco, grigio, righe capovolte).
+

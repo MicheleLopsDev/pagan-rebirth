@@ -1,5 +1,6 @@
 package io.github.michelelopsdev.paganrebirth.engine.game
 
+import io.github.michelelopsdev.paganrebirth.engine.usecode.Fade
 import io.github.michelelopsdev.paganrebirth.engine.usecode.IntrinsicTable
 import io.github.michelelopsdev.paganrebirth.engine.usecode.Intrinsics
 import io.github.michelelopsdev.paganrebirth.engine.usecode.UiEvent
@@ -17,7 +18,7 @@ data class OpeningReport(val ticks: Int, val barks: Int, val asks: Int, val erro
  * riga, uguale a quella del programma di confronto con il fork (docs/20, punto 3.2): `T` il tick, `E` gli eventi
  * partiti, `C` e `=` le chiamate alle funzioni native, `Q` il lavoro chiesto, `U` quello che vede il giocatore (le
  * frasi si leggono subito, alle domande si dà l'ultima risposta), `S` i suoni dei fotogrammi, `D` le cose cambiate,
- * `K` dove guarda la telecamera quando cambia, `R` errori e processi alla fine.
+ * `K` dove guarda la telecamera quando cambia, `P` la matrice dei colori e `V` lo schermo capovolto quando cambiano, `R` errori e processi alla fine.
  */
 object OpeningRunner {
     const val TICKS = 900
@@ -33,6 +34,8 @@ object OpeningRunner {
         var barks = 0
         var asks = 0
         var focus: WorldAt? = null
+        var colours = Fade.IDENTITY
+        var inverted = 0
         repeat(ticks) {
             trace("T ${game.tick + 1}")
             game.step()
@@ -58,6 +61,15 @@ object OpeningRunner {
             if (f != focus) {
                 trace("K ${f?.let { "${it.first},${it.second},${it.third}" } ?: "-"}")
                 focus = f
+            }
+            val m = vm.fade.matrix
+            if (!m.contentEquals(colours)) {
+                trace("P ${m.joinToString(" ")}")
+                colours = m
+            }
+            if (vm.inverter.state != inverted) {
+                trace("V ${vm.inverter.state}")
+                inverted = vm.inverter.state
             }
         }
         trace("R ${vm.errors} ${vm.running()}")

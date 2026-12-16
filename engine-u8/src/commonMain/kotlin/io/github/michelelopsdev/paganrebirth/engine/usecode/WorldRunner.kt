@@ -15,7 +15,7 @@ data class WorldRunReport(val items: Int, val events: Int, val barks: Int, val a
  * vede il giocatore (le frasi si leggono subito, alle domande si dà l'ultima risposta), `Q` il lavoro per il gioco,
  * `R` errori e processi alla fine, `D` le cose cambiate. Le azioni dei personaggi vanno avanti davvero, un passo per
  * tick prima degli script ([tickActing]); camminate, telecamera ed effetti si danno per fatti subito
- * ([InstantRequests]). Le funzioni della palette non ci sono ancora e il fork per il confronto le lascia fuori.
+ * ([InstantRequests]). Ci sono tutte le funzioni native, anche quelle della palette.
  */
 object WorldRunner {
     const val RANGE = 2048

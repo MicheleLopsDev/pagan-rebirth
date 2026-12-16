@@ -4,6 +4,7 @@ import io.github.michelelopsdev.paganrebirth.content.ExtractedGame
 import io.github.michelelopsdev.paganrebirth.engine.data.MapItem
 import io.github.michelelopsdev.paganrebirth.engine.game.WorldAt
 import io.github.michelelopsdev.paganrebirth.engine.render.Camera
+import io.github.michelelopsdev.paganrebirth.engine.render.FadePainter
 import io.github.michelelopsdev.paganrebirth.engine.render.FrameBuffer
 import io.github.michelelopsdev.paganrebirth.engine.render.GameFont
 import io.github.michelelopsdev.paganrebirth.engine.render.MapScene
@@ -83,6 +84,9 @@ class WorldView(private val game: ExtractedGame, private val decode: (ByteArray)
         val live = liveSession()
         painter.paint(view, target, cutaway)
         live?.overlay?.draw(target) { id -> live.rectOf(id)?.let { ScreenRect(it.x - view.x, it.y - view.y, it.width, it.height) } }
+        // I colori del gioco e lo schermo capovolto, su tutto come nel fork.
+        live?.colours()?.let { FadePainter.apply(target, it) }
+        live?.let { FadePainter.invert(target, it.inverted()) }
         // Il rettangolo comincia a un pixel intero: lo spostamento rimette il centro nel mezzo della finestra.
         val exactLeft = camera.centreX - width / zoom / 2
         val exactTop = camera.centreY - height / zoom / 2
