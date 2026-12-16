@@ -62,6 +62,10 @@ object OpeningRunner {
         input: (Int) -> AvatarInput = { AvatarInput.NONE },
         /** Le altre mappe (come nel gioco vero: gli script vedono anche le persone che stanno lì). */
         source: WorldSource? = null,
+        /** L'orologio da cui si parte (`--run-travel` parte a pochi secondi dalle 10). */
+        startClock: Int = GameTick.NEW_GAME_CLOCK,
+        /** Prima di ogni tick (da 0): per chiedere lavoro al gioco come farebbe uno script (`--run-travel`). */
+        before: (GameTick, Int) -> Unit = { _, _ -> },
         /** Riceve la partita alla fine (per salvarla: `--save-check`). */
         finished: (GameTick) -> Unit = {},
         trace: (String) -> Unit = {},
@@ -70,7 +74,7 @@ object OpeningRunner {
             trace("C ${call.pid} ${call.number} ${call.args.toHex()}")
             IntrinsicTable.call(call).also { trace("= ${call.number} ${(it ?: 0).toLong() and 0xFFFFFFFFL}") }
         }
-        val game = GameTick(world, stats, usecode, logged, trace, newGame, source = source)
+        val game = GameTick(world, stats, usecode, logged, trace, newGame, startClock = startClock, source = source)
         val vm = game.vm
         world.takeDirty()
         var barks = 0
@@ -81,7 +85,9 @@ object OpeningRunner {
         var avatarLine = ""
         repeat(ticks) { t ->
             trace("T ${game.tick + 1}")
+            before(game, t)
             game.step(input(t))
+            val world = game.world // (la mappa dove si è adesso)
             while (vm.events.isNotEmpty()) {
                 val e = vm.events.removeFirst()
                 trace("U ${e.traceText()}")

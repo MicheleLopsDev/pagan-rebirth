@@ -39,9 +39,12 @@ private const val USAGE = """uso: tools-extractor <comando>
   --save-check [estratto]
                         salva nel formato dell'originale dopo l'inizio partita e la prova dell'Avatar,
                         confronta i byte con il fork e rilegge il salvataggio
+  --run-travel [estratto]
+                        orari e teletrasporti tra la mappa 3 e le altre, con salvataggio alla fine,
+                        e confronta traccia e salvataggio con quelli del fork
   --full-check [cartella] [uscita]
                         prova completa: --extract, mappa 3, foglio, script, mondo, inizio partita, Avatar,
-                        salvataggi, riepilogo
+                        salvataggi, viaggi, riepilogo
 Senza cartella si usa u8.game.dir di local.properties; senza uscita, games/u8/estratto."""
 
 private const val DEFAULT_OUTPUT = "games/u8/estratto"
@@ -89,6 +92,10 @@ fun main(args: Array<String>) {
         }
         "--run-avatar" -> {
             val run = runAvatarCommand(File(argument ?: DEFAULT_OUTPUT))
+            if (run == null || run.report.errors > 0 || !run.sameAsFork) exitProcess(1)
+        }
+        "--run-travel" -> {
+            val run = runTravelCommand(File(argument ?: DEFAULT_OUTPUT))
             if (run == null || run.report.errors > 0 || !run.sameAsFork) exitProcess(1)
         }
         "--save-check" -> {

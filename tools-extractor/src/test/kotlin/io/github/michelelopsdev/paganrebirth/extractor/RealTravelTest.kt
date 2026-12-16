@@ -1,6 +1,8 @@
 package io.github.michelelopsdev.paganrebirth.extractor
 
+import io.github.michelelopsdev.paganrebirth.content.sha256Hex
 import io.github.michelelopsdev.paganrebirth.engine.data.ShapeFamily
+import io.github.michelelopsdev.paganrebirth.engine.game.OpeningRunner
 import io.github.michelelopsdev.paganrebirth.engine.game.GameTick
 import io.github.michelelopsdev.paganrebirth.engine.game.fetch
 import io.github.michelelopsdev.paganrebirth.engine.game.moveAvatar
@@ -103,5 +105,23 @@ class RealTravelTest {
         assertEquals(map, reloaded.avatar()?.first)
         assertEquals(emptyList(), differences(g.world, reloaded.world(map), game::animates))
         assertEquals(emptyList(), differences(home, reloaded.world(OPENING_MAP), game::animates))
+    }
+
+    @Test
+    fun `il viaggio fa le stesse cose del fork`() {
+        val game = ExtractedForTests.game ?: return
+        val trace = StringBuilder()
+        var save = ByteArray(0)
+        val report = OpeningRunner.run(
+            game.world(OPENING_MAP), game.stats(), game.usecode!!, TravelScript.TICKS, newGame = false, input = TravelScript::inputAt,
+            source = game.worldSource, startClock = TravelScript.START_CLOCK, before = TravelScript.before(game.typeFlags),
+            finished = { g ->
+                TravelScript.worldLines(g).forEach { trace.append(it).append('\n') }
+                save = game.saveWriter.save(game.save!!, g).toBytes()
+            },
+        ) { trace.append(it).append('\n') }
+        assertEquals(0, report.errors)
+        assertEquals(FORK_TRAVEL_TRACE_SHA256, sha256Hex(trace.toString().encodeToByteArray()))
+        assertEquals(FORK_TRAVEL_SAVE_SHA256, sha256Hex(save))
     }
 }

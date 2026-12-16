@@ -36,36 +36,39 @@ fun mapCommand(map: Int, gameFolder: File, png: File): MapDrawing.Image? {
  * --full-check: la prova completa in un colpo (docs/13, docs/14 e docs/16): estrazione di tutto con --extract
  * (verifica della copia, grafica, mondo, testi, audio, filmati, armi, catalogo) in [outputFolder], disegno della
  * mappa [map], foglio di traduzione (scritto o aggiornato senza perdere le traduzioni), script e mondo confrontati
- * con il fork (docs/18, docs/19), inizio della partita, Avatar e salvataggi confrontati con il fork (docs/20, docs/21);
+ * con il fork (docs/18, docs/19), inizio della partita, Avatar, salvataggi e viaggi confrontati con il fork (docs/20, docs/21, docs/22);
  * alla fine un riepilogo.
  * Restituisce true se tutto è andato bene.
  */
 fun fullCheckCommand(gameFolder: File, outputFolder: File, map: Int = FULL_CHECK_MAP): Boolean {
-    println("== 1/8 Estrazione di tutto ==")
+    println("== 1/9 Estrazione di tutto ==")
     val all = extractAllCommand(gameFolder, outputFolder)
     println()
-    println("== 2/8 Disegno della mappa $map ==")
+    println("== 2/9 Disegno della mappa $map ==")
     val png = defaultMapFile(map)
     val image = mapCommand(map, gameFolder, png)
     println()
-    println("== 3/8 Foglio di traduzione ==")
+    println("== 3/9 Foglio di traduzione ==")
     val sheetOk = exportCsvCommand(gameFolder, DEFAULT_SHEET)
     val sheet = if (sheetOk) importCsvCommand(gameFolder, DEFAULT_SHEET) else null
     println()
-    println("== 4/8 Script ==")
+    println("== 4/9 Script ==")
     val scripts = runEventsCommand(outputFolder, null)
     println()
-    println("== 5/8 Mondo ==")
+    println("== 5/9 Mondo ==")
     val world = runWorldCommand(outputFolder)
     println()
-    println("== 6/8 Inizio della partita ==")
+    println("== 6/9 Inizio della partita ==")
     val opening = runOpeningCommand(outputFolder)
     println()
-    println("== 7/8 Avatar ==")
+    println("== 7/9 Avatar ==")
     val avatar = runAvatarCommand(outputFolder)
     println()
-    println("== 8/8 Salvataggi ==")
+    println("== 8/9 Salvataggi ==")
     val saves = saveCheckCommand(outputFolder)
+    println()
+    println("== 9/9 Viaggi ==")
+    val travel = runTravelCommand(outputFolder)
 
     val graphicsOk = all.graphics.brokenShapes.isEmpty() && all.graphics.warnings.isEmpty()
     val films = all.films
@@ -109,6 +112,10 @@ fun fullCheckCommand(gameFolder: File, outputFolder: File, map: Int = FULL_CHECK
                 (if (runs.all { it.sameAsFork }) "uguali al fork" else "DIVERSI dal fork") + ", " +
                 (if (runs.all { it.differences.isEmpty() }) "riletti uguali" else "riletti con ${runs.sumOf { it.differences.size }} differenze")
         } ?: "Salvataggi: estrazione non leggibile"),
+        (travel != null && travel.report.errors == 0 && travel.sameAsFork) to (travel?.let {
+            "Viaggi: ${it.report.ticks / 30} secondi tra ${it.maps.size} mappe con orari e teletrasporti, ${it.report.errors} errori, " +
+                if (it.sameAsFork) "traccia e salvataggio uguali al fork" else "DIVERSI dal fork"
+        } ?: "Viaggi: estrazione non leggibile"),
     )
     println()
     println("== Riepilogo ==")

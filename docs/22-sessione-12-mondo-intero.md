@@ -148,3 +148,11 @@ Se un blocco viene grosso si divide in due pezzi (a e b), come nella sessione 11
 - **`GameTick`**: `scheduled` (la partita nuova fa il primo giro subito, una salvata allo scoccare dell'ora, come il fork), `loiters` in ordine di numero; richieste `Loiter` e `SetHour`; un ordine di camminata ferma il girovagare; chi viene messo via smette di girovagare e di camminare. Entrando in una mappa riparte lo Scheduler.
 - **Confronto col fork**: il programma di confronto fa anche orari e girovagare; la prova dell'Avatar non cambia (in 20 secondi non scocca l'ora), l'inizio partita sì: nuove impronte `FORK_OPENING_TRACE_SHA256` (d859fc22...) e `FORK_SAVE_OPENING_SHA256` (a01e7ece..., il salvataggio tiene anche le mappe costruite dagli orari), uguali tra Kotlin e fork.
 - **Test**: `RealScheduleTest` (2): allo scoccare dell'ora `schedule` parte per tutti, Avatar compreso e anche chi sta su un'altra mappa; chi girovaga si muove. 333 test, prova completa 15 `[OK]`.
+
+## Blocco 2f-4: fatto
+
+- **`RunTravelCommand.kt`** (nuovo): `--run-travel` e `TravelScript`. Partita salvata sulla mappa 3 a 30 tick dalle 10; allo scoccare dell'ora tutti fanno il loro `schedule` (le persone toccano 12 mappe); al tick 60 un `TeleportToEgg` porta l'Avatar sulla mappa 40, lì camminando entra nell'uovo che lo riporta sulla 3; al tick 300 di nuovo, e di nuovo torna. Alla fine le righe `W` (chi c'è su ogni mappa e dove) e il salvataggio con tutte le mappe. Traccia (4681546f...) e salvataggio (6b7f63be...) uguali al fork.
+- **`OpeningRunner`**: `startClock`, `before` (per chiedere lavoro al gioco come uno script) e le righe della mappa dove si è adesso.
+- **`GameTick`**: i passi dell'Avatar si prendono dall'Avatar di adesso (dopo un teletrasporto è nuovo), come il fork: era l'unica differenza trovata dal confronto.
+- **Configurazione** **prova viaggi** (19 configurazioni); la **prova completa** ha 9 passi e 16 righe.
+- **Test**: `RealTravelTest` con il viaggio intero confrontato col fork (5 prove). 334 test, prova completa 16 `[OK]`.

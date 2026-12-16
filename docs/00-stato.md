@@ -36,6 +36,7 @@
 | 2026-12-13 | Sessione 5, blocco 1e-3: `AudioExtractor`, `--extract-only audio`, configurazione **estrai audio**, prova completa con l'audio (sette righe). Fine della sessione 5 | [Sessione 5](15-sessione-5-suoni-parlato-musica.md#blocco-1e-3-fatto-da-provare-con-prova-completa) |
 | 2026-12-15 | Documento della sessione 6 (filmati, armi, catalogo, `--extract`): 294 + 410 immagini dei filmati, 15 armi in `U8.EXE`; `--compare` tolto, prova sul telefono spostata alla fase 4 | [Sessione 6](16-sessione-6-filmati-armi-catalogo.md) |
 | 2026-12-15 | Sessione 6, blocco 1f-1: `Skf`, `FilmScreen`, `WeaponTable`; i due filmati e le 15 armi si leggono | [Sessione 6](16-sessione-6-filmati-armi-catalogo.md#blocco-1f-1-fatto) |
+| 2026-12-16 | Sessione 12, blocco 2f-4: `--run-travel` e **prova viaggi** (19 configurazioni): orari alle 10 e teletrasporti tra la mappa 3 e la 40, traccia e salvataggio uguali al fork; prova completa con 9 passi e 16 righe; 334 test | [Sessione 12](22-sessione-12-mondo-intero.md#blocco-2f-4-fatto) |
 | 2026-12-16 | Sessione 12, blocco 2f-3: orari (`schedule` a ogni ora per tutti, anche sulle altre mappe; `SetHour`) e girovagare (`Loiter`); il programma di confronto fa lo stesso e l'inizio partita e il suo salvataggio hanno impronte nuove, uguali al fork; 333 test | [Sessione 12](22-sessione-12-mondo-intero.md#blocco-2f-3-fatto) |
 | 2026-12-16 | Sessione 12, blocco 2f-2: i teletrasporti (uova, `TeleportToEgg`, `AvatarTo`, `Teleported` con `avatarJumped` e i letti di chi dorme) portano l'Avatar sulle altre mappe con le sue cose; il salvataggio tiene tutte le mappe visitate e si rilegge uguale; 331 test | [Sessione 12](22-sessione-12-mondo-intero.md#blocco-2f-2-fatto) |
 | 2026-12-16 | Scelta 3.3.1 della sessione 12: PagSu e PagGiù servono solo a guardare. Blocco 2f-1: `Elsewhere` (le mappe visitate), `WorldHost` con le persone delle altre mappe, `killForMapChange`, `Travel` (entrare, arrivi, `fetch`, teletrasporto), `GameTick` sulla mappa attuale; inizio, Avatar, mondo e salvataggi ancora uguali al fork; 329 test | [Sessione 12](22-sessione-12-mondo-intero.md#blocco-2f-1-fatto) |
@@ -87,7 +88,7 @@
 ## Prossimi passi
 
 1. Prova del maintainer della sessione 11.
-2. [Sessione 12](22-sessione-12-mondo-intero.md): blocchi 2f-4 e 2f-5 (2f-1..2f-3 fatti).
+2. [Sessione 12](22-sessione-12-mondo-intero.md): blocco 2f-5 (2f-1..2f-4 fatti).
 3. Dopo: sessione 13 (inventario, altre voci del menu), sessione 14 (combattimento), fase 3 (italiano nel gioco), fase 4 (Android).
 
 ## Decisioni aperte

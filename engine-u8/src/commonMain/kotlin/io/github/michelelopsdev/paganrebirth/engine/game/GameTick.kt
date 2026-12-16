@@ -184,7 +184,7 @@ class GameTick(
         }
         val mark = world.people.sounds.size
         advance()
-        if (a != null) mine = a.takeSounds()
+        mine = avatar?.takeSounds().orEmpty() // (dopo un teletrasporto è un Avatar nuovo, senza i passi del vecchio)
         if (mine.isNotEmpty()) world.people.sounds.addAll(mark, mine.map { (s, run) -> Triple(s, AVATAR, run) })
         if (vm.running() == 0) {
             // Mai lasciare il giocatore fermo, o la telecamera altrove, se uno script è morto a metà scena.
