@@ -111,7 +111,7 @@ class ExtractedGameTest {
         val output = MemoryOutput()
         val bytes = byteArrayOf(1, 2, 3)
         val warnings = OriginalFiles(GameFiles(mapOf("savegame/u8save.000" to bytes)), output).copy()
-        assertEquals(listOf("manca USECODE/EUSECODE.FLX"), warnings)
+        assertEquals(listOf("manca USECODE/EUSECODE.FLX", "manca STATIC/GUMPAGE.DAT"), warnings)
         assertEquals(bytes.toList(), output.binaries.getValue(OriginalFiles.NEW_GAME).toList())
     }
 }

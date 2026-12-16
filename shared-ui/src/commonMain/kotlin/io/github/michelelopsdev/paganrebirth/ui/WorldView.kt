@@ -12,7 +12,9 @@ import io.github.michelelopsdev.paganrebirth.engine.render.ScreenRect
 import io.github.michelelopsdev.paganrebirth.engine.render.SpriteSheet
 import io.github.michelelopsdev.paganrebirth.engine.render.WorldPainter
 import io.github.michelelopsdev.paganrebirth.engine.world.World.Companion.AVATAR
+import io.github.michelelopsdev.paganrebirth.engine.world.container
 import io.github.michelelopsdev.paganrebirth.engine.world.isVoid
+import io.github.michelelopsdev.paganrebirth.engine.world.root
 import kotlin.math.floor
 
 /** Un'immagine della vista: il buffer, dove va nella finestra (in pixel della finestra, anche negativo) e lo zoom. */
@@ -123,8 +125,12 @@ class WorldView(
         buffer = target
         val live = liveSession()
         painter.paint(view, target, cutaway)
-        // (Frasi e domande sono della mappa dove si gioca: guardando un'altra mappa non si mostrano.)
-        live?.takeIf { !peeking }?.overlay?.draw(target) { id -> live.rectOf(id)?.let { ScreenRect(it.x - view.x, it.y - view.y, it.width, it.height) } }
+        // (Finestre, frasi e domande sono della mappa dove si gioca: guardando un'altra mappa non si mostrano.)
+        live?.takeIf { !peeking }?.let { s ->
+            s.viewSize = view.width to view.height
+            s.windows?.draw(target, s.world)
+            s.overlay.draw(target) { id -> speakerRect(s, id, view) }
+        }
         // I colori del gioco e lo schermo capovolto, su tutto come nel fork.
         live?.colours()?.let { FadePainter.apply(target, it) }
         live?.let { FadePainter.invert(target, it.inverted()) }
@@ -136,6 +142,17 @@ class WorldView(
             lastFrame = it
             lastView = view
         }
+    }
+
+    /**
+     * Dove sta chi parla nel buffer: una cosa in una finestra aperta lì (2 pixel più su), altrimenti la cosa sulla mappa
+     * (o quella in cui sta: una borsa sulla schiena di qualcuno, sopra di lui).
+     */
+    private fun speakerRect(s: GameSession, id: Int, view: ScreenRect): ScreenRect? {
+        if (s.world.container(id) != null) {
+            s.windows?.itemRect(s.world, id)?.let { return ScreenRect(it.x, it.y - 2, it.width, it.height + 2) }
+        }
+        return s.rectOf(s.world.root(id))?.let { ScreenRect(it.x - view.x, it.y - view.y, it.width, it.height) }
     }
 
     /** Passa il tempo del gioco ([seconds] veri). True se c'è da ridisegnare. */
@@ -168,6 +185,17 @@ class WorldView(
         }
         if (peeking) return false // (le altre mappe si guardano soltanto)
         if (live.clickOverlay(bx, by)) return true
+        when (val w = live.windowHit(bx, by)) {
+            is GumpWindows.Hit.Item -> {
+                if (double) live.use(w.id) else live.look(w.id)
+                return true
+            }
+            is GumpWindows.Hit.Window -> {
+                live.windowClick(w.index, double)
+                return true
+            }
+            null -> Unit
+        }
         val view = lastView ?: return false
         val hit = Picker.pick(live.scene, ::sheet, view.x + bx, view.y + by, cutaway) ?: return false
         val id = live.idOf(hit.index)
@@ -317,8 +345,9 @@ class WorldView(
         controls.release()
         audio?.stopAll()
         val overlay = ScriptOverlay({ fonts.getOrPut(it) { game.font(it, decode) } }, { gumps.getOrPut(it) { game.gump(it, decode) } })
+        val windows = GumpWindows(game.typeFlags, { gumps.getOrPut(it) { game.gump(it, decode) } }, ::sheet, game::gumpArea)
         val first = game.avatar()?.first?.takeIf { it in maps } ?: maps.firstOrNull() ?: 0
-        session = GameSession(game, first, overlay, audio)
+        session = GameSession(game, first, overlay, audio, windows)
         menu.avatar = session.avatarName
         refreshView()
     }

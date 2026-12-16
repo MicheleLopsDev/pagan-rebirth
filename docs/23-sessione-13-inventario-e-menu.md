@@ -131,3 +131,13 @@ Se un blocco viene grosso si divide in due pezzi (a e b), come nelle sessioni 11
 - **Configurazione** **prova oggetti** (20 configurazioni); la **prova completa** ha 10 passi e **17 righe**.
 - **Test**: `RealItemsTest` con le mosse fisse confrontate col fork (7 prove). Al posto di `ItemsTest` senza gioco (tabella 6) bastano le prove sul gioco vero, che coprono portata, peso, posto e mucchi. 343 test, prova completa 17 `[OK]`.
 
+## Blocco 2g-3a: fatto
+
+Il blocco 2g-3 è stato diviso in due: **2g-3a** le finestre, **2g-3b** il bottone delle statistiche, l'indicatore di vita e mana e lo spostamento delle finestre.
+
+- **`GumpWindows.kt`** (nuovo, `:shared-ui`), porting di `u8view/src/gumps.rs`: le finestre dei contenitori e la paperdoll, aperte e chiuse dagli script (`OpenGump`, `CloseGump`, `CloseItemGumps`), disegnate nel buffer della vista con la grafica di U8GUMPS e le cose dentro al loro posto (l'area di GUMPAGE.DAT). Nella paperdoll solo le cose indossate, scudo sopra e zaino sulla schiena della figura (che fa da zaino); i segni dell'editor (le trappole dei bauli) non si vedono. Una finestra si apre dov'era quando si è chiusa, se no accanto a quella in cui sta (a destra, a sinistra, sotto) o a scaletta vicino al centro; su una mappa nuova restano solo i posti delle cose dell'Avatar (per shape).
+- **`GameSession`**: le finestre, la misura della vista dove si aprono, la chiusura delle finestre di cose sparite o lontane (1024 di traverso, 256 in altezza) con `windowClosed` per gli script, `windowHit` e `windowClick` (porta davanti; doppio clic usa la cosa, e il suo script la richiude).
+- **`WorldView`**: disegna le finestre sopra il mondo e sotto frasi e domande; un clic dentro una finestra guarda la cosa (doppio clic la usa), sulla cornice la porta davanti (doppio clic la richiude); chi parla dentro una borsa ha la frase sopra di sé nella finestra.
+- **`OriginalFiles`** copia anche `STATIC/GUMPAGE.DAT` in `original/`; **`ExtractedGame.gumpArea`** lo legge (senza il file: 8, 8, 80, 60 come il fork). Bisogna rifare l'estrazione (lo fa la prova completa).
+- **Test**: `GumpWindowsTest` (3): il baule si apre con un doppio clic, un clic dentro guarda, un doppio clic sulla cornice lo richiude (flag della finestra tolta); doppio clic sull'Avatar apre la paperdoll e dallo zaino la sua finestra accanto; una finestra chiusa si riapre dov'era e la mappa nuova tiene solo i posti dell'Avatar. 346 test.
+

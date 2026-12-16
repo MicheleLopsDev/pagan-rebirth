@@ -36,6 +36,7 @@
 | 2026-12-13 | Sessione 5, blocco 1e-3: `AudioExtractor`, `--extract-only audio`, configurazione **estrai audio**, prova completa con l'audio (sette righe). Fine della sessione 5 | [Sessione 5](15-sessione-5-suoni-parlato-musica.md#blocco-1e-3-fatto-da-provare-con-prova-completa) |
 | 2026-12-15 | Documento della sessione 6 (filmati, armi, catalogo, `--extract`): 294 + 410 immagini dei filmati, 15 armi in `U8.EXE`; `--compare` tolto, prova sul telefono spostata alla fase 4 | [Sessione 6](16-sessione-6-filmati-armi-catalogo.md) |
 | 2026-12-15 | Sessione 6, blocco 1f-1: `Skf`, `FilmScreen`, `WeaponTable`; i due filmati e le 15 armi si leggono | [Sessione 6](16-sessione-6-filmati-armi-catalogo.md#blocco-1f-1-fatto) |
+| 2026-12-16 | Sessione 13, blocco 2g-3a: le finestre dei contenitori e la paperdoll (`GumpWindows`) nella **finestra**, aperte dagli script col doppio clic; dentro, clic guarda e doppio clic usa; GUMPAGE.DAT copiato nell'estrazione | [Sessione 13](23-sessione-13-inventario-e-menu.md#blocco-2g-3a-fatto) |
 | 2026-12-16 | Sessione 13, blocco 2g-2: `--run-items` e **prova oggetti**: zaino, baule, indossare, mucchi e lancio fanno le stesse cose del fork, traccia e salvataggio; prova completa con 17 righe | [Sessione 13](23-sessione-13-inventario-e-menu.md#blocco-2g-2-fatto) |
 | 2026-12-16 | Sessione 13, blocco 2g-1: `Items.kt`, come il giocatore sposta, prende, posa, lancia, divide e unisce le cose, le mette nello zaino e le indossa, con portata, peso e posto come il fork; scelte del maintainer: Opzioni come il fork (B), partita nuova come l'originale (A) | [Sessione 13](23-sessione-13-inventario-e-menu.md#blocco-2g-1-fatto) |
 | 2026-12-16 | Documento della sessione 13 (inventario e menu): finestre, paperdoll, trascinare, mucchi, `--run-items`, filmato iniziale, opzioni e titoli di coda; due scelte per il maintainer (Opzioni, partita nuova) | [Sessione 13](23-sessione-13-inventario-e-menu.md) |
@@ -93,7 +94,7 @@
 ## Prossimi passi
 
 1. Prova del maintainer delle sessioni 11 e 12.
-2. [Sessione 13](23-sessione-13-inventario-e-menu.md): blocchi 2g-3..2g-5 (2g-1 e 2g-2 fatti; scelte 3.3 prese).
+2. [Sessione 13](23-sessione-13-inventario-e-menu.md): blocchi 2g-3b..2g-5 (2g-1, 2g-2 e 2g-3a fatti; scelte 3.3 prese).
 3. Dopo: sessione 14 (combattimento), fase 3 (italiano nel gioco), fase 4 (Android).
 
 ## Decisioni aperte

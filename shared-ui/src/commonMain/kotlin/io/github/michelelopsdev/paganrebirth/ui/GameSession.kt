@@ -5,6 +5,9 @@ import io.github.michelelopsdev.paganrebirth.engine.data.SaveGame
 import io.github.michelelopsdev.paganrebirth.engine.game.AvatarInput
 import io.github.michelelopsdev.paganrebirth.engine.game.GameTick
 import io.github.michelelopsdev.paganrebirth.engine.game.WorldAt
+import io.github.michelelopsdev.paganrebirth.engine.game.nearAvatar
+import io.github.michelelopsdev.paganrebirth.engine.game.windowClosed
+import io.github.michelelopsdev.paganrebirth.engine.usecode.UiEvent
 import io.github.michelelopsdev.paganrebirth.engine.render.MapScene
 import io.github.michelelopsdev.paganrebirth.engine.render.ScreenRect
 import io.github.michelelopsdev.paganrebirth.engine.usecode.UsecodeEvent
@@ -19,7 +22,14 @@ import io.github.michelelopsdev.paganrebirth.engine.world.takeSounds
  * guardare un'altra mappa com'è adesso nella partita ([show]), a gioco fermo. La scena ha un posto per ogni voce del
  * mondo e si aggiorna solo dove il mondo è cambiato. Suoni, musica e voci vanno ad [audio], se c'è.
  */
-class GameSession(private val data: ExtractedGame, start: Int, val overlay: ScriptOverlay, private val audio: GameAudio? = null) {
+class GameSession(
+    private val data: ExtractedGame,
+    start: Int,
+    val overlay: ScriptOverlay,
+    private val audio: GameAudio? = null,
+    /** Le finestre dei contenitori e la paperdoll, aperte dagli script (null: non si mostrano, come nei test senza grafica). */
+    val windows: GumpWindows? = null,
+) {
     private val typeFlags = data.typeFlags
     private val frames = data::frames
 
@@ -39,6 +49,9 @@ class GameSession(private val data: ExtractedGame, start: Int, val overlay: Scri
         private set
 
     private var mapChanged = false
+
+    /** Quanto è grande la vista (pixel del buffer): le finestre si aprono dentro. La aggiorna chi disegna. */
+    var viewSize: Pair<Int, Int> = 320 to 200
 
     /** Si sta guardando un'altra mappa: il gioco è fermo e non si tocca niente. */
     var peeking = false
@@ -113,6 +126,7 @@ class GameSession(private val data: ExtractedGame, start: Int, val overlay: Scri
                 val e = game.vm.events.removeFirst()
                 audio?.on(e) { id -> world.get(id)?.shape }
                 overlay.push(e)
+                window(e, game)
                 changed = true
             }
             for ((sfx, who, step) in game.world.takeSounds()) audio?.frameSound(sfx, who, step)
@@ -123,7 +137,12 @@ class GameSession(private val data: ExtractedGame, start: Int, val overlay: Scri
             world = game.world
             scene = sceneOf(world)
             mapChanged = true
+            windows?.newMap() // (le cose della mappa nuova hanno altri numeri)
             return true
+        }
+        // Le finestre delle cose sparite, o rimaste lontane, si chiudono.
+        for (item in windows?.items().orEmpty()) {
+            if (!game.nearAvatar(item, GumpWindows.RANGE_XY, GumpWindows.RANGE_Z)) changed = closeWindow(item) or changed
         }
         for (i in world.takeDirty()) {
             scene.update(i, world.entry(i).item, gone = !onMap(world, i))
@@ -137,6 +156,41 @@ class GameSession(private val data: ExtractedGame, start: Int, val overlay: Scri
 
     /** Il rettangolo dello sprite della cosa [id] sullo schermo (pixel del gioco nel mondo); null se non è sulla mappa. */
     fun rectOf(id: Int): ScreenRect? = world.index(id)?.let { i -> scene.entries[i].takeUnless { it.gone }?.rect }
+
+    /** Gli script aprono e chiudono le finestre delle cose. */
+    private fun window(e: UiEvent, game: GameTick) {
+        val w = windows ?: return
+        when (e) {
+            is UiEvent.OpenGump -> w.open(game.world, e.item, e.gump, viewSize.first, viewSize.second)
+            is UiEvent.CloseGump -> w.close(e.item)
+            UiEvent.CloseItemGumps -> closeWindows()
+            else -> Unit
+        }
+    }
+
+    /** Chiude la finestra di [item]; il gioco lo sa (i suoi script guardano la flag "finestra aperta"). True se era aperta. */
+    fun closeWindow(item: Int): Boolean {
+        val closed = windows?.close(item) == true
+        if (closed) game?.windowClosed(item)
+        return closed
+    }
+
+    private fun closeWindows() {
+        for (item in windows?.closeAll().orEmpty()) game?.windowClosed(item)
+    }
+
+    /** Cosa c'è nelle finestre nel punto ([x], [y]) del buffer (null: niente, o si guarda un'altra mappa). */
+    fun windowHit(x: Int, y: Int): GumpWindows.Hit? = if (peeking) null else windows?.hit(world, x, y)
+
+    /**
+     * Un clic sulla cornice della finestra [index]: la porta davanti; con [double] usa la cosa di cui è (anche con
+     * l'Avatar fermo per uno script, come CONTGUMP.C), e il suo script la chiude come l'ha aperta: un baule si richiude.
+     */
+    fun windowClick(index: Int, double: Boolean) {
+        val w = windows ?: return
+        val item = w.itemOf(w.raise(index)) ?: return
+        if (double && !overlay.blocking) game?.trigger(item, UsecodeEvent.USE)
+    }
 
     /** Il giocatore guarda [id] (un clic): parte il suo evento look. */
     fun look(id: Int) = event(id, UsecodeEvent.LOOK)

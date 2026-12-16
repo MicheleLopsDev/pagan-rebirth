@@ -217,6 +217,18 @@ class ExtractedGame private constructor(
         return sheet("$name.json", "$name.png", decodePng)?.let { GameFont(font, it) }
     }
 
+    /**
+     * Dove la finestra [gump] di U8GUMPS mostra le cose che contiene ([x, y, larghezza, altezza] dal suo angolo), da
+     * GUMPAGE.DAT come l'area di GumpArt del fork; senza il file, o per una finestra che non c'è, (8, 8, 80, 60).
+     */
+    fun gumpArea(gump: Int): IntArray = gumpAreas.getOrNull(gump - 1)?.takeIf { it[2] > 0 && it[3] > 0 } ?: intArrayOf(8, 8, 80, 60)
+
+    private val gumpAreas: List<IntArray> by lazy {
+        val bytes = source.read(OriginalFiles.GUMP_AREAS) ?: return@lazy emptyList()
+        fun v(at: Int) = ((bytes[at].toInt() and 0xFF) or (bytes[at + 1].toInt() shl 8)).toShort().toInt()
+        (0 until bytes.size / 8).map { r -> val k = r * 8; intArrayOf(v(k), v(k + 2), v(k + 4) - v(k), v(k + 6) - v(k + 2)) }
+    }
+
     /** La finestra [gump] di U8GUMPS (`gumps/NNN`: libri, pergamene, lapidi, targhe); null se non è stata estratta. */
     fun gump(gump: Int, decodePng: (ByteArray) -> IntArray?): SpriteSheet? {
         val name = "gumps/${gump.toString().padStart(3, '0')}"
