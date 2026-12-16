@@ -55,6 +55,9 @@ class Stats private constructor(private val npcs: Array<Npc>) {
         if (id in npcs.indices) npcs[id] = npc
     }
 
+    /** Una copia da cambiare senza toccare questa (per i salvataggi). */
+    fun copy(): Stats = Stats(npcs.copyOf())
+
     /** Riscrive numeri e flag nella voce 0 di NPCDATA.DAT. */
     fun store(npcData: ByteArray) {
         for (n in 1 until NPCS) {

@@ -19,3 +19,14 @@ fun ByteArray.readUInt32AsInt(offset: Int): Int {
     require(value <= Int.MAX_VALUE) { "valore $value troppo grande alla posizione $offset" }
     return value.toInt()
 }
+
+// Per scrivere i salvataggi: i bit oltre la misura si perdono, come nei cast del fork.
+fun ByteArray.writeUInt16(offset: Int, value: Int) {
+    this[offset] = value.toByte()
+    this[offset + 1] = (value shr 8).toByte()
+}
+
+fun ByteArray.writeUInt32(offset: Int, value: Long) {
+    writeUInt16(offset, value.toInt())
+    writeUInt16(offset + 2, (value shr 16).toInt())
+}

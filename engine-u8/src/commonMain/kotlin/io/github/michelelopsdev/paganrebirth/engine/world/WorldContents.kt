@@ -134,19 +134,45 @@ fun World.giveContents(id: Int, items: List<Triple<Int, Int, MapItem>>) {
 /** Quello che c'è dentro [id] come record annidati per profondità (vuoto se non è un contenitore). */
 fun World.contentsRecords(id: Int): ByteArray {
     val i = index(id) ?: return ByteArray(0)
-    val inside = HashMap<Int, MutableList<Int>>()
-    entries.forEachIndexed { k, e -> e.parent?.takeIf { !e.gone }?.let { inside.getOrPut(it) { mutableListOf() } += k } }
     val out = mutableListOf<ByteArray>()
-    fun nest(k: Int, depth: Int) {
-        if (entries[k].traits.family != ShapeFamily.CONTAINER) return
-        for (c in inside[ids[k]].orEmpty()) {
-            val item = entries[c].item
-            out += Contained(ids[c], ids[k], item).record(depth)
-            nest(c, depth + 1)
+    nest(insideMap(), i, 1, out)
+    return out.fold(ByteArray(0)) { a, b -> a + b }
+}
+
+/**
+ * Le cose mobili della mappa come record di NONFIXED.DAT, ognuna seguita dal suo contenuto (movable_records del fork):
+ * quello che si salva della mappa. Le cose da buttare (i glob espansi, gli effetti) non si salvano.
+ */
+fun World.movableRecords(): ByteArray {
+    val inside = insideMap()
+    val out = mutableListOf<ByteArray>()
+    entries.forEachIndexed { i, e ->
+        if (e.origin == Origin.MOVABLE && e.present() && !disposable(ids[i])) {
+            out += e.item.toRecord()
+            nest(inside, i, 1, out)
         }
     }
-    nest(i, 1)
-    return out.fold(ByteArray(0)) { a, b -> a + b }
+    val bytes = ByteArray(out.sumOf { it.size })
+    var at = 0
+    for (r in out) {
+        r.copyInto(bytes, at)
+        at += r.size
+    }
+    return bytes
+}
+
+private fun World.insideMap(): Map<Int, List<Int>> {
+    val inside = HashMap<Int, MutableList<Int>>()
+    entries.forEachIndexed { k, e -> e.parent?.takeIf { !e.gone }?.let { inside.getOrPut(it) { mutableListOf() } += k } }
+    return inside
+}
+
+private fun World.nest(inside: Map<Int, List<Int>>, k: Int, depth: Int, out: MutableList<ByteArray>) {
+    if (entries[k].traits.family != ShapeFamily.CONTAINER) return
+    for (c in inside[ids[k]].orEmpty()) {
+        out += Contained(ids[c], ids[k], entries[c].item).record(depth)
+        nest(inside, c, depth + 1, out)
+    }
 }
 
 /** Nel vuoto (fuori dalla mappa, ma ancora conosciuta)? */

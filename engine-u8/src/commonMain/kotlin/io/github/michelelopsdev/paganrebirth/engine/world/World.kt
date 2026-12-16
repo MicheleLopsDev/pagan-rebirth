@@ -302,6 +302,8 @@ class World internal constructor(val map: Int, internal val shapes: WorldShapes)
             // Caricati in ordine: fissi, mobili, personaggi (loadMap di ScummVM).
             w.entries.forEachIndexed { i, e -> e.seq = i }
             w.seqBack = w.entries.size
+            // Quello che hanno fatto per ultimo, come salvato.
+            for (id in w.ids) if (id in 1 until FIRST_ITEM) layers.lastAnims[id]?.let { w.people.lastAnim[id] = it }
             for (i in w.entries.indices) {
                 w.file(i)
                 w.noteEgg(i)

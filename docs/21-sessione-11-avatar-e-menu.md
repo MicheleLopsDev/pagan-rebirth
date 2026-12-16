@@ -161,7 +161,8 @@ Si **scrive** un formato: il salvataggio dell'originale, già descritto in [Anal
 | 2e-3a | `Pathfinder` (da `path.rs`): la ricerca della strada sui passi veri della camminata; strade confrontate con il fork, test con il gioco vero (diviso in due il 16 dicembre su richiesta del maintainer) | Niente di nuovo: è il pezzo che serve alle camminate |
 | 2e-3b | `Walk` (da `npc.rs`): le camminate degli script vere nel tick; `--run-world` e `--run-opening` ricontrollati | Le uova fanno camminare i personaggi |
 | 2e-4 | `MenuBook` e `QuitAsk`: Esc, il libro, la domanda per uscire, Alt-X | Il menu del gioco |
-| 2e-5 | `SaveWriter`, `SaveGame`, `ExtractedGame` allargato, `DiaryBook`; `--save-check` e **prova salvataggi**; prova completa con 15 righe | Si salva e si carica. **Prova del maintainer**: **prova completa** e la **finestra** (camminare, saltare, menu, salvare, uscire e ricaricare) |
+| 2e-5a | `SaveWriter`, `SaveGame` che si riscrive, `ExtractedGame` che apre qualunque salvataggio; `--save-check` e **prova salvataggi**; prova completa con 15 righe | I salvataggi si scrivono nel formato dell'originale e si rileggono |
+| 2e-5b | `DiaryBook`: Leggi e Scrivi nel diario, tasto J, cartella `games/u8/salvataggi`, caricare una partita | Si salva e si carica dalla finestra. **Prova del maintainer**: **prova completa** e la **finestra** (camminare, saltare, menu, salvare, uscire e ricaricare) |
 
 Come al solito l'assistente scrive tutto il codice, a blocchi, con un commit e un push alla fine di ognuno, e lascia una sola prova a fine sessione.
 
@@ -267,3 +268,26 @@ Nel gioco non cambia ancora niente: il pathfinder lo userà `Walk` nel blocco 2e
 
 **Nella finestra** (provata nel container): dopo "Goodbye." Esc apre il libro come l'originale, con "Avatar" sotto il logo; 6 apre la domanda sopra il libro; Y chiude la finestra.
 
+## Blocco 2e-5a: fatto
+
+Il blocco 2e-5 è stato diviso in due, come il 2e-3: prima la scrittura e la rilettura dei salvataggi (senza toccare la finestra), poi il diario nel menu.
+
+**Codice**:
+
+| File | Cosa c'è |
+| --- | --- |
+| `:engine-u8` `data/FlexArchive.kt` | `FlexArchive.build`: un archivio Flex nuovo, con l'intestazione di quello di partenza (`flex::build` del fork) |
+| `:engine-u8` `data/SaveGame.kt` | Il salvataggio si riscrive: `with` (un file cambiato, il salvataggio di partenza resta com'era), `toBytes` (U8SAVE.nnn come lo scrive l'originale), `extra` e `withExtra` (il nostro `OPENU8.DAT` con versione, orologio e mappa, che l'originale ignora); `SaveHeader` per le descrizioni del diario in `SGHEADER.DAT` (104 byte per posto, posti 0-11) |
+| `:engine-u8` `data/ItemCacheEdit.kt` (nuovo) | Le funzioni di `map.rs` che scrivono ITEMCACH.DAT (personaggi, cose portate, cose della zona in memoria, liste dei blocchi, liste libere) e NPCDATA.DAT (direzione, ultima azione, parte alta del fotogramma, cose indossate) |
+| `:engine-u8` `save/SaveWriter.kt` (nuovo) | Porting di `persist.rs` e della parte di `Game::snapshot` che lo prepara: le cose mobili di ogni mappa in NONFIXED.DAT, i personaggi e quello che portano nella cache, la zona intorno all'Avatar come la tiene il DOS (oggetti fissi, mobili, glob vicini, personaggi), i numeri e le cose indossate in NPCDATA.DAT, le flag globali in FLAG.DAT, l'orologio in KERNEL.DAT |
+| `:engine-u8` `world/WorldContents.kt` | `movableRecords`: le cose mobili della mappa come record di NONFIXED.DAT, con il contenuto |
+| `:engine-u8` `world/World.kt`, `data/WorldLayers.kt` | Il mondo carica l'ultima azione di ogni personaggio da NPCDATA.DAT, come il fork (mancava: il salvataggio la riscrive) |
+| `:engine-u8` `game/OpeningRunner.kt` | `finished` riceve la partita alla fine, per salvarla |
+| `:content-pack` `ExtractedGame.kt` | `withSave` apre la partita di un salvataggio qualunque al posto di U8SAVE.000; `save`, `fixedItems` e `saveWriter` |
+| `:tools-extractor` `SaveCheckCommand.kt` (nuovo) | `--save-check`, la configurazione **prova salvataggi** (18 configurazioni) e l'ottava riga della **prova completa** (15 righe) |
+
+**Confronto con il fork**: il programma Rust `run_avatar` (solo nel container) con `SAVE=file` scrive alla fine il salvataggio che farebbe `Game::snapshot`. `--save-check` gioca l'inizio della partita (900 tick) e la prova dell'Avatar (620 tick), salva e confronta: i due salvataggi (379.304 byte) sono uguali byte per byte a quelli del fork, impronte `24df8f941f8a…` e `dc40d0d12973…`. Poi rilegge ogni salvataggio e controlla che il mondo riletto abbia le stesse cose allo stesso posto (anche quelle dentro i contenitori e quelle portate) e che i personaggi abbiano gli stessi numeri. Lo scenario che si anima da solo si confronta senza fotogramma: FIXED.DAT non si salva, come nell'originale. Le tracce di `--run-opening`, `--run-avatar` e `--run-world` restano uguali al fork.
+
+**Test**: 325 in tutto (`:tools-extractor` 58). Nuovi `SaveWritingTest` (5): un Flex e un salvataggio si riscrivono e si rileggono uguali, le descrizioni del diario, personaggi e cose portate nella cache, liste della zona e liste libere; `RealSaveTest` (2): il salvataggio dopo la prova dell'Avatar è uguale al fork e si rilegge uguale, una partita appena cominciata si salva e si rilegge con l'Avatar vestito.
+
+**Prossimo**: blocco 2e-5b, il diario nel menu (Leggi e Scrivi, tasto J, cartella `games/u8/salvataggi`, caricare una partita).

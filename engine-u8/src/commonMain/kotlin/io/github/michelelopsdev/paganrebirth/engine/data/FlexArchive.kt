@@ -47,5 +47,38 @@ class FlexArchive(private val bytes: ByteArray) {
         const val HEADER_SIZE = 0x80
         const val COUNT_OFFSET = 0x54
         const val INDEX_ENTRY_SIZE = 8
+
+        /**
+         * Un archivio Flex nuovo (flex::build del fork): l'intestazione di [header] se c'è (128 byte), altrimenti una di
+         * 0x1A come quelle dell'originale; le voci null o vuote restano vuote nell'indice.
+         */
+        fun build(header: ByteArray?, entries: List<ByteArray?>): ByteArray {
+            val head = if (header != null && header.size >= HEADER_SIZE) {
+                header.copyOf(HEADER_SIZE)
+            } else {
+                ByteArray(HEADER_SIZE).also {
+                    it.fill(0x1A, 0, 0x52)
+                    it[0x58] = 1
+                }
+            }
+            head.writeUInt32(COUNT_OFFSET, entries.size.toLong())
+            val index = ByteArray(entries.size * INDEX_ENTRY_SIZE)
+            var offset = HEADER_SIZE + index.size
+            entries.forEachIndexed { i, e ->
+                val size = e?.size ?: 0
+                index.writeUInt32(i * INDEX_ENTRY_SIZE, if (size > 0) offset.toLong() else 0)
+                index.writeUInt32(i * INDEX_ENTRY_SIZE + 4, size.toLong())
+                offset += size
+            }
+            val out = ByteArray(offset)
+            head.copyInto(out)
+            index.copyInto(out, HEADER_SIZE)
+            var at = HEADER_SIZE + index.size
+            for (e in entries) if (e != null) {
+                e.copyInto(out, at)
+                at += e.size
+            }
+            return out
+        }
     }
 }

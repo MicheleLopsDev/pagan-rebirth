@@ -18,10 +18,13 @@ import io.github.michelelopsdev.paganrebirth.engine.data.MapReader
 import io.github.michelelopsdev.paganrebirth.engine.data.SaveGame
 import io.github.michelelopsdev.paganrebirth.engine.data.TypeFlags
 import io.github.michelelopsdev.paganrebirth.engine.data.WorldLayers
+import io.github.michelelopsdev.paganrebirth.engine.data.readUInt16
 import io.github.michelelopsdev.paganrebirth.engine.render.GameFont
 import io.github.michelelopsdev.paganrebirth.engine.render.MapScene
 import io.github.michelelopsdev.paganrebirth.engine.render.SpriteFrame
 import io.github.michelelopsdev.paganrebirth.engine.render.SpriteSheet
+import io.github.michelelopsdev.paganrebirth.engine.save.FixedItems
+import io.github.michelelopsdev.paganrebirth.engine.save.SaveWriter
 import io.github.michelelopsdev.paganrebirth.engine.usecode.Usecode
 import io.github.michelelopsdev.paganrebirth.engine.world.Stats
 import io.github.michelelopsdev.paganrebirth.engine.world.World
@@ -53,7 +56,12 @@ sealed interface Opening {
  * oggetti delle mappe com'erano all'inizio di una partita nuova, l'Avatar, i JSON delle shape.
  * Legge i file solo quando servono.
  */
-class ExtractedGame private constructor(private val source: ResourceSource, val catalog: CatalogJson) {
+class ExtractedGame private constructor(
+    private val source: ResourceSource,
+    val catalog: CatalogJson,
+    /** Il salvataggio aperto con [withSave]; null: la partita nuova (original/U8SAVE.000). */
+    private val opened: SaveGame? = null,
+) {
 
     /** Le mappe che hanno un file, in ordine. */
     val maps: List<Int> = catalog.files.mapNotNull { MAP_FILE.matchEntire(it.path)?.groupValues?.get(1)?.toInt() }.sorted()
@@ -71,12 +79,19 @@ class ExtractedGame private constructor(private val source: ResourceSource, val 
         Globs(List((list.maxOfOrNull { it.glob } ?: -1) + 1) { byNumber[it].orEmpty() })
     }
 
-    private val newGame: SaveGame? by lazy { source.read(OriginalFiles.NEW_GAME)?.let(SaveGame::parse) }
-    private val nonFixed: FlexArchive? by lazy { newGame?.get(NONFIXED)?.let(::FlexArchive) }
-    private val itemCacheFlex: FlexArchive? by lazy { newGame?.get(ITEMCACH)?.let(::FlexArchive) }
+    /** Il salvataggio da cui viene la partita: quello aperto con [withSave], altrimenti la partita nuova; null se manca. */
+    val save: SaveGame? by lazy { opened ?: source.read(OriginalFiles.NEW_GAME)?.let(SaveGame::parse) }
+    private val nonFixed: FlexArchive? by lazy { save?.get(NONFIXED)?.let(::FlexArchive) }
+    private val itemCacheFlex: FlexArchive? by lazy { save?.get(ITEMCACH)?.let(::FlexArchive) }
     private val itemCache: ItemCache? by lazy {
         val entry0 = itemCacheFlex?.entry(0) ?: return@lazy null
-        ItemCache(entry0, newGame?.get(NPCDATA)?.let(::FlexArchive)?.entry(0))
+        ItemCache(entry0, save?.get(NPCDATA)?.let(::FlexArchive)?.entry(0))
+    }
+    /** L'ultima azione di ogni personaggio (byte 5-6 del suo record in NPCDATA.DAT). */
+    private val lastAnims: Map<Int, Int> by lazy {
+        val d = save?.get(NPCDATA)?.let(::FlexArchive)?.entry(0) ?: return@lazy emptyMap()
+        (1 until ItemCache.NPCS).filter { (it + 1) * ItemCache.NPC_RECORD <= d.size }
+            .associateWith { d.readUInt16(it * ItemCache.NPC_RECORD + 5) }
     }
     private val cachedArea: CachedArea? by lazy {
         val flex = itemCacheFlex ?: return@lazy null
@@ -93,6 +108,18 @@ class ExtractedGame private constructor(private val source: ResourceSource, val 
         }
     }
 
+    /** Lo stesso gioco con la partita del salvataggio [bytes] (U8SAVE.nnn) al posto della partita nuova. */
+    fun withSave(bytes: ByteArray): ExtractedGame = ExtractedGame(source, catalog, SaveGame.parse(bytes))
+
+    /** Gli oggetti fissi di una mappa con i glob e senza, per scrivere i salvataggi ([SaveWriter]). */
+    val fixedItems = FixedItems { map ->
+        val records = mapRecords(map)
+        MapReader.fixed(records, globs, typeFlags) to MapReader.fixed(records, Globs(emptyList()), typeFlags)
+    }
+
+    /** Scrive i salvataggi di questo gioco. */
+    val saveWriter: SaveWriter by lazy { SaveWriter(fixedItems) }
+
     /** Gli oggetti della mappa [map]; vuoti se la mappa non c'è. */
     fun map(map: Int): MapLayers {
         val layers = worldLayers(map)
@@ -101,18 +128,21 @@ class ExtractedGame private constructor(private val source: ResourceSource, val 
 
     /** Gli oggetti della mappa [map] con il loro contenuto, come map_layers del fork: servono al mondo vivo. */
     fun worldLayers(map: Int): WorldLayers {
-        val records = json<MapJson>(mapFile(map))?.items.orEmpty().map {
-            MapItem(it.x, it.y, it.z, it.shape, it.frame, it.flags, it.quality, it.npcnum, it.mapnum, it.objid)
-        }
+        val records = mapRecords(map)
         val fixed = MapReader.fixedWithContents(records, globs, typeFlags)
         val movable = nonFixed?.entry(map)?.let { MapReader.withContents(MapReader.records(it), typeFlags) }.orEmpty()
         val actors = itemCache?.actors(map).orEmpty()
         val carried = itemCache?.contents().orEmpty()
         val plain = MapReader.fixed(records, Globs(emptyList()), typeFlags)
-        val area = cachedArea?.takeIf { it.map == map } ?: return WorldLayers(map, fixed, movable, actors, carried, plain)
+        val area = cachedArea?.takeIf { it.map == map } ?: return WorldLayers(map, fixed, movable, actors, carried, plain, lastAnims)
         // Intorno all'Avatar valgono gli oggetti che il gioco aveva in memoria (vedi CachedArea).
         val (heldFixed, heldMovable) = area.mergeWithContents(plain, fixed, movable, carried, ::animates)
-        return WorldLayers(map, heldFixed, heldMovable, actors, carried, plain)
+        return WorldLayers(map, heldFixed, heldMovable, actors, carried, plain, lastAnims)
+    }
+
+    /** I record di FIXED.DAT della mappa [map], dal suo JSON. */
+    private fun mapRecords(map: Int): List<MapItem> = json<MapJson>(mapFile(map))?.items.orEmpty().map {
+        MapItem(it.x, it.y, it.z, it.shape, it.frame, it.flags, it.quality, it.npcnum, it.mapnum, it.objid)
     }
 
     /** Le shape come le vuole il mondo vivo: TYPEFLAG e fotogrammi dagli atlanti estratti. */
@@ -123,7 +153,7 @@ class ExtractedGame private constructor(private val source: ResourceSource, val 
         override fun anim(shape: Int, action: Int) = anims[shape]?.get(action)
     }
 
-    /** Il mondo vivo della mappa [map] nella partita nuova. */
+    /** Il mondo vivo della mappa [map] nella partita (nuova o del salvataggio aperto). */
     fun world(map: Int): World = World.build(worldLayers(map), worldShapes)
 
     /** Se la shape si anima, come MapScene.animates (servono i fotogrammi, dal suo JSON). */
@@ -131,14 +161,14 @@ class ExtractedGame private constructor(private val source: ResourceSource, val 
         return MapScene.animates(typeFlags[shape], frames(shape).size)
     }
 
-    /** La mappa e la posizione dell'Avatar nella partita nuova; null se manca la partita. */
+    /** La mappa e la posizione dell'Avatar nella partita; null se manca la partita. */
     fun avatar(): Pair<Int, MapItem>? = itemCache?.actor(ItemCache.AVATAR)
 
     /** Lo script del gioco (original/EUSECODE.FLX); null se manca. */
     val usecode: Usecode? by lazy { source.read(OriginalFiles.USECODE)?.let { Usecode(FlexArchive(it)) } }
 
-    /** I numeri dei personaggi all'inizio della partita nuova (NPCDATA.DAT di U8SAVE.000), nuovi a ogni chiamata. */
-    fun stats(): Stats = Stats.load(newGame?.get(NPCDATA)?.let(::FlexArchive)?.entry(0))
+    /** I numeri dei personaggi della partita (NPCDATA.DAT del salvataggio), nuovi a ogni chiamata. */
+    fun stats(): Stats = Stats.load(save?.get(NPCDATA)?.let(::FlexArchive)?.entry(0))
 
     /** Il JSON dei fotogrammi della shape; null se la shape non è stata estratta. */
     fun shapeSheet(shape: Int): ShapeSheetJson? = json(shapeFile(shape, "json"))

@@ -59,6 +59,8 @@ object OpeningRunner {
         ticks: Int = TICKS,
         newGame: Boolean = true,
         input: (Int) -> AvatarInput = { AvatarInput.NONE },
+        /** Riceve la partita alla fine (per salvarla: `--save-check`). */
+        finished: (GameTick) -> Unit = {},
         trace: (String) -> Unit = {},
     ): OpeningReport {
         val logged = Intrinsics { call ->
@@ -118,6 +120,7 @@ object OpeningRunner {
             }
         }
         trace("R ${vm.errors} ${vm.running()}")
+        finished(game)
         return OpeningReport(ticks, barks, asks, vm.errors, vm.running(), vm.missing.toMap())
     }
 
