@@ -66,7 +66,7 @@ In Kotlin ci sono già:
 
 ### 3.3 Da scegliere per il maintainer
 
-**3.3.1 Comandi del combattimento.**
+**3.3.1 Comandi del combattimento.** Scelta del maintainer (16 dicembre): **B**.
 
 - **A (consigliata): come l'originale e il fork.** C per l'arma, poi tutto con il mouse: doppio clic sinistro colpisce, doppio clic destro calcia, sinistro tenuto para, destro tenuto cammina (dietro: indietreggia).
 - **B: come A, più tre tasti.** Per chi gioca con la tastiera (frecce o WASD per muoversi): F colpisce, G calcia, Ctrl tenuto para. Non sono tasti dell'originale, quindi si aggiungono anche nella scheda Tasti delle Opzioni.
@@ -116,6 +116,6 @@ Nessun formato nuovo. Fame e cura vanno nel salvataggio dove le mette il fork (i
 | 2h-2 | `Fight.kt` e il passo del pathfinder dell'originale: chi combatte da solo | Nei test: due persone combattono come nel fork |
 | 2h-3 | `Spawn.kt`: mostri dalle uova, uscita di scena, bottino, non morti | Nei test: gli uova fanno uscire i mostri del fork |
 | 2h-4 | `--run-combat` e **prova combattimento** uguali al fork; prova completa con 18 righe | La traccia e il salvataggio sono uguali a quelli del fork |
-| 2h-5 | Nella finestra: comandi (scelta 3.3.1), puntatore rosso, arma disegnata | **Prova del maintainer**: **prova completa** e **finestra** |
+| 2h-5 | Nella finestra: comandi (scelta 3.3.1 = B: mouse dell'originale più F, G, Ctrl), puntatore rosso, arma disegnata | **Prova del maintainer**: **prova completa** e **finestra** |
 
 Se un blocco viene grosso si divide in due pezzi (a e b).
