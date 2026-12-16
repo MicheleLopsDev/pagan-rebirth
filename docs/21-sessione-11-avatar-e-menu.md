@@ -1,0 +1,159 @@
+# Sessione 11: l'Avatar che si muove e il menu
+
+*Scritto il 16 dicembre 2026.* Quinta sessione della [fase 2](06-fase-2-porting-rust-kotlin.md#3-ordine-del-porting): è il blocco 2e. Parte da quello che ha fatto la [sessione 10](20-sessione-10-mondo-che-si-muove.md): nella finestra la partita nuova comincia come nel gioco, Devon parla, il fuoco brucia e si sente la musica, ma l'Avatar resta fermo e non c'è nessun menu. Il maintainer ha provato la finestra il 16 dicembre e ha scelto di fare **insieme** l'Avatar e il menu.
+
+Per farlo la sessione prende pezzi di tre passi della fase 2: il 2.4 (l'Avatar, la gravità), un pezzo del 2.5 (le camminate chieste dagli script, che partono appena l'Avatar si sposta e passa vicino alle uova) e un pezzo del 2.6 (il menu del libro, il diario per salvare e caricare).
+
+## 1. Cosa deve succedere
+
+Alla fine della sessione, nella **finestra**:
+
+- l'**Avatar si muove** come nel gioco: cammina, corre, fa passi cauti, si gira, si ferma, con le animazioni di ANIM.DAT e i passi che si sentono;
+- **salta** (sul posto, in avanti, sopra le cose, verso il puntatore), si **arrampica** su quello che è abbastanza basso, sbatte contro i muri, **cade** dai bordi e, se cade da troppo in alto, si fa male;
+- la **telecamera** lo segue mentre si muove;
+- le **uova** partono quando ci passa vicino, e se uno script fa camminare un personaggio, quel personaggio **cammina davvero** fino al punto (con il cercapercorsi dell'originale) invece di "arrivare subito";
+- con **Esc** si apre il **menu** del gioco, il libro con le sue voci disegnate con la grafica originale;
+- dal menu (o con **J**) si apre il **diario**: si **salva** la partita in una delle pagine e si **carica** una partita salvata, anche se è su un'altra mappa;
+- dal menu si **esce** dal gioco, con la domanda "sei sicuro?" dell'originale (anche con **Alt-X**).
+
+Restano fuori, per le prossime sessioni:
+
+- il **combattimento** (posa di guardia, colpi, calci, parate) e le armi disegnate sopra l'Avatar;
+- gli **orari** dei personaggi (dove va ognuno a ogni ora) e il **girovagare**: la città comincia a vivere nella sessione 12;
+- i **cambi di mappa** dalle uova di teletrasporto e dalle porte tra le mappe: si segnalano e basta, come adesso (caricare una partita su un'altra mappa invece funziona);
+- **inventario**, zaino, portachiavi, paperdoll, libri da leggere a pagina intera;
+- le voci del menu **Filmato iniziale**, **Opzioni** e **Titoli di coda** (vedi la scelta 3.3.2).
+
+## 2. Cosa c'è nel fork
+
+| File del fork | Righe | Cosa fa | Cosa si porta |
+| --- | --- | --- | --- |
+| `avatar.rs` | 743 | Il giocatore guida l'Avatar (WORLD.C, ANIM.C): camminare, correre, passi cauti, girarsi guardando oltre la spalla, barcollare su un bordo, i salti, la rincorsa, urtare i muri, aggrapparsi a una sporgenza | Tutto tranne la posa di guardia e i colpi (circa 550 righe) |
+| `avatar/acts.rs` | 462 | Ogni fotogramma di un'azione mostrato per il suo tempo, lo spostamento che porta, cosa succede se la strada è chiusa o finisce (ANIMPRIM.C) | Tutto |
+| `gravity.rs` | 330 | Le cose che volano e cadono (GravityProcess di ScummVM): rimbalzi, danni da caduta, esplosioni | Cadute e voli (circa 280 righe); le esplosioni restano per il combattimento |
+| `game.rs` (parte di `update`) | circa 100 | L'Avatar guidato prima del tick: urti che fanno male, caduta da un bordo, fatica che fa crescere forza e destrezza, suoni dei passi | Tutto tranne colpi e calci |
+| `npc.rs`, `path.rs` | 493 | Le camminate degli script (`pathfindToItem`, `pathfindToPoint`), con il cercapercorsi di PATHFIND.C: un passo alla volta, gira intorno agli ostacoli seguendo il muro | Le camminate degli script; il girovagare resta per la sessione 12 |
+| `game/clock.rs` (`walk`) | circa 30 | A ogni tick le camminate vanno avanti, e chi aspetta sa se il personaggio è arrivato | Tutto (`schedule` resta per la sessione 12) |
+| `persist.rs` | 314 | Salvare la partita nel formato dell'originale: le cose che si spostano di ogni mappa visitata, dove sono i personaggi, cosa portano, le statistiche, i flag, l'orologio | Tutto |
+| `u8data/save.rs` | circa 190 | Il file `U8SAVE.nnn` e le descrizioni in `SGHEADER.DAT` | La scrittura (la lettura c'è già, dalla sessione 3) |
+| `u8view/src/mouse.rs`, `controls.rs`, `input.rs` | circa 500 | Il mouse dell'originale (il puntatore è una freccia che parte dall'Avatar: vicino = cauto, lontano = corsa, tutti e due i tasti = salto), i tasti, i tasti tenuti premuti | Rifatti in Compose (vedi 3.3.1) |
+| `u8view/src/menu.rs` | 650 | Il libro del menu (gump 35, voci 37), il diario con 12 pagine (la prima, "The Beginning...", non si sovrascrive), la domanda per uscire | Rifatto sul nostro buffer di pixel, con la grafica già estratta |
+
+Il fork ha anche i test: `tests/moving.rs` (522 righe), `tests/climbing.rs` (480), `tests/saves.rs` (543). Si portano le parti che non riguardano il combattimento.
+
+In tutto circa 1.800 righe da portare e 600-700 da scrivere per i comandi, il menu e il diario nella finestra.
+
+## 3. Scelte
+
+### 3.1 Scelte dell'assistente (facilità e velocità)
+
+| Cosa | Scelta | Perché |
+| --- | --- | --- |
+| Quando si muove l'Avatar | Una volta per tick del gioco (30 al secondo), con il tempo fisso di 1/30 di secondo, subito prima del tick come nel fork | Il fork lo muove a ogni fotogramma dello schermo con il tempo vero; con un tempo fisso tutto è ripetibile, si confronta col fork riga per riga, e su Android si comporta uguale. Le animazioni dell'originale vanno comunque a tick |
+| Dove sta l'Avatar | Una classe `Avatar` in `:engine-u8` che riceve un `AvatarInput` (direzione, corsa, cauto, salto, punto mirato) e muove il mondo | Si prova nei test senza finestra; la finestra traduce solo mouse e tasti in `AvatarInput` |
+| Durante le scene | Se uno script tiene l'Avatar fermo (stasi), i comandi non contano, come nel fork | Durante l'inizio della partita l'Avatar non scappa da Devon |
+| Camminate degli script | Il cercapercorsi dell'originale (PATHFIND.C), come il fork, al posto del "fatto subito" | Serve appena l'Avatar si muove e fa partire le uova; il risultato è lo stesso del fork |
+| Menu e diario | Disegnati sul buffer di pixel con la grafica estratta (gump, caratteri del gioco), come le frasi e le domande della sessione 9 | Stessa strada già scelta per le frasi (scelta A della sessione 9): si vede come l'originale e servirà uguale su Android |
+| Formato dei salvataggi | Quello dell'originale (`U8SAVE.nnn` e `SGHEADER.DAT`), come il fork | Già deciso: un salvataggio si può aprire anche con il fork, e viceversa |
+| Caricare una partita | `ExtractedGame` costruisce il mondo da qualunque salvataggio, non solo da `U8SAVE.000` | Lo stesso codice per la partita nuova e per quelle salvate |
+
+### 3.2 Il confronto con il fork
+
+Come nelle sessioni precedenti, due comandi nuovi e un programma di confronto in Rust (solo nel container):
+
+- **`--run-avatar`**: parte dalla mappa 3 senza l'uovo dell'inizio, e guida l'Avatar con una sequenza di comandi scritta nel programma (camminare, correre, passi cauti, girarsi, saltare, salire su una cassa, sbattere contro un muro, scendere da un bordo e cadere) per circa 600 tick. Ogni tick scrive posizione, azione, fotogramma e direzione dell'Avatar, le uova che partono, le camminate degli script. Il programma Rust fa lo stesso con `Avatar::update` del fork, con lo stesso tempo fisso. Le due impronte devono essere uguali.
+- **`--save-check`**: carica la partita nuova, fa girare qualche centinaio di tick, salva nel formato dell'originale, ricarica il salvataggio e controlla che il mondo sia lo stesso. Il file salvato si confronta con quello che scrive `persist.rs` del fork dallo stesso stato: stessa impronta.
+
+Tutte e due finiscono nella **prova completa**, che passa da 13 a 15 righe.
+
+### 3.3 Da scegliere per il maintainer
+
+**1. Come si guida l'Avatar sul PC.**
+
+| | A. Mouse dell'originale e tastiera (consigliata) | B. Solo mouse, come l'originale | C. Solo tastiera |
+| --- | --- | --- | --- |
+| Mouse | Tasto destro tenuto: l'Avatar va verso il puntatore; vicino = passi cauti, lontano = corsa. Tutti e due i tasti = salto. Il sinistro resta per guardare e usare (clic e doppio clic, come adesso) | Uguale ad A | Il mouse resta solo per guardare e usare |
+| Tastiera | Frecce o WASD per camminare, Maiuscolo tenuto per correre, Spazio per saltare, come nel fork (i passi cauti solo col mouse) | Nessuna | Come in A, più un tasto per i passi cauti |
+| Somiglianza all'originale | Completa, più la tastiera del fork | Completa | Diversa |
+| Su Android (fase 4) | Il tocco fa come il tasto destro (il fork lo fa già così) | Uguale | Servono tasti a schermo |
+
+Consiglio **A**: è quello che fa il fork, chi conosce il gioco lo guida come nel 1994 e chi non lo conosce usa le frecce.
+
+**2. Quali voci del menu funzionano in questa sessione.** Il libro dell'originale ha: Filmato iniziale, Leggi il diario (carica), Scrivi nel diario (salva), Opzioni, Titoli di coda, Esci (più Citazioni e Finale, che compaiono solo a gioco finito).
+
+| | A. Diario ed Esci adesso, il resto dopo (consigliata) | B. Tutte le voci adesso |
+| --- | --- | --- |
+| In questa sessione | Leggi il diario, Scrivi nel diario, Esci. Le altre voci si vedono ma non fanno niente | Anche il filmato iniziale (i fotogrammi e le battute sono già estratti), i titoli di coda (`credits.txt`) e una pagina di opzioni (volume di musica ed effetti) |
+| Durata della sessione | 5 blocchi | 6-7 blocchi |
+| Le altre voci | Nella sessione 12, insieme a inventario e libri | Subito |
+
+Consiglio **A**: si arriva prima a una partita che si muove e si salva; filmato, titoli e opzioni sono pezzi a sé che si aggiungono senza toccare il resto.
+
+**3. Dove vanno i salvataggi.**
+
+| | A. Una cartella nostra (consigliata) | B. La cartella SAVEGAME del gioco originale |
+| --- | --- | --- |
+| Dove | `games/u8/salvataggi/` (accanto alla cartella estratta), con `U8SAVE.nnn` e `SGHEADER.DAT` | `SAVEGAME` nella cartella del gioco installato |
+| Formato | Quello dell'originale | Quello dell'originale |
+| Rischi | Nessuno: il gioco originale non si tocca | Si scrive nella copia del gioco; su Android la cartella del gioco non c'è (si usa solo quella estratta) |
+| Per usarli con il gioco DOS o il fork | Si copiano a mano nella loro cartella SAVEGAME | Subito |
+
+Consiglio **A**: il programma legge già solo la cartella estratta, e così resta; i file sono comunque compatibili.
+
+## 4. Classi e risorse
+
+| # | Classe | Modulo | Cosa fa | Dal fork |
+| --- | --- | --- | --- | --- |
+| 1 | `Avatar`, `AvatarInput` (in `game/`) | `:engine-u8` | L'Avatar guidato: camminare, correre, cauto, girarsi, barcollare, saltare, arrampicarsi, urtare, aggrapparsi | `avatar.rs` |
+| 2 | `AvatarActs` | `:engine-u8` | Un fotogramma di un'azione dell'Avatar: tempo, spostamento, strada chiusa o finita | `avatar/acts.rs` |
+| 3 | `Gravity` (in `game/`) | `:engine-u8` | Cadute e voli: velocità, rimbalzi, danni da caduta; le richieste `Hurl` degli script diventano voli veri | `gravity.rs` |
+| 4 | `Pathfinder`, `Walks` (in `world/`) | `:engine-u8` | Le camminate degli script con il cercapercorsi dell'originale; le richieste `Walk` e `Fetch` non sono più "fatte subito" | `npc.rs`, `path.rs`, `game/clock.rs` |
+| 5 | `GameTick` | `:engine-u8` | In più: l'Avatar prima del tick, la fatica che fa crescere forza e destrezza, gli urti che fanno male, le cadute | `game.rs` (`update`) |
+| 6 | `SaveWriter`, `SaveGame` | `:engine-u8` | Lo stato della partita nel formato dell'originale, e il mondo costruito da un salvataggio | `persist.rs`, `u8data/save.rs` |
+| 7 | `ExtractedGame` | `:engine-u8` | In più: aprire qualunque salvataggio, l'elenco delle pagine del diario | Esiste: si allarga |
+| 8 | `RunAvatarCommand`, `SaveCheckCommand` | `:tools-extractor` | `--run-avatar` e `--save-check`, le configurazioni **prova avatar** e **prova salvataggi**, due righe in più nella **prova completa** | Nuovi |
+| 9 | `Controls` | `:shared-ui` | Mouse e tasti diventano `AvatarInput`; il puntatore a freccia dell'originale (da `cursors.png`) | `mouse.rs`, `controls.rs`, `input.rs`, rifatti |
+| 10 | `MenuBook`, `DiaryBook`, `QuitAsk` | `:shared-ui` | Il menu, il diario (salva e carica) e la domanda per uscire, disegnati sul buffer con la grafica estratta | `menu.rs`, rifatto |
+| 11 | `GameSession`, `WorldView` | `:shared-ui` | La telecamera che segue l'Avatar, i comandi, Esc, J, Alt-X; caricare una partita cambia mappa | Esistono: si allargano |
+
+## 5. Formati
+
+Nessun formato nuovo da estrarre. Si leggono dalla cartella estratta i gump del menu e del diario (`gumps/032`, `034`, `035`, `036`, `037`, `046`) e della domanda per uscire (`017`, `018`, `047`, `050`), i puntatori (`cursors.png` e `cursors.json`), i caratteri (`fonts/`) e `original/U8SAVE.000`.
+
+Si **scrive** un formato: il salvataggio dell'originale, già descritto in [Analisi dei formati](07-analisi-dei-formati.md). `U8SAVE.nnn` raccoglie i file della cartella GAMEDAT (testata "Ultima 8 SaveGame File.", numero di file, poi per ognuno nome, lunghezza e dati); `SGHEADER.DAT` ha 104 byte per pagina, con la descrizione scritta dal giocatore. Le parti che il motore non conosce ancora (finestre aperte, processi dell'originale) restano come erano nel file caricato, come fa il fork.
+
+## 6. Test
+
+| Cosa | Dove | Con il gioco vero |
+| --- | --- | --- |
+| Camminare, correre, cauto, girarsi, fermarsi; urto contro un muro; bordo e caduta; salti; arrampicarsi | `:engine-u8` | Sì (dai test del fork `moving.rs` e `climbing.rs`) |
+| Cadute: velocità, rimbalzo, danni da 80 unità in su | `:engine-u8` | Sì |
+| Cercapercorsi: arriva, gira intorno a un ostacolo, si arrende se non c'è strada | `:engine-u8` | No (mondi scritti a mano) e Sì |
+| Salvare e ricaricare: stesso mondo, stessi flag, stesso orologio; la pagina 0 non si sovrascrive | `:engine-u8` | Sì (dai test del fork `saves.rs`) |
+| `--run-avatar` uguale al fork | `:tools-extractor` | Sì |
+| `--save-check` uguale al fork | `:tools-extractor` | Sì |
+| Mouse e tasti diventano i comandi giusti (direzione, corsa, cauto, salto) | `:shared-ui` | No |
+| Il menu si apre con Esc, il diario salva e carica, Esci chiede conferma | `:shared-ui` | Sì (se c'è la cartella estratta) |
+
+## 7. Casi limite
+
+- **L'Avatar entra in un uovo di teletrasporto** o in una porta verso un'altra mappa: si segnala e non si cambia mappa (sessione 12). L'Avatar resta dov'è.
+- **Uno script tiene l'Avatar fermo** (stasi): i comandi non contano finché lo script non lo libera.
+- **Uno script muore a metà di una scena**: la stasi si toglie e la telecamera torna sull'Avatar, come nel fork.
+- **Una camminata senza strada**: il personaggio si ferma e lo script che aspetta riceve "non arrivato", come nel fork.
+- **Salvare durante una scena o una domanda**: il diario non si apre finché gli script tengono l'Avatar fermo o c'è una domanda aperta (l'originale fa lo stesso).
+- **Un salvataggio rotto o di un'altra versione**: non si carica, la pagina mostra l'errore e la partita in corso resta com'è.
+- **La pagina 0** ("The Beginning...") è la partita nuova: si carica ma non si sovrascrive.
+- **Esc con il diario aperto** torna al menu; Esc con il menu aperto lo chiude. Mentre il menu è aperto il gioco è fermo.
+
+## 8. Blocchi
+
+| Blocco | Cosa | Cosa si vede |
+| --- | --- | --- |
+| 2e-1 | `Avatar`, `AvatarActs` per camminare, correre, cauto, girarsi; `Controls` nella finestra; la telecamera segue l'Avatar; `--run-avatar` (prima parte) | L'Avatar cammina e corre nella mappa 3, con i passi |
+| 2e-2 | Salti, arrampicate, urti, bordi; `Gravity` per cadute e voli; `--run-avatar` completo e **prova avatar** | L'Avatar salta, sale sulle casse, cade dai bordi |
+| 2e-3 | `Pathfinder` e `Walks`: le camminate degli script vere; `--run-world` e `--run-opening` ricontrollati | Le uova fanno camminare i personaggi |
+| 2e-4 | `MenuBook` e `QuitAsk`: Esc, il libro, la domanda per uscire, Alt-X | Il menu del gioco |
+| 2e-5 | `SaveWriter`, `SaveGame`, `ExtractedGame` allargato, `DiaryBook`; `--save-check` e **prova salvataggi**; prova completa con 15 righe | Si salva e si carica. **Prova del maintainer**: **prova completa** e la **finestra** (camminare, saltare, menu, salvare, uscire e ricaricare) |
+
+Come al solito l'assistente scrive tutto il codice, a blocchi, con un commit e un push alla fine di ognuno, e lascia una sola prova a fine sessione.

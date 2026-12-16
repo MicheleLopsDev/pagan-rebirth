@@ -4,7 +4,7 @@ Porting open source in Kotlin del motore di **Ultima VIII: Pagan** (Origin Syste
 
 *An open source Kotlin port of an Ultima VIII: Pagan engine, to play your own copy of the original game on PC and later on Android, with an Italian translation. No game files included.*
 
-> **Stato del progetto:** all'inizio. C'è lo scheletro del progetto Gradle; l'estrattore delle risorse è in sviluppo.
+> **Stato del progetto:** la fase 1 (estrazione delle risorse) è finita; la fase 2 (il motore in Kotlin) è in corso: la partita nuova comincia in una finestra del PC, con scene, musica e suoni.
 > A che punto siamo: [Stato del progetto](docs/00-stato.md). La documentazione completa è nella cartella [`docs/`](docs/README.md).
 
 ---

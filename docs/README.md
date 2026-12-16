@@ -24,6 +24,7 @@ Ogni aspetto del progetto ha il suo documento. Leggere nell'ordine:
 18. [Sessione 8: la macchina virtuale dell'Usecode](18-sessione-8-macchina-usecode.md): gli script del gioco girano in Kotlin, confrontati con il fork, ancora senza funzioni native.
 19. [Sessione 9: funzioni native e mondo vivo](19-sessione-9-funzioni-native-e-mondo-vivo.md): le cose si guardano e si usano con il mouse, porte, cartelli e dialoghi, confrontati con il fork.
 20. [Sessione 10: il mondo che si muove](20-sessione-10-mondo-che-si-muove.md): azioni dei personaggi, scenario animato, uova, effetti, telecamera, colori e audio; l'inizio della partita nuova come nel gioco.
+21. [Sessione 11: l'Avatar che si muove e il menu](21-sessione-11-avatar-e-menu.md): l'Avatar guidato con mouse e tasti, salti, cadute, camminate degli script; il menu del libro, il diario per salvare e caricare, uscire.
 
 ## Flusso di lavoro
 
