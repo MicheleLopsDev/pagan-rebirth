@@ -61,10 +61,14 @@ Come nelle sessioni precedenti, un programma Rust solo nel container fa la stess
 - **B: come il fork.** Circa venti voci: anche il tipo di ridimensionamento, i caratteri leggibili per i dialoghi, la luminosità, il mouse per mancini, i trucchi dell'originale, l'arrampicata classica o migliorata, le borse "comode". Molte toccano parti che in Kotlin non ci sono ancora (ridimensionamento, trucchi).
 - **C: niente Opzioni in questa sessione.** La voce resta spenta; si fa più avanti.
 
+**Scelto dal maintainer (16 dicembre): B, come il fork.**
+
 **3.3.2 La partita nuova.**
 
 - **A (consigliata): come l'originale.** Alla partita nuova (e caricando "The Beginning..." dal diario) parte il filmato iniziale, poi il libro chiede il nome dell'Avatar ("Give thy name:"), poi la scena di Devon. Il nome è quello che dicono gli script e che resta nei salvataggi.
 - **B: si salta.** La partita comincia subito con la scena di Devon e il nome resta "Avatar"; il filmato si vede solo dal menu.
+
+**Scelto dal maintainer (16 dicembre): A, come l'originale.**
 
 ## 4. Classi e risorse
 
@@ -114,3 +118,10 @@ Nessun formato nuovo del gioco. Le opzioni (se la scelta 3.3.1 non è C) stanno 
 | 2g-5 | Menu: filmato iniziale, titoli di coda, Opzioni (scelta 3.3.1), nome dell'Avatar (scelta 3.3.2) | **Prova del maintainer**: **prova completa** e **finestra** |
 
 Se un blocco viene grosso si divide in due pezzi (a e b), come nelle sessioni 11 e 12.
+
+## Blocco 2g-1: fatto
+
+- **`game/Items.kt`** (nuovo), porting di `game/items.rs` del fork: `dropKind` (posare, lanciare o croce rossa), `moveItem` verso un contenitore, la mappa o la figura dell'Avatar (`Place`), `splitTo` e `splitOnto` per i mucchi, `merge`, `ontoAvatar` (indossato se il posto è libero, se no nello zaino; senza zaino l'Avatar ne riceve uno), `equip` (quello che c'era va nello zaino), `stow`, `backpack`, `load` (il peso come lo mostra la bambola), `canPickUp`, `withinReach`, `nearAvatar`, `windowClosed`. Fuori portata la cosa si lancia (forza 64 − peso in decimi + forza, mira sbagliata secondo la destrezza) e vola con la gravità; chi è vicino vede quello che l'Avatar prende (`avatarStole`); posando partono gli eventi di contatto, `justMoved`, e quello che stava sopra cade. Le frasi di rifiuto sono quelle del fork ("You can't reach that.", "That's too heavy."...). L'Hackmover del fork (spostare tutto) non c'è.
+- **`World.testFlight`** in `Collision.kt`: il lancio di prova che decide se un lancio arriva.
+- **Test**: `RealItemsTest` (6) nella casa di Devon: cose fisse e lontane rifiutate, zaino e ritorno sul pavimento, baule e Avatar, indossare con il vecchio nello zaino, mucchio diviso e riunito, lancio fuori portata che atterra vicino al punto. Le tracce di inizio, Avatar, viaggi e salvataggi non cambiano (il tick non usa ancora `Items.kt`). 342 test.
+

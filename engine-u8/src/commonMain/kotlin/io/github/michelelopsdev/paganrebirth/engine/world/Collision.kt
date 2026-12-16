@@ -237,6 +237,27 @@ fun World.sweep(id: Int, x: Int, y: Int, z: Int): Stop? {
     return stopped?.let { Stop(ids[it.id], it.axes) }
 }
 
+/**
+ * Un lancio di prova (GRAVITY.C con un bersaglio, come chiede WORLD.C prima di lanciare): una cosa di [shape] che parte
+ * da [from] a [v] per tick, tirata giù da [gravity], finché non urta qualcosa (anche il suolo) o arriva entro 50 da
+ * [to] (le tre distanze sommate), per al più 200 tick; [skip] (la cosa stessa, dovunque sia) lasciata fuori. Dove
+ * finisce; niente si muove.
+ */
+fun World.testFlight(shape: Int, skip: Int, from: Triple<Int, Int, Int>, v: Triple<Int, Int, Int>, gravity: Int, to: Triple<Int, Int, Int>): Triple<Int, Int, Int> {
+    val i = index(skip) ?: -1
+    var at = from
+    var vz = v.third
+    repeat(200) {
+        if (kotlin.math.abs(at.first - to.first) + kotlin.math.abs(at.second - to.second) + kotlin.math.abs(at.third - to.third) < 50) return at
+        val next = Triple(at.first + v.first, at.second + v.second, at.third + vz)
+        vz -= gravity
+        val (end, hit) = sweepFrom(shape, i, at, Triple(next.first, next.second, maxOf(next.third, 0)), emptyList())
+        at = end
+        if (hit != null || next.third < 0) return at
+    }
+    return at
+}
+
 /** [sweep] per una cosa di [shape] in [from] (voce [i], lasciando fuori quello in cui sta): dove arriva e cosa la ferma (voce, assi). */
 private fun World.sweepFrom(
     shape: Int,
