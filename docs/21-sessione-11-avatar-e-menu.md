@@ -158,7 +158,8 @@ Si **scrive** un formato: il salvataggio dell'originale, già descritto in [Anal
 | --- | --- | --- |
 | 2e-1 | `Avatar`, `AvatarActs` per camminare, correre, cauto, girarsi; `Controls` nella finestra; la telecamera segue l'Avatar; `--run-avatar` (prima parte) | L'Avatar cammina e corre nella mappa 3, con i passi |
 | 2e-2 | Salti, arrampicate, urti, bordi; `Gravity` per cadute e voli; `--run-avatar` completo e **prova avatar** | L'Avatar salta, sale sulle casse, cade dai bordi |
-| 2e-3 | `Pathfinder` e `Walks`: le camminate degli script vere; `--run-world` e `--run-opening` ricontrollati | Le uova fanno camminare i personaggi |
+| 2e-3a | `Pathfinder` (da `path.rs`): la ricerca della strada sui passi veri della camminata; strade confrontate con il fork, test con il gioco vero (diviso in due il 16 dicembre su richiesta del maintainer) | Niente di nuovo: è il pezzo che serve alle camminate |
+| 2e-3b | `Walk` (da `npc.rs`): le camminate degli script vere nel tick; `--run-world` e `--run-opening` ricontrollati | Le uova fanno camminare i personaggi |
 | 2e-4 | `MenuBook` e `QuitAsk`: Esc, il libro, la domanda per uscire, Alt-X | Il menu del gioco |
 | 2e-5 | `SaveWriter`, `SaveGame`, `ExtractedGame` allargato, `DiaryBook`; `--save-check` e **prova salvataggi**; prova completa con 15 righe | Si salva e si carica. **Prova del maintainer**: **prova completa** e la **finestra** (camminare, saltare, menu, salvare, uscire e ricaricare) |
 
@@ -219,4 +220,20 @@ Trovato nel controllo: sull'altopiano della mappa 8 il pavimento non è "terra",
 - `ControlsTest` (1 in più): il salto vale per un tick solo.
 
 **Nella finestra** (provata nel container): dopo "Goodbye." lo Spazio fa saltare l'Avatar sul posto, e torna giù.
+
+## Blocco 2e-3a: fatto
+
+Il blocco 2e-3 è stato diviso in due il 16 dicembre su richiesta del maintainer: 2e-3a il pathfinder, 2e-3b le camminate degli script.
+
+**Codice**:
+
+| File | Cosa c'è |
+| --- | --- |
+| `:engine-u8` `world/Pathfinder.kt` (nuovo) | `Pathfinder.find` (da `path.rs` del fork): A* sui passi interi e a metà della camminata nelle 8 direzioni, ogni fotogramma provato con `frameStep` contro il mondo (sale e scende come camminando, un piede dopo l'altro), al massimo 300 posti allargati; il costo e la stima in `Float` come il fork. Restituisce `Route` (i `PathStep`, direzione e fotogrammi, e il punto d'arrivo) o null. Gli altri personaggi bloccano solo con `actors` |
+
+Nel gioco non cambia ancora niente: il pathfinder lo userà `Walk` nel blocco 2e-3b.
+
+**Confronto con il fork**: il programma Rust `route_find` (solo nel container) cerca la strada di ognuno dei 18 personaggi delle mappe 3 e 40 verso 12 mete fisse, con e senza gli altri personaggi: 432 strade (202 senza strada), uguali riga per riga a quelle in Kotlin, impronta `1f4a1850ae22…` nel test.
+
+**Test**: 313 in tutto (`:tools-extractor` 54). Nuovo `RealPathfinderTest` (3, con il gioco vero): le 432 strade uguali al fork; dritto a sud in piano, e una meta esatta che nessun passo tocca, senza strada (niente camminate a metà, come ScummVM); un personaggio messo sulla strada blocca solo quando si chiede di contare gli altri.
 
