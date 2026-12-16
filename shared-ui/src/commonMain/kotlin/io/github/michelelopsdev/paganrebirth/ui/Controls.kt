@@ -8,7 +8,8 @@ enum class Reach { SHORT, MEDIUM, LONG }
 /**
  * Il mouse e i tasti che guidano l'Avatar (docs/21, scelta 3.3.1 A), come `mouse.rs`, `controls.rs` e `input.rs` del
  * fork: con il tasto destro tenuto l'Avatar va verso il puntatore (vicino passi cauti, lontano corre); con le frecce o
- * WASD cammina, con Maiuscolo tenuto corre. I tasti valgono più del mouse. Senza Compose, così si prova nei test.
+ * WASD cammina, con Maiuscolo tenuto corre; Spazio o tutti e due i tasti del mouse saltano (fermo, camminando verso
+ * dove va, correndo un salto in corsa). I tasti valgono più del mouse. Senza Compose, così si prova nei test.
  */
 class Controls {
     private var up = false
@@ -19,6 +20,9 @@ class Controls {
 
     /** Il tasto destro del mouse è tenuto. */
     var moveButton = false
+
+    /** Un salto chiesto e non ancora preso da un tick. */
+    private var jumpAsked = false
 
     /** Il puntatore in pixel del gioco dentro la vista, e le misure della vista; null se è fuori. */
     private var pointer: Pair<Int, Int>? = null
@@ -42,6 +46,11 @@ class Controls {
         view = width to height
     }
 
+    /** Salta: vale per il prossimo tick soltanto (come i due tasti premuti insieme nell'originale). */
+    fun jump() {
+        jumpAsked = true
+    }
+
     /** Lascia tutto (la finestra ha perso il fuoco, si è cambiata mappa): l'Avatar si ferma. */
     fun release() {
         up = false
@@ -50,18 +59,21 @@ class Controls {
         right = false
         shift = false
         moveButton = false
+        jumpAsked = false
     }
 
-    /** Quello che vuole il giocatore adesso. */
+    /** Quello che vuole il giocatore adesso (chiesto una volta per tick: il salto si consuma qui). */
     fun input(): AvatarInput {
+        val jump = jumpAsked
+        jumpAsked = false
         val keys = facingOf((if (right) 1 else 0) - (if (left) 1 else 0), (if (down) 1 else 0) - (if (up) 1 else 0))
-        if (keys != null) return AvatarInput(dir = keys, run = shift)
+        if (keys != null) return AvatarInput(dir = keys, run = shift, jump = jump)
         val p = pointer
         if (moveButton && p != null) {
             val (sector, reach) = aim(p.first, p.second, view.first, view.second)
-            return AvatarInput(dir = facing(sector), run = reach == Reach.LONG, careful = reach == Reach.SHORT)
+            return AvatarInput(dir = facing(sector), run = reach == Reach.LONG, careful = reach == Reach.SHORT, jump = jump)
         }
-        return AvatarInput(run = shift)
+        return AvatarInput(run = shift, jump = jump)
     }
 
     companion object {

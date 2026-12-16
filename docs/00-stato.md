@@ -36,6 +36,7 @@
 | 2026-12-13 | Sessione 5, blocco 1e-3: `AudioExtractor`, `--extract-only audio`, configurazione **estrai audio**, prova completa con l'audio (sette righe). Fine della sessione 5 | [Sessione 5](15-sessione-5-suoni-parlato-musica.md#blocco-1e-3-fatto-da-provare-con-prova-completa) |
 | 2026-12-15 | Documento della sessione 6 (filmati, armi, catalogo, `--extract`): 294 + 410 immagini dei filmati, 15 armi in `U8.EXE`; `--compare` tolto, prova sul telefono spostata alla fase 4 | [Sessione 6](16-sessione-6-filmati-armi-catalogo.md) |
 | 2026-12-15 | Sessione 6, blocco 1f-1: `Skf`, `FilmScreen`, `WeaponTable`; i due filmati e le 15 armi si leggono | [Sessione 6](16-sessione-6-filmati-armi-catalogo.md#blocco-1f-1-fatto) |
+| 2026-12-16 | Sessione 11, blocco 2e-2: salti, arrampicate e cadute (`Gravity`): l'Avatar salta (Spazio o i due tasti del mouse), si arrampica, si aggrappa alle sporgenze, cade dai bordi e si fa male da 80 in su; sbattere fa male, la fatica fa crescere forza e destrezza; `--run-avatar` con salti e cadute uguale al fork; 8 test da `climbing.rs` | [Sessione 11](21-sessione-11-avatar-e-menu.md#blocco-2e-2-fatto) |
 | 2026-12-16 | Sessione 11, blocco 2e-1: l'Avatar guidato (`Avatar`, `AvatarActs`): cammina, corre, passi cauti, si gira guardando oltre la spalla, si ferma contro i muri; nella **finestra** con il tasto destro o con frecce e WASD (`Controls`), la vista lo segue; `--run-avatar` e **prova avatar** uguali al fork; prova completa con 14 righe | [Sessione 11](21-sessione-11-avatar-e-menu.md#blocco-2e-1-fatto) |
 | 2026-12-16 | Documento della sessione 11: l'Avatar che si muove (camminare, correre, saltare, cadere, camminate degli script) e il menu del gioco con il diario per salvare e caricare. Il maintainer ha provato la finestra della sessione 10: musica, dialoghi, scorrimento e animazioni funzionano | [Sessione 11](21-sessione-11-avatar-e-menu.md) |
 | 2026-12-16 | Sessione 10, blocco 2d-4: l'audio nella **finestra** con Java Sound (`GameAudio`, `JvmAudio`): effetti, passi, musica e voci registrate. **Sessione 10 finita nel codice**, in attesa della prova del maintainer | [Sessione 10](20-sessione-10-mondo-che-si-muove.md#fine-della-sessione-10) |
@@ -71,13 +72,13 @@
 ## In corso
 
 - Sessione 10 finita nel codice; la finestra è stata provata dal maintainer, manca la conferma delle 13 righe `[OK]` della prova completa.
-- Sessione 11 (scelte tutte A): blocco 2e-1 fatto, prossimo 2e-2 (salti, arrampicate, cadute).
+- Sessione 11 (scelte tutte A): blocchi 2e-1 e 2e-2 fatti, prossimo 2e-3 (le camminate degli script con il pathfinder).
 - Revisione dei documenti da parte del maintainer.
 
 ## Prossimi passi
 
-1. Blocchi 2e-2..2e-5 della [sessione 11](21-sessione-11-avatar-e-menu.md#8-blocchi), poi la prova del maintainer.
-3. Dopo: sessione 12 (orari dei personaggi, cambi di mappa, inventario, le altre voci del menu), poi il combattimento.
+1. Blocchi 2e-3..2e-5 della [sessione 11](21-sessione-11-avatar-e-menu.md#8-blocchi), poi la prova del maintainer.
+2. Dopo: sessione 12 (orari dei personaggi, cambi di mappa, inventario, le altre voci del menu), poi il combattimento.
 
 ## Decisioni aperte
 

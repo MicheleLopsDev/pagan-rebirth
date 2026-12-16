@@ -31,6 +31,7 @@ import androidx.compose.ui.input.key.key
 import androidx.compose.ui.input.key.onKeyEvent
 import androidx.compose.ui.input.key.type
 import androidx.compose.ui.input.pointer.PointerEventType
+import androidx.compose.ui.input.pointer.isPrimaryPressed
 import androidx.compose.ui.input.pointer.isSecondaryPressed
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.onSizeChanged
@@ -70,8 +71,9 @@ private fun Message(text: String) {
 /**
  * Il mondo: rotella o + e - per lo zoom, PagSu e PagGiù per cambiare mappa, T per i tetti, trascinare con il mouse per
  * guardare in giro. Sulla mappa dell'Avatar lo si guida con il tasto destro tenuto o con frecce e WASD (Maiuscolo per
- * correre), un clic guarda e un doppio clic usa; nelle altre mappe frecce e WASD spostano la vista. Le risposte si
- * scelgono con il mouse o con i tasti da 1 a 9. Si ridisegna solo quando qualcosa cambia.
+ * correre), Spazio o tutti e due i tasti saltano, un clic guarda e un doppio clic usa; nelle altre mappe frecce e WASD
+ * spostano la vista. Le risposte si scelgono con il mouse o con i tasti da 1 a 9. Si ridisegna solo quando qualcosa
+ * cambia.
  */
 @Composable
 fun WorldScreen(view: WorldView) {
@@ -114,6 +116,10 @@ fun WorldScreen(view: WorldView) {
                         return@onKeyEvent view.controls.key(move, event.type == KeyEventType.KeyDown)
                     }
                     if (event.type != KeyEventType.KeyDown) return@onKeyEvent false
+                    if (event.key == Key.Spacebar && view.guiding) {
+                        view.controls.jump()
+                        return@onKeyEvent true
+                    }
                     val number = NUMBER_KEYS.indexOf(event.key)
                     if (number >= 0 && view.asking) {
                         if (view.answer(number)) changed()
@@ -156,7 +162,12 @@ fun WorldScreen(view: WorldView) {
                             val pointer = event.changes.firstOrNull() ?: continue
                             when (event.type) {
                                 PointerEventType.Press -> {
-                                    if (event.buttons.isSecondaryPressed) {
+                                    if (event.buttons.isPrimaryPressed && event.buttons.isSecondaryPressed && view.guiding) {
+                                        // Tutti e due i tasti: salta (e non è un clic).
+                                        pressed = null
+                                        view.moveButton(true)
+                                        view.controls.jump()
+                                    } else if (event.buttons.isSecondaryPressed) {
                                         if (view.hover(pointer.position.x, pointer.position.y)) changed()
                                         view.moveButton(true)
                                     } else {

@@ -196,3 +196,27 @@ Trovato nel controllo: sull'altopiano della mappa 8 il pavimento non è "terra",
 - `GameSessionTest` (1 in più): finita la scena, l'Avatar cammina con i tasti, la vista lo segue, e corre verso il puntatore con il tasto destro.
 
 **Nella finestra** (provata nel container): dopo "Goodbye." l'Avatar cammina con la freccia in giù fino alla barca e corre verso destra con il tasto destro tenuto, con la vista che lo segue.
+
+## Blocco 2e-2: fatto
+
+**Codice**:
+
+| File | Cosa c'è |
+| --- | --- |
+| `:engine-u8` `game/Gravity.kt` (nuovo) | Le cose in volo (`Flight`, da `gravity.rs` del fork): `hurl` (una spinta, tirata giù dalla gravità), `fall` (cade se niente la regge; le cose fisse, senza peso o appese no), `stopFlight`, il volo di ogni tick con l'urto sui muri a metà velocità, il rimbalzo, lo scivolare via da un bordo (arrampicata classica: senza terra sotto due angoli opposti l'Avatar scivola), l'atterraggio. Da 80 in su la caduta fa male all'Avatar ((altezza - 72) / 4, da 104 uccide) con il suono 51; `hurtAvatar` è il pezzo di `receive_hit` del fork per un colpo da niente (caduta o urto); `grow` fa crescere forza e destrezza come NPC.C |
+| `:engine-u8` `game/GameTick.kt` | In `step`: cadendo conta solo il tasto tenuto (per aggrapparsi a una sporgenza), sbattere fa male (sempre o 1 volta su 3), oltre un bordo a metà mossa l'Avatar vola nella direzione in cui andava, la fatica dell'arrampicata e dei colpi; nel tick i voli dopo gli effetti, chi un'azione lascia senza appoggio vola dal tick dopo, e le richieste degli script `Hurl`, `Fall` e `StopFlight` |
+| `:engine-u8` `game/OpeningRunner.kt` | I comandi di `--run-avatar` hanno anche il salto (vale per un tick, come i due tasti premuti) |
+| `:tools-extractor` `RunAvatarCommand.kt` | La nuova impronta `FORK_AVATAR_TRACE_SHA256` |
+| `:shared-ui` `Controls.kt`, `WorldScreen.kt`, `WorldView.kt` | Spazio o tutti e due i tasti del mouse saltano: da fermo un salto in alto (o un'arrampicata se davanti c'è qualcosa da 16 a 72), camminando un salto verso dove va, correndo un salto in corsa |
+
+**Cosa non c'è ancora**: il danno da caduta degli altri personaggi e le esplosioni arrivano con il combattimento; il salto da fermo verso il punto mirato dal puntatore (nel fork il mouse manda anche la cosa sotto il puntatore) per ora non mira, salta dritto.
+
+**Confronto con il fork**: il programma Rust (solo nel container) fa la stessa parte di `gravity.rs` (solo l'Avatar si fa male cadendo) e accetta il salto nei comandi. I comandi fissi di `--run-avatar` sono nuovi, perché con la gravità i vecchi portavano l'Avatar giù dal molo in acqua, dove uno script lo fa annegare. Adesso, dalla spiaggia della mappa 3: corre a nord fino al muro, salta e si arrampica in cima (40), cammina sopra, salta da fermo, corre a sud e cade giù dal bordo (40), corre a est con un salto in corsa, passi cauti a ovest, cammina e corre a sud fermandosi prima dell'acqua. 4.257 righe uguali al fork, impronta `0538579182bd…`. `--run-opening` resta uguale (nessuno vola durante la scena).
+
+**Test**: 310 in tutto (`:engine-u8` 189, `:content-pack` 53, `:tools-extractor` 51, `:shared-ui` 17). Nuovi:
+
+- `RealClimbingTest` (8, con il gioco vero, da `tests/climbing.rs` del fork, posti misurati nel gioco DOS): l'arrampicata classica e migliorata su tronco, cancellata, fungo, ringhiera e merli; aggrapparsi cadendo a quattro sporgenze; tirarsi su da appeso; stare sopra o scivolare giù da cancellata, fungo e tronco; appeso sopra un pavimento si tira su; incastrato scivolando scende a terra; il salto contro la scogliera della mappa 7 torna giù; una caduta da 100 toglie 7 punti e butta a terra. Il fork parte dal salvataggio 2, noi dal mondo nuovo: i posti sono di cose fisse, quindi uguali; solo dove scende l'Avatar incastrato dipende dai numeri a caso, e lì il test guarda che arrivi a terra.
+- `ControlsTest` (1 in più): il salto vale per un tick solo.
+
+**Nella finestra** (provata nel container): dopo "Goodbye." lo Spazio fa saltare l'Avatar sul posto, e torna giù.
+

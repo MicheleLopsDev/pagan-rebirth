@@ -86,11 +86,22 @@ class GameTick(
     /** Dove era l'Avatar l'ultima volta e cosa toccava lì (per gli eventi di contatto, touch.rs del fork). */
     private var footing: Pair<Point, List<Int>>? = null
 
+    /** Le cose in volo (Gravity.kt). */
+    internal val flights = mutableListOf<Flight>()
+
+    /** L'Avatar è morto: non si guida più. */
+    var avatarDead = false
+        internal set
+
+    /** La crescita accumulata di forza, destrezza e intelligenza dell'Avatar. */
+    internal val growth = IntArray(3)
+
     init {
         world.classic = true // (arrampicarsi come il DOS, la scelta predefinita del fork)
         world.clearFlag(ItemFlag.GUMP_OPEN) // (le finestre aperte di un salvataggio non tornano)
         if (newGame) dressNewAvatar()
         avatar = Avatar.create(world, stats)
+        avatarDead = stats[AVATAR]?.dead == true
     }
 
     /** Uno script tiene fermo l'Avatar (una scena): i comandi del giocatore non contano. */
@@ -106,14 +117,35 @@ class GameTick(
         var mine: List<Pair<Int, Boolean?>> = emptyList()
         if (a != null) {
             val given = if (inStasis()) AvatarInput.NONE else input
+            // (Cadendo non si guida: conta solo il tasto tenuto, per aggrapparsi a una sporgenza.)
+            val falling = flights.any { it.id == AVATAR }
             stats[AVATAR]?.let { a.strength = it.str; a.airwalk = it.airwalk }
             world.people.avatarTurned?.let { a.dir = it; world.people.avatarTurned = null }
-            if (stats[AVATAR]?.dead != true) a.update(world, given, Avatar.DT)
-            a.takeBump() // (sbattere fa male: arriva con il blocco 2e-2)
+            if (!avatarDead && falling) a.keepHolding(world, given.dir != null) else if (!avatarDead) a.update(world, given, Avatar.DT)
+            a.takeBump()?.let { (sure, dir) ->
+                // Ha sbattuto: fa male, di sicuro o 1 volta su 3 (ANIMPRIM.C).
+                if (sure || world.roll(3) == 0) hurtAvatar(dir, 1, falling = false)
+            }
             world.setLastAnim(AVATAR, a.action())
-            a.takeDrop() // (cadere: arriva con il blocco 2e-2)
+            a.takeDrop()?.let { v ->
+                // Oltre un bordo a metà mossa: cade continuando nella direzione in cui andava (checkGravity di ANIMPRIM.C).
+                if (v != Point(0, 0, 0)) hurl(AVATAR, v.x, v.y, v.z, 2, null) else fall(AVATAR)
+            }
             stepContacts(AVATAR)
-            a.takeEffort() // (la fatica che fa crescere forza e destrezza: blocco 2e-2)
+            when (val e = a.takeEffort()) {
+                // Arrampicarsi fa crescere forza e destrezza secondo l'altezza; colpi e calci un poco.
+                is Effort.Climb -> {
+                    grow(0, 2 + e.steps)
+                    grow(1, 2 * (2 + e.steps))
+                }
+                Effort.Strike -> {
+                    val str = 1 + world.roll(2)
+                    val dex = 2 + world.roll(2)
+                    grow(0, str)
+                    grow(1, dex)
+                }
+                null -> Unit
+            }
             a.takeSwing() // (combattimento)
         }
         val mark = world.people.sounds.size
@@ -149,13 +181,17 @@ class GameTick(
         }
     }
 
+    /** Quello che tocca [id] è già stato preso in conto (un volo): i suoi passi non rifanno quegli eventi. */
+    internal fun noteFooting(id: Int, now: List<Int>) {
+        if (id == AVATAR) footing = footing?.let { it.first to now }
+    }
+
     /** [id] si è mosso da dove toccava [before]: gli eventi, ognuno con [force]. Restituisce quello che tocca adesso. */
-    private fun touched(id: Int, before: List<Int>, force: Int): List<Int> {
+    internal fun touched(id: Int, before: List<Int>, force: Int): List<Int> {
         val now = world.contacts(id)
-        fun args(o: Int) = byteArrayOf(o.toByte(), (o shr 8).toByte(), force.toByte(), (force shr 8).toByte())
         for (o in now.filter { it !in before }) {
-            trigger(o, UsecodeEvent.GOT_HIT, args(id))
-            trigger(id, UsecodeEvent.HIT, args(o))
+            trigger(o, UsecodeEvent.GOT_HIT, contactArgs(id, force))
+            trigger(id, UsecodeEvent.HIT, contactArgs(o, force))
         }
         val gone = before.filter { it !in now && world.get(it) != null }
         for (o in gone) trigger(o, UsecodeEvent.RELEASE)
@@ -175,7 +211,7 @@ class GameTick(
             for (id in world.objects().filter { it >= 256 }) trigger(id, UsecodeEvent.CACHED_IN)
         }
         clock++
-        world.tickActing()
+        val aloft = world.tickActing(flights.map { it.id })
         finishEnded()
         world.people.calls.clear() // (fantasmi e teschi: combattimento)
         for (id in world.people.gone.toList().also { world.people.gone.clear() }) vanish(id)
@@ -187,6 +223,9 @@ class GameTick(
         if (tick % FAST_AREA_EVERY == 1) refreshFast()
         world.tickSprites()
         finishEnded()
+        fly()
+        // Chi un'azione ha lasciato senza appoggio vola dal prossimo tick (ANIMPRIM.C: un processo nuovo).
+        for ((id, v) in aloft) hurl(id, v.x, v.y, v.z, 2, null)
         runScripts()
     }
 
@@ -212,8 +251,10 @@ class GameTick(
                 is Request.CameraMove -> camera.moveTo(r.to)?.let(done::add)
                 is Request.Sprite -> world.startSprite(r.pid, r.shape, r.first, r.last, r.repeats, r.delay, r.at)
                 is Request.StopActing -> world.stopActing(r.id)
-                is Request.Walk -> done += r.pid // (le camminate arrivano con il passo 2.4)
-                is Request.Hurl -> if (r.pid != 0) done += r.pid
+                is Request.Walk -> done += r.pid // (le camminate arrivano con il blocco 2e-3)
+                is Request.Hurl -> hurl(r.id, r.v.first, r.v.second, r.v.third, r.gravity, r.pid)
+                is Request.Fall -> fall(r.id)
+                is Request.StopFlight -> stopFlight(r.id)
                 is Request.Fetch -> done += r.pid
                 else -> Unit
             }

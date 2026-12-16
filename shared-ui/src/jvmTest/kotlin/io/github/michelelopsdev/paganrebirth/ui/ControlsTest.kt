@@ -48,4 +48,19 @@ class ControlsTest {
         c.release()
         assertEquals(AvatarInput.NONE, c.input())
     }
+
+    @Test
+    fun `il salto vale per un tick solo`() {
+        val c = Controls()
+        c.jump()
+        assertEquals(AvatarInput(jump = true), c.input(), "da fermo")
+        assertEquals(AvatarInput.NONE, c.input(), "il tick dopo non salta più")
+        c.key(MoveKey.LEFT, true)
+        c.key(MoveKey.SHIFT, true)
+        c.jump()
+        assertEquals(AvatarInput(dir = 5, run = true, jump = true), c.input(), "correndo: salto in corsa")
+        c.jump()
+        c.release()
+        assertEquals(AvatarInput.NONE, c.input(), "lasciato tutto, anche il salto chiesto")
+    }
 }

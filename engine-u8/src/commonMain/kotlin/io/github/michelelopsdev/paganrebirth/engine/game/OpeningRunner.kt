@@ -32,24 +32,24 @@ object OpeningRunner {
 
     /**
      * I comandi fissi di `--run-avatar`, uguali a quelli del programma di confronto: (dal tick, direzione o -1, corsa,
-     * cauto), ognuno fino al successivo. Nella mappa 3 dalla spiaggia: cammina e corre a sud, si ferma, si gira e
-     * cammina a nord, passi cauti, corre a est salendo un gradino fino a sbattere, cammina a nord-est, corre a ovest,
-     * passi cauti e cammina a nord-ovest.
+     * cauto, salto al primo tick), ognuno fino al successivo. Nella mappa 3 dalla spiaggia: corre a nord fino al muro,
+     * salta e si arrampica in cima (40), cammina sopra, salta da fermo, corre a sud e cade giù dal bordo (40),
+     * corre a est con un salto in corsa, passi cauti a ovest, cammina e corre a sud fermandosi prima dell'acqua.
      */
     val AVATAR_SCRIPT = listOf(
-        Quad(0, -1, false, false), Quad(30, 4, false, false), Quad(90, 4, true, false), Quad(120, -1, false, false),
-        Quad(140, 0, false, false), Quad(230, 0, false, true), Quad(270, -1, false, false), Quad(280, 2, true, false),
-        Quad(380, 1, false, false), Quad(450, 6, true, false), Quad(540, 5, false, true), Quad(580, 7, false, false),
-        Quad(600, -1, false, false),
+        Command(0, -1), Command(30, 0, run = true), Command(170, -1), Command(185, 0, jump = true), Command(215, 0),
+        Command(260, -1), Command(275, -1, jump = true), Command(300, 4, run = true), Command(400, -1),
+        Command(410, 2, run = true), Command(440, 2, run = true, jump = true), Command(480, -1),
+        Command(490, 6, careful = true), Command(520, 4), Command(540, 4, run = true), Command(560, -1),
     )
 
-    /** Un comando di [AVATAR_SCRIPT]. */
-    data class Quad(val from: Int, val dir: Int, val run: Boolean, val careful: Boolean)
+    /** Un comando di [AVATAR_SCRIPT]: il salto vale solo nel primo tick (come i due tasti premuti insieme). */
+    data class Command(val from: Int, val dir: Int, val run: Boolean = false, val careful: Boolean = false, val jump: Boolean = false)
 
     /** Il comando di [AVATAR_SCRIPT] al tick [t]. */
     fun scriptAt(t: Int): AvatarInput {
-        val q = AVATAR_SCRIPT.last { it.from <= t }
-        return AvatarInput(dir = q.dir.takeIf { it >= 0 }, run = q.run, careful = q.careful)
+        val c = AVATAR_SCRIPT.last { it.from <= t }
+        return AvatarInput(dir = c.dir.takeIf { it >= 0 }, run = c.run, careful = c.careful, jump = c.jump && t == c.from)
     }
 
     fun run(

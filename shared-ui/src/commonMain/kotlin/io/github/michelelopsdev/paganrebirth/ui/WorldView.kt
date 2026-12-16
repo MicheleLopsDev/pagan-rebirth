@@ -175,7 +175,7 @@ class WorldView(
         val roofs = cutaway?.let { "tagliati sopra ${it + 1}" } ?: "tutti"
         val empty = if (isEmpty) " · niente da mostrare" else ""
         val live = when {
-            guiding -> " · tasto destro o frecce: cammina (Maiuscolo: corre) · clic: guarda, doppio clic: usa"
+            guiding -> " · tasto destro o frecce: cammina (Maiuscolo: corre) · Spazio o due tasti: salta · clic: guarda, doppio clic: usa"
             liveSession() != null -> " · clic: guarda, doppio clic: usa"
             else -> ""
         }
