@@ -1,5 +1,6 @@
 package io.github.michelelopsdev.paganrebirth.content
 
+import io.github.michelelopsdev.paganrebirth.content.film.FilmJson
 import io.github.michelelopsdev.paganrebirth.content.film.WeaponsJson
 import io.github.michelelopsdev.paganrebirth.content.graphics.GraphicsJson
 import io.github.michelelopsdev.paganrebirth.content.graphics.PaletteJson
@@ -260,6 +261,12 @@ class ExtractedGame private constructor(
         val frames = sheet.frames.map { SpriteFrame(it.x, it.y, it.width, it.height, it.xoff, it.yoff) }
         return SpriteSheet(sheet.atlasWidth, sheet.atlasHeight, argb, frames)
     }
+
+    /** Il filmato [name] ("intro", "endgame"): misure, eventi e voci; null se non è stato estratto. */
+    fun film(name: String): FilmJson? = json("films/$name.json")
+
+    /** Le righe dei titoli di coda (credits.txt) o delle citazioni (quotes.txt), già decodificate; vuote se mancano. */
+    fun rollLines(file: String): List<String> = source.read(file)?.decodeToString()?.lines().orEmpty()
 
     /** I byte di un file della cartella (per esempio il PNG di una shape). */
     fun read(path: String): ByteArray? = source.read(path)

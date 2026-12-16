@@ -115,7 +115,7 @@ Nessun formato nuovo del gioco. Le opzioni (se la scelta 3.3.1 non è C) stanno 
 | 2g-2 | `--run-items` e la configurazione **prova oggetti** uguali al fork; prova completa con 17 righe | La traccia e il salvataggio sono uguali a quelli del fork |
 | 2g-3 | Le finestre: contenitori e paperdoll aperti dagli script, bottone e indicatore di vita e mana, guardare e usare dentro le finestre, spostarle | Nella finestra: doppio clic su una borsa o sull'Avatar |
 | 2g-4 | Trascinare, lanciare, croce rossa, barra della quantità (diviso in 2g-4a trascinare e 2g-4b barra della quantità) | Nella finestra: le cose si spostano tra mappa, finestre e Avatar |
-| 2g-5 | Menu: filmato iniziale, titoli di coda, Opzioni (scelta 3.3.1), nome dell'Avatar (scelta 3.3.2) | **Prova del maintainer**: **prova completa** e **finestra** |
+| 2g-5 | Menu: filmato iniziale, titoli di coda, Opzioni (scelta 3.3.1), nome dell'Avatar (scelta 3.3.2); diviso in 2g-5a filmati e titoli di coda, 2g-5b partita nuova con filmato e nome, 2g-5c Opzioni | **Prova del maintainer**: **prova completa** e **finestra** |
 
 Se un blocco viene grosso si divide in due pezzi (a e b), come nelle sessioni 11 e 12.
 
@@ -167,3 +167,12 @@ Il blocco 2g-4 è stato diviso in due: **2g-4a** trascinare le cose con il mouse
 - **Script**: `getSliderInput` (UiEvent.Slider) apre la barra con il minimo, il massimo e il passo dello script; lo script riceve il numero mostrato (anche con Esc, come ScummVM). Prima la partita viva lo ignorava e lo script restava fermo.
 - **`GameSession`**: `slider` e `answerSlider`. **`WorldView`**: `slider`, `press`, `sliderTake`, `sliderCancel`; disegno sopra finestre e frasi. **`WorldScreen`**: tasti e mouse alla barra quando è aperta.
 - **Test**: `QuantitySliderTest` (2, senza gioco: passi e limiti, la barra di uno script) e una prova nuova in `DraggingTest`: 10 monete nello zaino trascinate sul pavimento, la barra chiede quanti (10), il gioco è fermo, tre volte "meno" e OK: 7 per terra, 3 nello zaino. 353 test.
+
+## Blocco 2g-5a: fatto
+
+Il blocco 2g-5 è stato diviso in tre: **2g-5a** filmato iniziale e titoli di coda dal menu, **2g-5b** la partita nuova con il filmato e il nome dell'Avatar (scelta 3.3.2), **2g-5c** le Opzioni come il fork (scelta 3.3.1).
+
+- **`FilmPlayer.kt`** (nuovo, `:shared-ui`), porting di `u8engine/src/film.rs` e `u8view/src/films.rs` sui file estratti nella sessione 6 (`films/intro.json`, le immagini PNG, le battute WAV): un'immagine resta `speed`/70 di secondo, le attese contano quindicesimi, dissolvenze verso il nero o il bianco, musica, effetti, le battute del Guardiano con i sottotitoli (carattere 6, centrati in 200 pixel da x 60, con il bordo). Un tasto, un clic, Esc o il tasto destro lo saltano. Dura circa un minuto e mezzo, come nel fork.
+- **`CreditsRoll.kt`** (nuovo), porting di `u8view/src/credits.rs`: `credits.txt` (e `quotes.txt`, per quando ci saranno le voci del gioco finito) sale su uno schermo nero sotto il titolo della sua parte e una riga rossa, i nomi in giallo e i ruoli in rosso, con il brano 51 (113 per le citazioni). Alla fine, o saltati, si torna al libro.
+- **`MenuBook`**: le voci 1 (filmato iniziale) e 5 (titoli di coda) danno `Action.Intro` e `Action.Credits`. **`WorldView`**: `film`, `roll`, `playFilm`, `rollCredits`, `skipShow`; mentre si vedono il gioco è fermo e alla fine torna la musica di prima. **`GameAudio`**: `film` (quello che chiede il filmato), `playTrack`, `playing`. **`ExtractedGame`**: `film(name)` e `rollLines(file)`.
+- **Test**: `FilmAndCreditsTest` (3): il filmato va fino in fondo con le otto battute, il sottotitolo "world of Pagan" e il brano 49, in 80-100 secondi, come il test del fork; i titoli scorrono e finiscono; dal menu partono tutti e due e un tasto li salta tornando al libro. 356 test.

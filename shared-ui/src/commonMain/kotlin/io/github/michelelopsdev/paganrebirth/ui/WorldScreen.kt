@@ -115,6 +115,14 @@ fun WorldScreen(view: WorldView) {
                 .focusRequester(focus)
                 .focusable()
                 .onKeyEvent { event ->
+                    if (view.showing) {
+                        // Un filmato o i titoli di coda: un tasto qualsiasi li salta.
+                        if (event.type == KeyEventType.KeyDown) {
+                            view.skipShow()
+                            changed()
+                        }
+                        return@onKeyEvent true
+                    }
                     if (event.type == KeyEventType.KeyDown && event.key == Key.Escape) {
                         view.escape()
                         changed()

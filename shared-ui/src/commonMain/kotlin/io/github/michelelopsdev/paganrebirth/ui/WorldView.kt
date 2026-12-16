@@ -124,6 +124,20 @@ class WorldView(
         val target = buffer?.takeIf { it.width == view.width && it.height == view.height } ?: FrameBuffer(view.width, view.height)
         buffer = target
         val live = liveSession()
+        // Un filmato o i titoli di coda coprono tutto, nei loro colori.
+        film?.draw(target, ::font) ?: roll?.draw(target) ?: drawWorld(view, target, live)
+        menu.draw(target)
+        // Il rettangolo comincia a un pixel intero: lo spostamento rimette il centro nel mezzo della finestra.
+        val exactLeft = camera.centreX - width / zoom / 2
+        val exactTop = camera.centreY - height / zoom / 2
+        return ViewFrame(target, (view.x - exactLeft) * zoom, (view.y - exactTop) * zoom, zoom).also {
+            lastFrame = it
+            lastView = view
+        }
+    }
+
+    /** Il mondo con finestre, frasi, domande e la cosa portata, nei colori del gioco. */
+    private fun drawWorld(view: ScreenRect, target: FrameBuffer, live: GameSession?) {
         painter.paint(view, target, cutaway)
         // (Finestre, frasi e domande sono della mappa dove si gioca: guardando un'altra mappa non si mostrano.)
         live?.takeIf { !peeking }?.let { s ->
@@ -136,14 +150,72 @@ class WorldView(
         // I colori del gioco e lo schermo capovolto, su tutto come nel fork.
         live?.colours()?.let { FadePainter.apply(target, it) }
         live?.let { FadePainter.invert(target, it.inverted()) }
-        menu.draw(target)
-        // Il rettangolo comincia a un pixel intero: lo spostamento rimette il centro nel mezzo della finestra.
-        val exactLeft = camera.centreX - width / zoom / 2
-        val exactTop = camera.centreY - height / zoom / 2
-        return ViewFrame(target, (view.x - exactLeft) * zoom, (view.y - exactTop) * zoom, zoom).also {
-            lastFrame = it
-            lastView = view
+    }
+
+    /** Il filmato che si vede (sopra il gioco fermo); null: nessuno. */
+    var film: FilmPlayer? = null
+        private set
+
+    /** I titoli di coda che scorrono (sopra il gioco fermo); null: nessuno. */
+    var roll: CreditsRoll? = null
+        private set
+
+    /** Il brano da riprendere dopo il filmato o i titoli di coda. */
+    private var songBack = 0
+
+    /** Si vede un filmato o scorrono i titoli: un tasto o un clic li salta. */
+    val showing: Boolean get() = film != null || roll != null
+
+    /** Fa partire il filmato [name] ("intro"); dopo, [after]. False (con l'avviso) se non è stato estratto. */
+    fun playFilm(name: String, after: FilmPlayer.After): Boolean {
+        val json = game.film(name)
+        if (json == null) {
+            notice = "Il filmato non c'è nella cartella estratta (films/$name.json)."
+            return false
         }
+        menu.close()
+        controls.release()
+        songBack = audio?.playing ?: 0
+        audio?.stopAll()
+        film = FilmPlayer(json, game::read, decode, after)
+        return true
+    }
+
+    /** Fa scorrere i titoli di coda (o le citazioni) con la loro musica. */
+    fun rollCredits(kind: CreditsRoll.Kind = CreditsRoll.Kind.CREDITS) {
+        menu.close()
+        controls.release()
+        songBack = audio?.playing ?: 0
+        audio?.stopAll()
+        audio?.playTrack(kind.song)
+        roll = CreditsRoll(kind, game.rollLines(kind.file), ::font)
+    }
+
+    /** Un tasto o un clic: il filmato o i titoli finiscono subito. */
+    fun skipShow() {
+        film?.skip()
+        if (film != null) endFilm()
+        if (roll != null) endRoll()
+    }
+
+    /** Il filmato è finito (o saltato): i suoi suoni si fermano, torna la musica del gioco, poi quello che viene dopo. */
+    private fun endFilm() {
+        val f = film ?: return
+        film = null
+        audio?.stopAll()
+        audio?.playTrack(songBack)
+        when (f.after) {
+            FilmPlayer.After.MENU -> menu.open(MenuBook.Page.MAIN)
+            FilmPlayer.After.NAME -> menu.open(MenuBook.Page.MAIN) // (la pagina del nome arriva con il blocco 2g-5b)
+        }
+    }
+
+    /** I titoli sono passati (o saltati): torna la musica di prima, e il libro da dove erano partiti. */
+    private fun endRoll() {
+        roll = null
+        audio?.stopAll()
+        audio?.playTrack(songBack)
+        menu.open(MenuBook.Page.MAIN)
     }
 
     /** La cosa portata dove andrebbe (o il mirino, o la croce rossa) nel punto del puntatore. */
@@ -205,6 +277,15 @@ class WorldView(
 
     /** Passa il tempo del gioco ([seconds] veri). True se c'è da ridisegnare. */
     fun update(seconds: Float): Boolean {
+        film?.let { f ->
+            for (cue in f.tick(seconds)) audio?.film(cue)
+            if (f.done) endFilm()
+            return true
+        }
+        roll?.let { r ->
+            if (r.tick(seconds)) endRoll()
+            return true
+        }
         val live = liveSession() ?: return false
         if (menu.isOpen || peeking) return false // (con il menu aperto, o guardando un'altra mappa, il gioco è fermo)
         val changed = live.update(seconds, controls::input)
@@ -226,6 +307,10 @@ class WorldView(
      */
     fun click(x: Float, y: Float, double: Boolean): Boolean {
         val live = liveSession() ?: return false
+        if (showing) {
+            skipShow()
+            return true
+        }
         val (bx, by) = bufferPoint(x, y) ?: return false
         if (slider != null) return true // (la barra ha già avuto il tasto premuto)
         if (menu.isOpen) {
@@ -281,7 +366,7 @@ class WorldView(
     fun grab(x: Float, y: Float): Boolean {
         grabbed = null
         carried = null
-        if (slider != null) return true // (si trascina il cursore della barra, non la vista)
+        if (slider != null || showing) return true // (si trascina il cursore della barra, non la vista)
         val live = liveSession()?.takeIf { !menu.isOpen && !peeking && !it.overlay.blocking } ?: return false
         val (bx, by) = bufferPoint(x, y) ?: return false
         grabbed = live.grabWindow(bx, by)
@@ -342,6 +427,10 @@ class WorldView(
 
     /** Il tasto destro del mouse premuto o lasciato: tenuto, l'Avatar va verso il puntatore; nel menu torna indietro. */
     fun moveButton(pressed: Boolean) {
+        if (showing) {
+            if (pressed) skipShow()
+            return
+        }
         if (slider != null) {
             if (pressed) sliderCancel()
             return
@@ -358,6 +447,7 @@ class WorldView(
 
     /** Esc: apre il menu, o torna indietro di un livello. */
     fun escape() {
+        if (showing) return skipShow()
         if (slider != null) return sliderCancel()
         if (peeking) return backToAvatar()
         if (liveSession() == null) return
@@ -398,6 +488,8 @@ class WorldView(
             MenuBook.Action.Quit -> onQuit()
             is MenuBook.Action.Save -> save(a.slot, a.description)
             is MenuBook.Action.Load -> load(a.slot)
+            MenuBook.Action.Intro -> playFilm(INTRO, FilmPlayer.After.MENU)
+            MenuBook.Action.Credits -> rollCredits()
             else -> Unit
         }
     }
@@ -508,6 +600,9 @@ class WorldView(
     companion object {
         /** Quanto si può andare oltre i bordi della mappa, in pixel del gioco. */
         const val MARGIN = 200
+
+        /** Il nome del filmato iniziale nella cartella estratta (films/intro.json). */
+        const val INTRO = "intro"
         private val CUTAWAYS = listOf(null, 39, 79, 119)
     }
 }

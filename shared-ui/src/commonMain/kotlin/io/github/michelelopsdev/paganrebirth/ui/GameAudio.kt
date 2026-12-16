@@ -86,6 +86,22 @@ class GameAudio(private val game: ExtractedGame, private val out: AudioOut) {
         else -> sfx(sfx, item, false, if (step) RUN_STEP else WALK_STEP)
     }
 
+    /** Il brano che suona adesso (0: nessuno), per tornarci dopo un filmato o i titoli di coda. */
+    val playing: Int get() = song ?: 0
+
+    /** Quello che chiede un filmato: musica, effetti, battute registrate. */
+    fun film(cue: FilmPlayer.Cue) {
+        when (cue) {
+            is FilmPlayer.Cue.Music -> music(cue.track)
+            is FilmPlayer.Cue.Sfx -> sfx(cue.sfx, 0, false, 1f)
+            is FilmPlayer.Cue.StopSfx -> stopSfx(cue.sfx, null)
+            is FilmPlayer.Cue.Line -> voices += Voice(out.play(cue.wav, false, 1f), null, 0, false)
+        }
+    }
+
+    /** Il brano [track] di MUSIC.FLX (0 ferma), dal menu (titoli di coda) o dopo un filmato. */
+    fun playTrack(track: Int) = music(track)
+
     /** Ferma tutto (si cambia mappa: gli script della nuova scelgono la loro musica). */
     fun stopAll() {
         voices.forEach { out.stop(it.id) }

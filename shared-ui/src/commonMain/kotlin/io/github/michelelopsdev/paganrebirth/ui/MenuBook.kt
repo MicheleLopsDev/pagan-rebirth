@@ -27,6 +27,12 @@ class MenuBook(
         data object Quit : Action
         data class Save(val slot: Int, val description: String) : Action
         data class Load(val slot: Int) : Action
+
+        /** Il filmato iniziale (voce 1). */
+        data object Intro : Action
+
+        /** I titoli di coda (voce 5). */
+        data object Credits : Action
     }
 
     /** Le pagine del diario. */
@@ -150,11 +156,16 @@ class MenuBook(
         }
     }
 
-    /** Una voce del libro (da 0, numerate nel libro da 1): Leggi (1), Scrivi (2), Esci (5); le altre aspettano. */
+    /**
+     * Una voce del libro (da 0, numerate nel libro da 1): Filmato iniziale (0), Leggi (1), Scrivi (2), Titoli di coda
+     * (4), Esci (5); le Opzioni (3) aspettano.
+     */
     private fun entry(k: Int): Action? {
         when (k) {
+            INTRO_ENTRY -> return Action.Intro
             READ_ENTRY -> open(Page.READ)
             WRITE_ENTRY -> open(Page.WRITE)
+            CREDITS_ENTRY -> return Action.Credits
             QUIT_ENTRY -> open(Page.QUIT)
         }
         return null
@@ -236,8 +247,10 @@ class MenuBook(
 
         /** Le voci del libro (sei: le altre due compaiono solo a gioco finito) e quella di Esci. */
         const val ENTRIES = 6
+        const val INTRO_ENTRY = 0
         const val READ_ENTRY = 1
         const val WRITE_ENTRY = 2
+        const val CREDITS_ENTRY = 4
         const val QUIT_ENTRY = 5
 
         /** Misure del libro e della pagina sinistra, e di quanto l'originale lo disegna più su e più a destra (DOS). */
