@@ -31,6 +31,7 @@ import androidx.compose.ui.input.key.key
 import androidx.compose.ui.input.key.onKeyEvent
 import androidx.compose.ui.input.key.type
 import androidx.compose.ui.input.pointer.PointerEventType
+import androidx.compose.ui.input.pointer.isSecondaryPressed
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalDensity
@@ -67,9 +68,10 @@ private fun Message(text: String) {
 }
 
 /**
- * Il mondo: frecce o WASD (o trascinare con il mouse) per spostarsi, rotella o + e - per lo zoom,
- * PagSu e PagGiù per cambiare mappa, T per i tetti. Sulla mappa dell'Avatar un clic guarda e un doppio clic usa;
- * le risposte si scelgono con il mouse o con i tasti da 1 a 9. Si ridisegna solo quando qualcosa cambia.
+ * Il mondo: rotella o + e - per lo zoom, PagSu e PagGiù per cambiare mappa, T per i tetti, trascinare con il mouse per
+ * guardare in giro. Sulla mappa dell'Avatar lo si guida con il tasto destro tenuto o con frecce e WASD (Maiuscolo per
+ * correre), un clic guarda e un doppio clic usa; nelle altre mappe frecce e WASD spostano la vista. Le risposte si
+ * scelgono con il mouse o con i tasti da 1 a 9. Si ridisegna solo quando qualcosa cambia.
  */
 @Composable
 fun WorldScreen(view: WorldView) {
@@ -107,6 +109,10 @@ fun WorldScreen(view: WorldView) {
                 .focusRequester(focus)
                 .focusable()
                 .onKeyEvent { event ->
+                    val move = MOVE_KEYS[event.key]
+                    if (move != null && view.guiding && event.type != KeyEventType.Unknown) {
+                        return@onKeyEvent view.controls.key(move, event.type == KeyEventType.KeyDown)
+                    }
                     if (event.type != KeyEventType.KeyDown) return@onKeyEvent false
                     val number = NUMBER_KEYS.indexOf(event.key)
                     if (number >= 0 && view.asking) {
@@ -131,6 +137,7 @@ fun WorldScreen(view: WorldView) {
                 }
                 .pointerInput(view) {
                     detectDragGestures { change, drag ->
+                        if (view.controls.moveButton) return@detectDragGestures // (il tasto destro guida l'Avatar)
                         change.consume()
                         val zoom = view.camera.zoom(size.width.coerceAtLeast(1), size.height.coerceAtLeast(1))
                         view.move((-drag.x / zoom).roundToInt(), (-drag.y / zoom).roundToInt())
@@ -148,8 +155,16 @@ fun WorldScreen(view: WorldView) {
                             val event = awaitPointerEvent()
                             val pointer = event.changes.firstOrNull() ?: continue
                             when (event.type) {
-                                PointerEventType.Press -> pressed = pointer.position
+                                PointerEventType.Press -> {
+                                    if (event.buttons.isSecondaryPressed) {
+                                        if (view.hover(pointer.position.x, pointer.position.y)) changed()
+                                        view.moveButton(true)
+                                    } else {
+                                        pressed = pointer.position
+                                    }
+                                }
                                 PointerEventType.Release -> {
+                                    if (!event.buttons.isSecondaryPressed) view.moveButton(false)
                                     val down = pressed ?: continue
                                     pressed = null
                                     if ((pointer.position - down).getDistance() > CLICK_SLOP) continue
@@ -195,6 +210,15 @@ private const val DOUBLE_CLICK_MS = 450L
 
 /** Di quanto (pixel della finestra) si può muovere il mouse in un clic: di più è un trascinamento. */
 private const val CLICK_SLOP = 8f
+
+/** I tasti che guidano l'Avatar: frecce o WASD, Maiuscolo per correre. */
+private val MOVE_KEYS = mapOf(
+    Key.DirectionUp to MoveKey.UP, Key.W to MoveKey.UP,
+    Key.DirectionDown to MoveKey.DOWN, Key.S to MoveKey.DOWN,
+    Key.DirectionLeft to MoveKey.LEFT, Key.A to MoveKey.LEFT,
+    Key.DirectionRight to MoveKey.RIGHT, Key.D to MoveKey.RIGHT,
+    Key.ShiftLeft to MoveKey.SHIFT, Key.ShiftRight to MoveKey.SHIFT,
+)
 
 /** I tasti da 1 a 9 per le risposte. */
 private val NUMBER_KEYS = listOf(Key.One, Key.Two, Key.Three, Key.Four, Key.Five, Key.Six, Key.Seven, Key.Eight, Key.Nine)

@@ -1,5 +1,5 @@
-// Porting di Game::tick e dintorni (crates/u8engine/src/game.rs, game/events.rs, game/travel.rs, spawn.rs), per la parte
-// che c'è nella sessione 10.
+// Porting di Game::update, Game::tick e dintorni (crates/u8engine/src/game.rs, game/events.rs, game/travel.rs, spawn.rs,
+// touch.rs), per la parte che c'è fino alla sessione 11.
 package io.github.michelelopsdev.paganrebirth.engine.game
 
 import io.github.michelelopsdev.paganrebirth.engine.data.ActorAction
@@ -18,10 +18,12 @@ import io.github.michelelopsdev.paganrebirth.engine.world.Equip
 import io.github.michelelopsdev.paganrebirth.engine.world.FastArea
 import io.github.michelelopsdev.paganrebirth.engine.world.Hatch
 import io.github.michelelopsdev.paganrebirth.engine.world.Stats
+import io.github.michelelopsdev.paganrebirth.engine.world.Point
 import io.github.michelelopsdev.paganrebirth.engine.world.World
 import io.github.michelelopsdev.paganrebirth.engine.world.World.Companion.AVATAR
 import io.github.michelelopsdev.paganrebirth.engine.world.acting
 import io.github.michelelopsdev.paganrebirth.engine.world.animate
+import io.github.michelelopsdev.paganrebirth.engine.world.contacts
 import io.github.michelelopsdev.paganrebirth.engine.world.contents
 import io.github.michelelopsdev.paganrebirth.engine.world.destroy
 import io.github.michelelopsdev.paganrebirth.engine.world.facingBy
@@ -60,6 +62,8 @@ class GameTick(
     usecode: Usecode,
     intrinsics: Intrinsics = IntrinsicTable,
     private val trace: (String) -> Unit = {},
+    /** Al primo tick parte l'uovo FIRST della partita nuova (falso per una partita salvata o per le prove dell'Avatar). */
+    private val newGame: Boolean = true,
 ) {
     val vm = UsecodeVm(usecode, WorldHost(world, stats), intrinsics)
     val camera = GameCamera()
@@ -76,18 +80,98 @@ class GameTick(
     var clock = NEW_GAME_CLOCK
         private set
 
+    /** L'Avatar guidato dal giocatore (null se nel mondo non c'è). */
+    val avatar: Avatar?
+
+    /** Dove era l'Avatar l'ultima volta e cosa toccava lì (per gli eventi di contatto, touch.rs del fork). */
+    private var footing: Pair<Point, List<Int>>? = null
+
     init {
+        world.classic = true // (arrampicarsi come il DOS, la scelta predefinita del fork)
         world.clearFlag(ItemFlag.GUMP_OPEN) // (le finestre aperte di un salvataggio non tornano)
-        dressNewAvatar()
+        if (newGame) dressNewAvatar()
+        avatar = Avatar.create(world, stats)
     }
 
-    /** Un tick del gioco. */
-    fun step() {
+    /** Uno script tiene fermo l'Avatar (una scena): i comandi del giocatore non contano. */
+    fun inStasis(): Boolean = vm.stasis
+
+    /**
+     * Un aggiornamento come Game::update del fork con il tempo di un tick: prima l'Avatar con i comandi del giocatore
+     * ([input]), i suoi contatti, poi il tick del gioco, poi i suoni dei suoi passi (davanti agli altri); se gli script
+     * sono finiti tutti, l'Avatar torna libero e la telecamera torna su di lui.
+     */
+    fun step(input: AvatarInput = AvatarInput.NONE) {
+        val a = avatar
+        var mine: List<Pair<Int, Boolean?>> = emptyList()
+        if (a != null) {
+            val given = if (inStasis()) AvatarInput.NONE else input
+            stats[AVATAR]?.let { a.strength = it.str; a.airwalk = it.airwalk }
+            world.people.avatarTurned?.let { a.dir = it; world.people.avatarTurned = null }
+            if (stats[AVATAR]?.dead != true) a.update(world, given, Avatar.DT)
+            a.takeBump() // (sbattere fa male: arriva con il blocco 2e-2)
+            world.setLastAnim(AVATAR, a.action())
+            a.takeDrop() // (cadere: arriva con il blocco 2e-2)
+            stepContacts(AVATAR)
+            a.takeEffort() // (la fatica che fa crescere forza e destrezza: blocco 2e-2)
+            a.takeSwing() // (combattimento)
+        }
+        val mark = world.people.sounds.size
+        advance()
+        if (a != null) mine = a.takeSounds()
+        if (mine.isNotEmpty()) world.people.sounds.addAll(mark, mine.map { (s, run) -> Triple(s, AVATAR, run) })
+        if (vm.running() == 0) {
+            // Mai lasciare il giocatore fermo, o la telecamera altrove, se uno script è morto a metà scena.
+            vm.stasis = false
+            camera.reset()
+        }
+    }
+
+    /**
+     * Gli eventi di contatto dell'Avatar (collideMove di ScummVM): ogni spostamento fa partire `justMoved`; un passo
+     * (non un teletrasporto) dà `gotHit` a quello che tocca di nuovo e `hit` a lui, `release` a quello che non tocca
+     * più e a lui. La prima volta si annota soltanto cosa tocca.
+     */
+    private fun stepContacts(id: Int) {
+        val p = world.get(id)?.takeIf { !world.isVoid(id) }
+        if (p == null) {
+            footing = null
+            return
+        }
+        val at = Point(p.x, p.y, p.z)
+        val f = footing
+        if (f != null && f.first != at) trigger(id, UsecodeEvent.JUST_MOVED)
+        footing = when {
+            f != null && f.first != at && isStep(f.first, at) ->
+                at to touched(id, f.second, force(at.x - f.first.x, at.y - f.first.y, at.z - f.first.z))
+            f != null && f.first == at -> f
+            else -> at to world.contacts(id)
+        }
+    }
+
+    /** [id] si è mosso da dove toccava [before]: gli eventi, ognuno con [force]. Restituisce quello che tocca adesso. */
+    private fun touched(id: Int, before: List<Int>, force: Int): List<Int> {
+        val now = world.contacts(id)
+        fun args(o: Int) = byteArrayOf(o.toByte(), (o shr 8).toByte(), force.toByte(), (force shr 8).toByte())
+        for (o in now.filter { it !in before }) {
+            trigger(o, UsecodeEvent.GOT_HIT, args(id))
+            trigger(id, UsecodeEvent.HIT, args(o))
+        }
+        val gone = before.filter { it !in now && world.get(it) != null }
+        for (o in gone) trigger(o, UsecodeEvent.RELEASE)
+        if (gone.isNotEmpty()) trigger(id, UsecodeEvent.RELEASE)
+        return now
+    }
+
+    /** Un tick del gioco (Game::tick del fork). */
+    private fun advance() {
         tick++
         if (tick == 1) {
-            vm.stasis = true
-            world.objects().firstOrNull { id -> world.get(id)?.let { it.shape == FIRST_EGG_SHAPE && it.quality == FIRST_EGG_QUALITY } == true }
-                ?.let { trigger(it, UsecodeEvent.HATCH) }
+            if (newGame) {
+                vm.stasis = true
+                world.objects().firstOrNull { id -> world.get(id)?.let { it.shape == FIRST_EGG_SHAPE && it.quality == FIRST_EGG_QUALITY } == true }
+                    ?.let { trigger(it, UsecodeEvent.HATCH) }
+            }
             for (id in world.objects().filter { it >= 256 }) trigger(id, UsecodeEvent.CACHED_IN)
         }
         clock++
@@ -107,7 +191,7 @@ class GameTick(
     }
 
     /** Fa partire l'evento [event] di [id] (un clic, un doppio clic, un uovo...). */
-    fun trigger(id: Int, event: Int): Int? = vm.itemEvent(id, event)?.also { trace("E $id $event $it") }
+    fun trigger(id: Int, event: Int, args: ByteArray = ByteArray(0)): Int? = vm.itemEvent(id, event, args)?.also { trace("E $id $event $it") }
 
     private fun finishEnded() {
         for (pid in world.people.ended.toList().also { world.people.ended.clear() }) vm.finish(pid, 0)
@@ -253,6 +337,20 @@ class GameTick(
 
         /** Le 9 del mattino del primo giorno. */
         const val NEW_GAME_CLOCK = 9 * 60 * TICKS_PER_MINUTE
+
+        /** Il passo più lungo in un tick (una corsa, un salto, una spinta); di più è un teletrasporto. */
+        private const val MOST_IN_A_TICK = 128
+
+        private fun isStep(a: Point, b: Point) =
+            maxOf(kotlin.math.abs(a.x - b.x), kotlin.math.abs(a.y - b.y), kotlin.math.abs(a.z - b.z)) <= MOST_IN_A_TICK
+
+        /** Quanto forte colpisce quello che incontra uno spostamento di (dx, dy, dz) (makeItSo di MOTRAK.C). */
+        internal fun force(dx: Int, dy: Int, dz: Int): Int {
+            val x = kotlin.math.abs(dx shr 2)
+            val y = kotlin.math.abs(dy shr 2)
+            val z = kotlin.math.abs(dz)
+            return ((x + y + z + maxOf(x, y, z)) / 2).toShort().toInt()
+        }
 
         /** Le flag di chi è messo via dopo essere sparito. */
         private const val PARKED = ItemFlag.ETHEREAL or ItemFlag.FAST_ONLY

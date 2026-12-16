@@ -32,6 +32,8 @@ data class Npc(
     val enemies: Int = 0,
     /** I tre byte di flag di NPCDATA come caricati (i bit che non usiamo restano com'erano). */
     val flags: List<Int> = listOf(0, 0, 0),
+    /** La direzione salvata (byte 4 di NPCDATA, 0-7): l'Avatar la usa se il suo fotogramma non la dice. */
+    val dir: Int = 0,
 ) {
     fun maxHp() = 2 * str
     fun maxMana() = 2 * int
@@ -88,6 +90,7 @@ class Stats private constructor(private val npcs: Array<Npc>) {
         const val NPCS = 256
         private const val MANA = 0x2D
         private const val ALIGNMENT = 0x0B
+        private const val DIR = 4
         private val FLAGS = listOf(0x1B, 0x2F, 0x30)
 
         /** Dalla voce 0 di NPCDATA.DAT (tutti a zero senza). */
@@ -104,7 +107,7 @@ class Stats private constructor(private val npcs: Array<Npc>) {
                 dead = has(ActorFlag.DEAD), animLock = has(ActorFlag.ANIM_LOCK), immortal = has(ActorFlag.IMMORTAL),
                 invincible = has(ActorFlag.INVINCIBLE), airwalk = has(ActorFlag.AIRWALK), inCombat = has(ActorFlag.IN_COMBAT),
                 withstandDeath = has(ActorFlag.WITHSTAND_DEATH), feigning = if (has(ActorFlag.FEIGN_DEATH)) Npc.FEIGN_TICKS else 0,
-                alignment = b(ALIGNMENT) and 0xF, enemies = b(ALIGNMENT) shr 4, flags = flags,
+                alignment = b(ALIGNMENT) and 0xF, enemies = b(ALIGNMENT) shr 4, flags = flags, dir = b(DIR) and 7,
             )
         }
     }

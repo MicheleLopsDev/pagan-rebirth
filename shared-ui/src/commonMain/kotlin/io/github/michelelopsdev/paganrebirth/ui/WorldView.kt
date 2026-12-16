@@ -29,6 +29,9 @@ class WorldView(
 ) {
     val maps: List<Int> = game.maps
     val camera = Camera()
+
+    /** Mouse e tasti che guidano l'Avatar. */
+    val controls = Controls()
     private val avatar: Pair<Int, MapItem>? = game.avatar()
     private val sheets = HashMap<Int, SpriteSheet?>()
     private val fonts = HashMap<Int, GameFont?>()
@@ -103,7 +106,7 @@ class WorldView(
     /** Passa il tempo del gioco ([seconds] veri). True se c'è da ridisegnare. */
     fun update(seconds: Float): Boolean {
         val live = liveSession() ?: return false
-        val changed = live.update(seconds)
+        val changed = live.update(seconds, controls::input)
         // La vista va dove la porta il gioco quando la sua telecamera si sposta (l'Avatar, una scena); in mezzo si
         // può guardare in giro con i tasti.
         val focus = live.focus()
@@ -130,12 +133,24 @@ class WorldView(
         return true
     }
 
-    /** Il mouse si è mosso sul punto ([x], [y]) della finestra: si illumina la risposta sotto. True se è cambiata. */
+    /**
+     * Il mouse si è mosso sul punto ([x], [y]) della finestra: si illumina la risposta sotto, e il puntatore dice dove
+     * andrebbe l'Avatar. True se c'è da ridisegnare.
+     */
     fun hover(x: Float, y: Float): Boolean {
         val live = liveSession() ?: return false
         val (bx, by) = bufferPoint(x, y) ?: return false
+        lastView?.let { controls.pointAt(bx, by, it.width, it.height) }
         return live.overlay.hover(bx, by)
     }
+
+    /** Il tasto destro del mouse premuto o lasciato: tenuto, l'Avatar va verso il puntatore. */
+    fun moveButton(pressed: Boolean) {
+        controls.moveButton = pressed && guiding
+    }
+
+    /** In questa mappa i tasti di movimento guidano l'Avatar (se no spostano la vista). */
+    val guiding: Boolean get() = liveSession()?.hasAvatar == true
 
     /** Un tasto da 1 a 9 sceglie la risposta [n] (da 0). True se c'era. */
     fun answer(n: Int): Boolean = liveSession()?.key(n) == true
@@ -159,13 +174,18 @@ class WorldView(
         val zoomText = if (zoom == floor(zoom)) "${zoom.toInt()}x" else "${zoom}x"
         val roofs = cutaway?.let { "tagliati sopra ${it + 1}" } ?: "tutti"
         val empty = if (isEmpty) " · niente da mostrare" else ""
-        val live = if (liveSession() != null) " · clic: guarda, doppio clic: usa" else ""
+        val live = when {
+            guiding -> " · tasto destro o frecce: cammina (Maiuscolo: corre) · clic: guarda, doppio clic: usa"
+            liveSession() != null -> " · clic: guarda, doppio clic: usa"
+            else -> ""
+        }
         return "Mappa $map · x ${2 * sx + 4 * sy} y ${4 * sy - 2 * sx} · zoom $zoomText · tetti: $roofs$empty$live"
     }
 
     private fun open(newMap: Int) {
         map = newMap
         gameFocus = null
+        controls.release()
         audio?.stopAll()
         val overlay = ScriptOverlay({ fonts.getOrPut(it) { game.font(it, decode) } }, { gumps.getOrPut(it) { game.gump(it, decode) } })
         session = GameSession(game, newMap, overlay, audio)

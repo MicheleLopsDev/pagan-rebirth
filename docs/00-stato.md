@@ -36,6 +36,7 @@
 | 2026-12-13 | Sessione 5, blocco 1e-3: `AudioExtractor`, `--extract-only audio`, configurazione **estrai audio**, prova completa con l'audio (sette righe). Fine della sessione 5 | [Sessione 5](15-sessione-5-suoni-parlato-musica.md#blocco-1e-3-fatto-da-provare-con-prova-completa) |
 | 2026-12-15 | Documento della sessione 6 (filmati, armi, catalogo, `--extract`): 294 + 410 immagini dei filmati, 15 armi in `U8.EXE`; `--compare` tolto, prova sul telefono spostata alla fase 4 | [Sessione 6](16-sessione-6-filmati-armi-catalogo.md) |
 | 2026-12-15 | Sessione 6, blocco 1f-1: `Skf`, `FilmScreen`, `WeaponTable`; i due filmati e le 15 armi si leggono | [Sessione 6](16-sessione-6-filmati-armi-catalogo.md#blocco-1f-1-fatto) |
+| 2026-12-16 | Sessione 11, blocco 2e-1: l'Avatar guidato (`Avatar`, `AvatarActs`): cammina, corre, passi cauti, si gira guardando oltre la spalla, si ferma contro i muri; nella **finestra** con il tasto destro o con frecce e WASD (`Controls`), la vista lo segue; `--run-avatar` e **prova avatar** uguali al fork; prova completa con 14 righe | [Sessione 11](21-sessione-11-avatar-e-menu.md#blocco-2e-1-fatto) |
 | 2026-12-16 | Documento della sessione 11: l'Avatar che si muove (camminare, correre, saltare, cadere, camminate degli script) e il menu del gioco con il diario per salvare e caricare. Il maintainer ha provato la finestra della sessione 10: musica, dialoghi, scorrimento e animazioni funzionano | [Sessione 11](21-sessione-11-avatar-e-menu.md) |
 | 2026-12-16 | Sessione 10, blocco 2d-4: l'audio nella **finestra** con Java Sound (`GameAudio`, `JvmAudio`): effetti, passi, musica e voci registrate. **Sessione 10 finita nel codice**, in attesa della prova del maintainer | [Sessione 10](20-sessione-10-mondo-che-si-muove.md#fine-della-sessione-10) |
 | 2026-12-16 | Sessione 10, blocco 2d-3: colori del gioco (`Fade`), schermo capovolto (`Inverter`) e le 7 funzioni della palette: funzioni native 192 su 192; `--run-world` di nuovo uguale al fork con la palette vera | [Sessione 10](20-sessione-10-mondo-che-si-muove.md#blocco-2d-3-fatto) |
@@ -70,13 +71,12 @@
 ## In corso
 
 - Sessione 10 finita nel codice; la finestra è stata provata dal maintainer, manca la conferma delle 13 righe `[OK]` della prova completa.
-- Documento della sessione 11: in attesa delle tre scelte del maintainer (comandi, voci del menu, cartella dei salvataggi).
+- Sessione 11 (scelte tutte A): blocco 2e-1 fatto, prossimo 2e-2 (salti, arrampicate, cadute).
 - Revisione dei documenti da parte del maintainer.
 
 ## Prossimi passi
 
-1. Il maintainer sceglie le tre opzioni della [sessione 11](21-sessione-11-avatar-e-menu.md#33-da-scegliere-per-il-maintainer).
-2. Poi i blocchi 2e-1..2e-5.
+1. Blocchi 2e-2..2e-5 della [sessione 11](21-sessione-11-avatar-e-menu.md#8-blocchi), poi la prova del maintainer.
 3. Dopo: sessione 12 (orari dei personaggi, cambi di mappa, inventario, le altre voci del menu), poi il combattimento.
 
 ## Decisioni aperte

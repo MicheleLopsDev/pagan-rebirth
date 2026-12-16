@@ -86,6 +86,32 @@ class GameSessionTest {
     }
 
     @Test
+    fun `finita la scena l'Avatar cammina con i tasti e la vista lo segue`() {
+        val view = view() ?: return
+        view.playOpening()
+        assertTrue(view.guiding, "nella mappa 3 i tasti guidano l'Avatar")
+        val before = view.session.world.get(1)!!
+        val centre = view.camera.centreX to view.camera.centreY
+        view.controls.key(MoveKey.DOWN, true)
+        view.run(2f)
+        view.controls.key(MoveKey.DOWN, false)
+        view.run(1f)
+        val after = view.session.world.get(1)!!
+        assertTrue(after.x != before.x || after.y != before.y, "l'Avatar si è spostato: ${before.x},${before.y} -> ${after.x},${after.y}")
+        assertTrue(view.camera.centreX to view.camera.centreY != centre, "la vista lo segue")
+        // Con il tasto destro tenuto e il puntatore lontano a destra corre.
+        view.render(WIDTH, HEIGHT)
+        val frame = view.render(WIDTH, HEIGHT)
+        view.hover(WIDTH - 4f, HEIGHT / 2f + 14 * frame.zoom)
+        view.moveButton(true)
+        view.run(1f)
+        view.moveButton(false)
+        view.run(1f)
+        val ran = view.session.world.get(1)!!
+        assertTrue(ran.x != after.x || ran.y != after.y, "corre verso il puntatore")
+    }
+
+    @Test
     fun `targhe e libri si leggono e si chiudono con un clic`() {
         val view = view() ?: return
         while (view.map != 12) view.nextMap(1)

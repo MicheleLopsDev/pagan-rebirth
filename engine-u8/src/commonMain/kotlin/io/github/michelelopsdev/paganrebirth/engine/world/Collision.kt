@@ -1,5 +1,5 @@
 // Porting di crates/u8engine/src/world/collision.rs: ci sta, cosa c'è sotto, c'è posto, e gli spostamenti che servono
-// agli script (sweep, ascend). Quelli dei personaggi (shift_to, step_from, anim_trial) arrivano con il passo 2.4.
+// agli script (sweep, ascend). Quelli dei personaggi (shift_to, step_from, anim_trial) sono in Moves.kt.
 package io.github.michelelopsdev.paganrebirth.engine.world
 
 import io.github.michelelopsdev.paganrebirth.engine.data.ItemFlag
@@ -97,7 +97,7 @@ fun World.canExistAt(shape: Int, x: Int, y: Int, z: Int, flags: Int, mover: Int?
  * con [Exist.DROPS]) di qualcosa di solido sotto l'impronta con una superficie adatta (terra, acqua, secondo le flag).
  * Null: niente la regge, oppure c'è una superficie dove non può stare.
  */
-private fun World.bearing(shape: Int, x: Int, y: Int, z: Int, flags: Int, skip: Int?): Int? {
+internal fun World.bearing(shape: Int, x: Int, y: Int, z: Int, flags: Int, skip: Int?): Int? {
     val bad = (if (flags and Exist.LAND != 0) 0 else ShapeFlag.LAND) or (if (flags and Exist.SEA != 0) 0 else ShapeFlag.SEA)
     val me = skip?.let { entries[it].item }
     val flipped = me != null && me.shape == shape && me.flags and ItemFlag.FLIPPED != 0
@@ -279,7 +279,7 @@ private fun World.sweepFrom(
  * La prima cosa solida sulla strada di una cosa di [shape] che va in [at] dall'altezza [fromZ] (conta tutta l'altezza
  * che attraversa: i pavimenti sono piatti), lasciando fuori la voce [skip] e quelle in cui sta.
  */
-private fun World.blocker(shape: Int, at: Triple<Int, Int, Int>, fromZ: Int, skip: Int, inside: List<Int>): Int? {
+internal fun World.blocker(shape: Int, at: Triple<Int, Int, Int>, fromZ: Int, skip: Int, inside: List<Int>): Int? {
     val me: MapItem? = entries.getOrNull(skip)?.item
     val flipped = me != null && me.shape == shape && me.flags and ItemFlag.FLIPPED != 0
     val pad = shapes.typeFlags[shape].footpad(flipped)

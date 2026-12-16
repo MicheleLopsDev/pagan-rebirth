@@ -33,8 +33,11 @@ private const val USAGE = """uso: tools-extractor <comando>
   --run-opening [estratto]
                         fa girare i primi 30 secondi della partita nuova (Devon e la scena iniziale)
                         e confronta la traccia con quella del fork
+  --run-avatar [estratto]
+                        guida l'Avatar nella mappa 3 con comandi fissi (camminare, correre, passi cauti,
+                        girarsi) e confronta la traccia con quella del fork
   --full-check [cartella] [uscita]
-                        prova completa: --extract, mappa 3, foglio, script, mondo, inizio partita, riepilogo
+                        prova completa: --extract, mappa 3, foglio, script, mondo, inizio partita, Avatar, riepilogo
 Senza cartella si usa u8.game.dir di local.properties; senza uscita, games/u8/estratto."""
 
 private const val DEFAULT_OUTPUT = "games/u8/estratto"
@@ -78,6 +81,10 @@ fun main(args: Array<String>) {
         }
         "--run-opening" -> {
             val run = runOpeningCommand(File(argument ?: DEFAULT_OUTPUT))
+            if (run == null || run.report.errors > 0 || !run.sameAsFork) exitProcess(1)
+        }
+        "--run-avatar" -> {
+            val run = runAvatarCommand(File(argument ?: DEFAULT_OUTPUT))
             if (run == null || run.report.errors > 0 || !run.sameAsFork) exitProcess(1)
         }
         "--full-check" -> {

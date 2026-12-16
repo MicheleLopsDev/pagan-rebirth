@@ -79,6 +79,8 @@ Tutte e due finiscono nella **prova completa**, che passa da 13 a 15 righe.
 
 Consiglio **A**: è quello che fa il fork, chi conosce il gioco lo guida come nel 1994 e chi non lo conosce usa le frecce.
 
+**Scelto il 16 dicembre 2026: A.**
+
 **2. Quali voci del menu funzionano in questa sessione.** Il libro dell'originale ha: Filmato iniziale, Leggi il diario (carica), Scrivi nel diario (salva), Opzioni, Titoli di coda, Esci (più Citazioni e Finale, che compaiono solo a gioco finito).
 
 | | A. Diario ed Esci adesso, il resto dopo (consigliata) | B. Tutte le voci adesso |
@@ -88,6 +90,8 @@ Consiglio **A**: è quello che fa il fork, chi conosce il gioco lo guida come ne
 | Le altre voci | Nella sessione 12, insieme a inventario e libri | Subito |
 
 Consiglio **A**: si arriva prima a una partita che si muove e si salva; filmato, titoli e opzioni sono pezzi a sé che si aggiungono senza toccare il resto.
+
+**Scelto il 16 dicembre 2026: A.**
 
 **3. Dove vanno i salvataggi.**
 
@@ -99,6 +103,8 @@ Consiglio **A**: si arriva prima a una partita che si muove e si salva; filmato,
 | Per usarli con il gioco DOS o il fork | Si copiano a mano nella loro cartella SAVEGAME | Subito |
 
 Consiglio **A**: il programma legge già solo la cartella estratta, e così resta; i file sono comunque compatibili.
+
+**Scelto il 16 dicembre 2026: A.**
 
 ## 4. Classi e risorse
 
@@ -157,3 +163,36 @@ Si **scrive** un formato: il salvataggio dell'originale, già descritto in [Anal
 | 2e-5 | `SaveWriter`, `SaveGame`, `ExtractedGame` allargato, `DiaryBook`; `--save-check` e **prova salvataggi**; prova completa con 15 righe | Si salva e si carica. **Prova del maintainer**: **prova completa** e la **finestra** (camminare, saltare, menu, salvare, uscire e ricaricare) |
 
 Come al solito l'assistente scrive tutto il codice, a blocchi, con un commit e un push alla fine di ognuno, e lascia una sola prova a fine sessione.
+
+## Blocco 2e-1: fatto
+
+**Codice**:
+
+| File | Cosa c'è |
+| --- | --- |
+| `:engine-u8` `game/Avatar.kt` | `AvatarInput` (direzione, corsa, cauto, salto, punto mirato e i comandi del combattimento), `Aim`, `Effort` e `Avatar`: il tasto premuto, tenuto e lasciato come WORLD.C, camminare, correre (solo già in movimento), passi cauti che barcollano su un bordo, girarsi guardando oltre la spalla, fermarsi, e già i salti, la guardia e l'appendersi (da `avatar.rs`, senza l'arma disegnata sopra) |
+| `:engine-u8` `game/AvatarActs.kt` | Le azioni dell'Avatar fotogramma per fotogramma (da `avatar/acts.rs`): la scelta della mossa che va (corsa, camminata o passo cauto, girata o spostata di lato), lo spostamento di ogni fotogramma, la strada chiusa, la fine dell'azione, i passi che si sentono |
+| `:engine-u8` `world/Moves.kt`, `World.kt`, `Collision.kt` | `animFits`, `animTrial`, `shiftTo`; `World.classic` (arrampicarsi come il DOS: l'Avatar lo regge solo la terra), acceso dal gioco come la scelta predefinita del fork |
+| `:engine-u8` `world/Stats.kt` | La direzione salvata in NPCDATA, che l'Avatar usa quando il suo fotogramma (sdraiato sulla spiaggia) non la dice |
+| `:engine-u8` `game/GameTick.kt` | `step(input)` come Game::update del fork con il tempo di un tick: l'Avatar prima del tick (fermo durante le scene), i suoi contatti (`justMoved`, `gotHit`, `hit`, `release`, da `touch.rs`), i suoi passi davanti agli altri suoni; se gli script sono finiti tutti, l'Avatar torna libero e la telecamera torna su di lui |
+| `:engine-u8` `game/OpeningRunner.kt` | La traccia ha anche le righe `A` (l'Avatar quando cambia); senza partita nuova e con i comandi fissi `AVATAR_SCRIPT` è `--run-avatar` |
+| `:tools-extractor` `RunAvatarCommand.kt` | `--run-avatar`, la configurazione **prova avatar** (17 configurazioni) e la settima riga della **prova completa** (14 righe) |
+| `:shared-ui` `Controls.kt` | Mouse e tasti diventano `AvatarInput`: il tasto destro tenuto va verso il puntatore, letto come U8POINT.C (vicino passi cauti, lontano corsa); frecce o WASD, Maiuscolo per correre; i tasti valgono più del mouse |
+| `:shared-ui` `GameSession.kt`, `WorldView.kt`, `WorldScreen.kt` | A ogni tick i comandi vanno all'Avatar (non mentre è aperta una domanda o una pagina); nella mappa dell'Avatar frecce e WASD guidano lui, nelle altre spostano la vista; trascinare con il tasto destro non sposta la vista |
+
+**Non ancora**: cadere (un salto o un passo oltre un bordo lascia l'Avatar sospeso finché non c'è la gravità del blocco 2e-2; per questo nella finestra salto e Spazio non ci sono ancora), sbattere che fa male, la fatica che fa crescere forza e destrezza.
+
+**Confronto con il fork**: il programma Rust (solo nel container) fa `Avatar::update` del fork con il tempo fisso di 1/30 di secondo prima di ogni tick, con gli stessi contatti. Due tracce:
+
+- `--run-avatar`: 620 tick di comandi fissi dalla spiaggia della mappa 3 (cammina e corre a sud, si ferma, si gira e cammina a nord, passi cauti, corre a est salendo un gradino fino a sbattere, cammina a nord-est, corre a ovest, passi cauti, cammina a nord-ovest): 4.770 righe uguali, impronta `FORK_AVATAR_TRACE_SHA256`.
+- `--run-opening`: con l'Avatar fermo durante la scena la traccia è la stessa di prima più le righe `A`; nuova impronta `FORK_OPENING_TRACE_SHA256`, uguale al fork.
+
+Trovato nel controllo: sull'altopiano della mappa 8 il pavimento non è "terra", quindi arrampicandosi "classico" l'Avatar lì non cammina, sia nel fork sia da noi. I test del fork su quella mappa girano "migliorato", e così i nostri. Da guardare quando si arriva a quella mappa (si può scegliere più avanti, come fa il fork nelle impostazioni).
+
+**Test**: 301 in tutto (`:engine-u8` 189, `:content-pack` 53, `:tools-extractor` 43, `:shared-ui` 16). Nuovi:
+
+- `RealAvatarTest` (4, con il gioco vero, da `tests/moving.rs` del fork): camminare e correre al ritmo dell'originale con i passi giusti, girarsi guardando oltre la spalla, correre contro il muro della casa di Mythran senza farsi male, i comandi che non contano durante la scena iniziale.
+- `ControlsTest` (2): il puntatore come nel test del fork (`mouse.rs`), tasti e tasto destro.
+- `GameSessionTest` (1 in più): finita la scena, l'Avatar cammina con i tasti, la vista lo segue, e corre verso il puntatore con il tasto destro.
+
+**Nella finestra** (provata nel container): dopo "Goodbye." l'Avatar cammina con la freccia in giù fino alla barca e corre verso destra con il tasto destro tenuto, con la vista che lo segue.

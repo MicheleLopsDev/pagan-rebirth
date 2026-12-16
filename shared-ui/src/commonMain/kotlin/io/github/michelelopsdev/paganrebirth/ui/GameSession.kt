@@ -1,6 +1,7 @@
 package io.github.michelelopsdev.paganrebirth.ui
 
 import io.github.michelelopsdev.paganrebirth.content.ExtractedGame
+import io.github.michelelopsdev.paganrebirth.engine.game.AvatarInput
 import io.github.michelelopsdev.paganrebirth.engine.game.GameTick
 import io.github.michelelopsdev.paganrebirth.engine.game.WorldAt
 import io.github.michelelopsdev.paganrebirth.engine.render.MapScene
@@ -33,6 +34,9 @@ class GameSession(game: ExtractedGame, val map: Int, val overlay: ScriptOverlay,
     /** Gli script ci sono (EUSECODE.FLX nella cartella estratta). */
     val scripted: Boolean get() = game != null
 
+    /** In questa mappa c'è l'Avatar da guidare. */
+    val hasAvatar: Boolean get() = game?.avatar != null
+
     /** Dove guarda la telecamera del gioco (seguendo l'Avatar o una scena); null senza script o fuori dalla mappa. */
     fun focus(): WorldAt? = game?.camera?.focus(world)
 
@@ -43,16 +47,16 @@ class GameSession(game: ExtractedGame, val map: Int, val overlay: ScriptOverlay,
     fun inverted(): Int = game?.vm?.inverter?.state ?: 0
 
     /**
-     * Passa il tempo ([seconds] veri, al massimo un quarto di secondo per volta): un tick ogni trentesimo di secondo.
-     * True se c'è da ridisegnare.
+     * Passa il tempo ([seconds] veri, al massimo un quarto di secondo per volta): un tick ogni trentesimo di secondo,
+     * con l'Avatar guidato da [input] (chiesto a ogni tick). True se c'è da ridisegnare.
      */
-    fun update(seconds: Float): Boolean {
+    fun update(seconds: Float, input: () -> AvatarInput = { AvatarInput.NONE }): Boolean {
         val game = game ?: return false
         clock += seconds.coerceIn(0f, MAX_CATCH_UP)
         var changed = false
         while (clock >= TICK) {
             clock -= TICK
-            game.step()
+            game.step(if (overlay.blocking) AvatarInput.NONE else input())
             while (game.vm.events.isNotEmpty()) {
                 val e = game.vm.events.removeFirst()
                 audio?.on(e) { id -> world.get(id)?.shape }

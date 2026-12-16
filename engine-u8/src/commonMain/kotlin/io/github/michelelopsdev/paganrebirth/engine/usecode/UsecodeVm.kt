@@ -261,10 +261,10 @@ class UsecodeVm(
     }
 
     /** Fa partire il gestore dell'evento di un oggetto (la classe la sceglie [eventClass]). */
-    fun itemEvent(id: Int, event: Int): Int? {
+    fun itemEvent(id: Int, event: Int, args: ByteArray = ByteArray(0)): Int? {
         val item = host.item(id) ?: return null
         val family = (host.typeflag(item.shape).getOrElse(1) { 0 }.toInt() and 0xFF) shr 4
-        return callEvent(eventClass(usecode, id, item, family, event), event, id)
+        return callEvent(eventClass(usecode, id, item, family, event), event, id, args)
     }
 
     /** Chiama la funzione nativa [number] con questi argomenti da un processo usa e getta (per i test). */

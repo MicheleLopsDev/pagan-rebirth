@@ -14,10 +14,11 @@ data class OpeningRun(val report: OpeningReport, val fingerprint: String) {
 
 /**
  * L'impronta SHA-256 della traccia dei primi 900 tick della partita nuova nella mappa 3, fatta dal fork
- * (open-ultima8-italian 0.8.11) con la stessa parte di Game::tick che c'è nella sessione 10 (docs/20, blocco 2d-2).
- * Il programma Rust che la calcola sta solo nel container dell'assistente.
+ * (open-ultima8-italian 0.8.11) con la stessa parte di Game::update e Game::tick che c'è nella sessione 11 (docs/21,
+ * blocco 2e-1: anche l'Avatar, fermo durante la scena). Il programma Rust che la calcola sta solo nel container
+ * dell'assistente.
  */
-const val FORK_OPENING_TRACE_SHA256 = "38ad011f224e544a6cd85eda88f23d25c31c08acb7b21a8288a10beb38562f96"
+const val FORK_OPENING_TRACE_SHA256 = "be21428450bebe9395964c05d7e84ca104e967bfb9a24bec09db80d9c4580947"
 
 /** La mappa dove comincia la partita nuova. */
 const val OPENING_MAP = 3
@@ -32,6 +33,7 @@ fun runOpeningCommand(extracted: File): OpeningRun? {
     val usecode = game.usecode ?: return null.also { println("Manca original/EUSECODE.FLX in $extracted: lancia di nuovo --extract.") }
     val trace = StringBuilder()
     val report = OpeningRunner.run(game.world(OPENING_MAP), game.stats(), usecode) { trace.append(it).append('\n') }
+    System.getenv("PAGAN_TRACE")?.let { File(it).writeText(trace.toString()) } // (per cercare le differenze col fork)
     val run = OpeningRun(report, sha256Hex(trace.toString().encodeToByteArray()))
     println("Inizio della partita nella mappa $OPENING_MAP: ${report.ticks} tick (${report.ticks / 30} secondi)")
     println("Frasi ${report.barks}, domande ${report.asks}, script con errori ${report.errors}, processi ancora vivi ${report.running}")

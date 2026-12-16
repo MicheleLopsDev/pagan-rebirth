@@ -43,6 +43,12 @@ class World internal constructor(val map: Int, internal val shapes: WorldShapes)
      */
     var roomyBags = false
 
+    /**
+     * Arrampicarsi "classico", come il DOS: l'Avatar lo regge solo quello che è solido e terra (altrimenti, "migliorato"
+     * del fork: qualunque cosa solida o terra). Il gioco lo accende su ogni mappa, come la scelta predefinita del fork.
+     */
+    var classic = false
+
     /** Chi combatte, le azioni dei personaggi in corso e in coda, l'ultima azione di ognuno ([Acting.kt]). */
     val people = ActorState()
 
