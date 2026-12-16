@@ -1,0 +1,260 @@
+// Porting di Game::tick e dintorni (crates/u8engine/src/game.rs, game/events.rs, game/travel.rs, spawn.rs), per la parte
+// che c'è nella sessione 10.
+package io.github.michelelopsdev.paganrebirth.engine.game
+
+import io.github.michelelopsdev.paganrebirth.engine.data.ActorAction
+import io.github.michelelopsdev.paganrebirth.engine.data.ItemFlag
+import io.github.michelelopsdev.paganrebirth.engine.usecode.IntrinsicTable
+import io.github.michelelopsdev.paganrebirth.engine.usecode.Intrinsics
+import io.github.michelelopsdev.paganrebirth.engine.usecode.Request
+import io.github.michelelopsdev.paganrebirth.engine.usecode.UiEvent
+import io.github.michelelopsdev.paganrebirth.engine.usecode.Usecode
+import io.github.michelelopsdev.paganrebirth.engine.usecode.UsecodeEvent
+import io.github.michelelopsdev.paganrebirth.engine.usecode.UsecodeVm
+import io.github.michelelopsdev.paganrebirth.engine.usecode.WorldHost
+import io.github.michelelopsdev.paganrebirth.engine.usecode.traceText
+import io.github.michelelopsdev.paganrebirth.engine.world.Eggs
+import io.github.michelelopsdev.paganrebirth.engine.world.Equip
+import io.github.michelelopsdev.paganrebirth.engine.world.FastArea
+import io.github.michelelopsdev.paganrebirth.engine.world.Hatch
+import io.github.michelelopsdev.paganrebirth.engine.world.Stats
+import io.github.michelelopsdev.paganrebirth.engine.world.World
+import io.github.michelelopsdev.paganrebirth.engine.world.World.Companion.AVATAR
+import io.github.michelelopsdev.paganrebirth.engine.world.acting
+import io.github.michelelopsdev.paganrebirth.engine.world.animate
+import io.github.michelelopsdev.paganrebirth.engine.world.contents
+import io.github.michelelopsdev.paganrebirth.engine.world.destroy
+import io.github.michelelopsdev.paganrebirth.engine.world.facingBy
+import io.github.michelelopsdev.paganrebirth.engine.world.holds
+import io.github.michelelopsdev.paganrebirth.engine.world.inCombat
+import io.github.michelelopsdev.paganrebirth.engine.world.isActing
+import io.github.michelelopsdev.paganrebirth.engine.world.isVoid
+import io.github.michelelopsdev.paganrebirth.engine.world.lastAnim
+import io.github.michelelopsdev.paganrebirth.engine.world.lastDir
+import io.github.michelelopsdev.paganrebirth.engine.world.play
+import io.github.michelelopsdev.paganrebirth.engine.world.setInCombat
+import io.github.michelelopsdev.paganrebirth.engine.world.setLastAnim
+import io.github.michelelopsdev.paganrebirth.engine.world.setVoid
+import io.github.michelelopsdev.paganrebirth.engine.world.slotOf
+import io.github.michelelopsdev.paganrebirth.engine.world.startSprite
+import io.github.michelelopsdev.paganrebirth.engine.world.stopActing
+import io.github.michelelopsdev.paganrebirth.engine.world.tickActing
+import io.github.michelelopsdev.paganrebirth.engine.world.tickSprites
+
+/**
+ * Il gioco che va avanti, un tick (un trentesimo di secondo) alla volta, nell'ordine di Game::tick del fork: al primo
+ * tick la partita nuova (l'uovo FIRST, con l'Avatar fermo finché Devon non ha parlato) e l'evento `cachedIn` di ogni
+ * cosa; poi a ogni tick l'orologio, le azioni dei personaggi, lo scenario animato, le uova vicino all'Avatar, l'area
+ * veloce (ogni [FAST_AREA_EVERY] tick), gli effetti a tempo, gli script con quello che chiedono, la telecamera e i
+ * gesti di chi parla (docs/20, blocco 2d-2).
+ *
+ * Non ci sono ancora (passo 2.4): orari, camminate (si danno per fatte), girovagare, cure, combattimento, voli,
+ * terremoti e cambi di mappa (le uova di teletrasporto si segnalano soltanto).
+ *
+ * Quello che gli script mostrano resta in [vm] (`events`): lo prende chi chiama, dopo [step]. [trace] riceve le righe
+ * `E` (eventi partiti), `Q` (lavoro chiesto) e `H` (teletrasporti saltati), come il programma di confronto.
+ */
+class GameTick(
+    val world: World,
+    val stats: Stats,
+    usecode: Usecode,
+    intrinsics: Intrinsics = IntrinsicTable,
+    private val trace: (String) -> Unit = {},
+) {
+    val vm = UsecodeVm(usecode, WorldHost(world, stats), intrinsics)
+    val camera = GameCamera()
+    private val eggs = Eggs()
+    private val fast = FastArea()
+    private val talkers = mutableListOf<Pair<Int, Int>>()
+    private val talkRest = HashMap<Int, Int>()
+
+    /** I tick fatti. */
+    var tick = 0
+        private set
+
+    /** L'orologio del gioco (30 al secondo); la partita nuova comincia alle 9 del mattino. */
+    var clock = NEW_GAME_CLOCK
+        private set
+
+    init {
+        world.clearFlag(ItemFlag.GUMP_OPEN) // (le finestre aperte di un salvataggio non tornano)
+        dressNewAvatar()
+    }
+
+    /** Un tick del gioco. */
+    fun step() {
+        tick++
+        if (tick == 1) {
+            vm.stasis = true
+            world.objects().firstOrNull { id -> world.get(id)?.let { it.shape == FIRST_EGG_SHAPE && it.quality == FIRST_EGG_QUALITY } == true }
+                ?.let { trigger(it, UsecodeEvent.HATCH) }
+            for (id in world.objects().filter { it >= 256 }) trigger(id, UsecodeEvent.CACHED_IN)
+        }
+        clock++
+        world.tickActing()
+        finishEnded()
+        world.people.calls.clear() // (fantasmi e teschi: combattimento)
+        for (id in world.people.gone.toList().also { world.people.gone.clear() }) vanish(id)
+        for (id in world.animate(tick)) if (world.isFast(id)) trigger(id, UsecodeEvent.ANIM)
+        for (h in eggs.check(world)) when (h) {
+            is Hatch.Usecode -> trigger(h.id, UsecodeEvent.HATCH)
+            is Hatch.Teleport -> trace("H ${h.map} ${h.id}")
+        }
+        if (tick % FAST_AREA_EVERY == 1) refreshFast()
+        world.tickSprites()
+        finishEnded()
+        runScripts()
+    }
+
+    /** Fa partire l'evento [event] di [id] (un clic, un doppio clic, un uovo...). */
+    fun trigger(id: Int, event: Int): Int? = vm.itemEvent(id, event)?.also { trace("E $id $event $it") }
+
+    private fun finishEnded() {
+        for (pid in world.people.ended.toList().also { world.people.ended.clear() }) vm.finish(pid, 0)
+    }
+
+    private fun runScripts() {
+        vm.minutes = clock / TICKS_PER_MINUTE
+        vm.clock = clock
+        vm.tick()
+        val done = mutableListOf<Int>()
+        val asked = vm.requests.toList()
+        vm.requests.clear()
+        for (r in asked) {
+            trace("Q ${r.traceText()}")
+            when (r) {
+                is Request.CameraFollow -> camera.setCenterOn(world, r.id)?.let(done::add)
+                is Request.CameraScroll -> camera.scrollTo(world, r.pid, r.to)?.let(done::add)
+                is Request.CameraMove -> camera.moveTo(r.to)?.let(done::add)
+                is Request.Sprite -> world.startSprite(r.pid, r.shape, r.first, r.last, r.repeats, r.delay, r.at)
+                is Request.StopActing -> world.stopActing(r.id)
+                is Request.Walk -> done += r.pid // (le camminate arrivano con il passo 2.4)
+                is Request.Hurl -> if (r.pid != 0) done += r.pid
+                is Request.Fetch -> done += r.pid
+                else -> Unit
+            }
+        }
+        camera.tick(world)?.let(done::add)
+        for (pid in done) vm.finish(pid, 0)
+        gesture()
+    }
+
+    /** Ricalcola l'area veloce intorno a dove guarda la telecamera: chi entra e chi esce riceve il suo evento. */
+    private fun refreshFast() {
+        val at = if (camera.following() == AVATAR) world.get(AVATAR)?.let { WorldAt(it.x, it.y, it.z) } else camera.focus(world)
+        at ?: return
+        val change = fast.update(world, at.first to at.second)
+        for (id in change.entered) if (stats[id]?.dead != true) trigger(id, UsecodeEvent.ENTER_FAST_AREA)
+        for (id in change.left) {
+            if (id < 256) endProcs(id)
+            val fastOnly = id != AVATAR && world.get(id)?.let { it.flags and ItemFlag.FAST_ONLY != 0 && it.npc != 0 } == true
+            val thing = id >= 256 && world.index(id)?.let { world.entry(it) }?.let { it.item.flags and ItemFlag.FAST_ONLY != 0 && !it.glob } == true
+            when {
+                fastOnly -> putAway(id)
+                thing -> world.remove(id)
+                else -> trigger(id, UsecodeEvent.LEAVE_FAST_AREA)
+            }
+        }
+    }
+
+    private fun endProcs(id: Int) = vm.killItemProcesses(id, UsecodeVm.PROC_TYPE_ALL, 0)
+
+    /** Una creatura messa via: fuori dalla mappa, il suo posto libero. */
+    private fun putAway(id: Int) {
+        val it = world.get(id) ?: return
+        endProcs(id)
+        world.set(id, it.copy(flags = it.flags or ItemFlag.ETHEREAL))
+        world.setVoid(id, true)
+        world.setInCombat(id, false)
+    }
+
+    /** Chi un'azione ha fatto sparire. */
+    private fun vanish(id: Int) {
+        if (world.get(id) == null || world.isVoid(id)) return
+        putAway(id)
+        world.get(id)?.let { world.set(id, it.copy(flags = it.flags or PARKED)) }
+    }
+
+    /**
+     * L'Avatar della partita nuova come l'originale: senza l'armatura magica che gli mette il primo salvataggio e con
+     * lo zaino indossato.
+     */
+    private fun dressNewAvatar() {
+        fun worn(id: Int) = world.get(id)?.let { it.flags and ItemFlag.EQUIPPED != 0 } == true
+        var packed = world.contents(AVATAR).any { worn(it) && world.holds(it) }
+        for (id in world.contents(AVATAR)) {
+            val it = world.get(id) ?: continue
+            if (it.shape == STARTING_ARMOUR) {
+                world.destroy(id)
+            } else if (!packed && world.holds(id)) {
+                packed = true
+                val z = world.slotOf(it.shape)?.let { s -> s.code - 1 } ?: 6
+                world.set(id, it.copy(x = Equip.BACKPACK_SPOT.first, y = Equip.BACKPACK_SPOT.second, z = z, flags = it.flags or ItemFlag.EQUIPPED))
+            }
+        }
+    }
+
+    /**
+     * Chi parla gesticola mentre la sua frase o domanda è aperta (l'azione 53, che negli script non c'è), e torna fermo
+     * quando ha finito; solo chi sta in piedi o sta già parlando, con una pausa di 1-3 secondi tra un gesto e l'altro.
+     */
+    private fun gesture() {
+        for (e in vm.events) {
+            val (pid, item) = when (e) {
+                is UiEvent.Bark -> e.pid to e.item
+                is UiEvent.Ask -> e.pid to e.item
+                else -> continue
+            }
+            if (item in 2 until 256 && vm.alive(pid) && (pid to item) !in talkers) talkers += pid to item
+        }
+        val (talking, done) = talkers.partition { vm.alive(it.first) }
+        talkers.clear()
+        talkers += talking
+        for ((_, id) in done) {
+            if (talkers.any { it.second == id }) continue
+            val acting = world.acting(id)?.first
+            if (world.lastAnim(id) == ActorAction.TALK && (acting == null || acting == ActorAction.TALK)) {
+                world.play(id, ActorAction.STAND, facing(id))
+                world.setLastAnim(id, ActorAction.TALK)
+            }
+        }
+        val quiet = talkers.map { it.second }
+        talkRest.keys.retainAll(quiet.toSet())
+        for (id in quiet) {
+            val busy = world.isActing(id) || talkRest[id]?.let { tick < it } == true
+            val able = world.get(id)?.let { world.shapes.anim(it.shape, ActorAction.TALK) != null } == true &&
+                world.lastAnim(id).let { it == ActorAction.STAND || it == ActorAction.TALK } &&
+                !world.inCombat(id) && stats[id]?.dead != true
+            if (!busy && able) {
+                val ticks = world.play(id, ActorAction.TALK, facing(id)) ?: 0
+                val rest = (1 + world.roll(3)) * 30
+                talkRest[id] = tick + ticks + rest
+            }
+        }
+    }
+
+    /** Dove guarda [id] per i gesti: l'ultima azione, se no il fotogramma, se no a nord. */
+    private fun facing(id: Int): Int =
+        world.lastDir(id) ?: world.get(id)?.let { world.facingBy(it, true) ?: world.facingBy(it, false) } ?: 0
+
+    companion object {
+        /** Ogni quanti tick si ricalcola l'area veloce. */
+        const val FAST_AREA_EVERY = 10
+
+        /** L'uovo che fa partire la partita nuova (shape e qualità). */
+        const val FIRST_EGG_SHAPE = 73
+        const val FIRST_EGG_QUALITY = 36
+
+        /** L'armatura magica del primo salvataggio, che l'originale toglie. */
+        const val STARTING_ARMOUR = 64
+
+        /** I tick dell'orologio in un minuto del gioco (un giorno sono 24 x 900 secondi veri). */
+        const val TICKS_PER_MINUTE = 24 * 900 * 30 / (24 * 60)
+
+        /** Le 9 del mattino del primo giorno. */
+        const val NEW_GAME_CLOCK = 9 * 60 * TICKS_PER_MINUTE
+
+        /** Le flag di chi è messo via dopo essere sparito. */
+        private const val PARKED = ItemFlag.ETHEREAL or ItemFlag.FAST_ONLY
+    }
+}

@@ -146,3 +146,24 @@ Come al solito l'assistente scrive tutto il codice, a blocchi, con un commit e u
 
 **Nella finestra** (provata nel container): la mappa 3 si disegna come prima, il doppio clic su Devon apre il suo saluto.
 
+## Blocco 2d-2: fatto
+
+**Codice**:
+
+| File | Cosa c'è |
+| --- | --- |
+| `:engine-u8` `game/GameCamera.kt` | La telecamera degli script: segue una cosa (l'Avatar, chi parla), si ferma in un punto, scivola in 25 tick partendo e arrivando piano; arrotonda come il fork |
+| `:engine-u8` `game/GameTick.kt` | Un tick del gioco nell'ordine di `Game::tick`: al primo la partita nuova (l'Avatar della partita nuova come l'originale, l'uovo FIRST con l'Avatar fermo, l'evento `cachedIn` di ogni cosa), poi orologio, azioni, scenario animato, uova, area veloce ogni 10 tick, effetti, script con quello che chiedono (telecamera, effetti, fine delle azioni; camminate, voli e chiamate date per fatte), telecamera e gesti di chi parla |
+| `:engine-u8` `game/OpeningRunner.kt` | Fa girare l'inizio della partita per 900 tick e ne scrive la traccia |
+| `:engine-u8` `usecode/TraceText.kt` | Le righe `Q` e `U` delle tracce, ora in comune tra `--run-world` e `--run-opening` |
+| `:tools-extractor` `RunOpeningCommand.kt` | `--run-opening`, la configurazione **prova inizio** e la sesta riga della **prova completa** |
+| `:shared-ui` `GameSession.kt`, `WorldView.kt` | La finestra usa `GameTick`: nella mappa 3 parte la scena iniziale, e la vista va dove la porta la telecamera del gioco (in mezzo si può guardare in giro con i tasti) |
+
+**Non ancora** (passo 2.4): orari dei personaggi, camminate, girovagare, cure, combattimento, voli, terremoti e cambi di mappa (le uova di teletrasporto si segnalano soltanto). L'opzione "restore" del fork (cose rimesse al loro posto) resta fuori: nel fork è spenta per una partita nuova.
+
+**Confronto con il fork**: un programma Rust nuovo (solo nel container) fa la stessa parte di `Game::tick` con il mondo, la macchina degli script, le uova, l'area veloce e la telecamera del fork. Le due tracce dei primi 900 tick (5.676 righe: Devon che saluta, la domanda, la telecamera che va a guardare la folla sul molo e torna sull'Avatar) sono uguali, impronta `FORK_OPENING_TRACE_SHA256`.
+
+**Test**: 283 in tutto (`:engine-u8` 183, `:content-pack` 53, `:tools-extractor` 39, `:shared-ui` 8). Nuovi: `GameCameraTest` (arrotondamento), `RealOpeningTest` (traccia uguale al fork, Avatar fermo fino alla domanda di Devon, telecamera che segue e scivola), `GameSessionTest` (la scena iniziale nella finestra, fino alla fine; il clic su Devon dopo la scena).
+
+**Nella finestra** (provata nel container): aperta la mappa 3, la vista scivola verso Devon, che saluta e fa la sua domanda.
+

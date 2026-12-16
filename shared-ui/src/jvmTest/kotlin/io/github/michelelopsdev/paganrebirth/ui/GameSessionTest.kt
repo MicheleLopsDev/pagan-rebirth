@@ -37,10 +37,42 @@ class GameSessionTest {
     private fun WorldView.first(shape: Int): Int =
         (0 until session.world.size).first { session.world.entry(it).item.shape == shape }.let { session.world.id(it) }
 
+    /** La scena iniziale fino alla domanda di Devon, chiusa con "Goodbye." (la seconda risposta, indice 1). */
+    private fun WorldView.playOpening() {
+        var seconds = 0
+        while (!asking && seconds < 60) {
+            run(1f)
+            seconds++
+        }
+        assertTrue(asking, "Devon fa la sua domanda entro un minuto ($seconds secondi)")
+        assertTrue(answer(1), "Goodbye.")
+        // Poi Devon parla ancora della folla sul molo, con la telecamera che va a guardarla e torna sull'Avatar.
+        val av = session.world.get(1)!!
+        val home = Triple(av.x - 8, av.y - 8, av.z + 20)
+        var more = 0
+        while ((session.focus() != home || !session.overlay.isEmpty) && more < 120) {
+            run(1f)
+            more++
+        }
+        assertTrue(session.focus() == home && session.overlay.isEmpty, "la scena finisce sull'Avatar ($more secondi)")
+    }
+
+    @Test
+    fun `la partita comincia con la scena di Devon e la vista la segue`() {
+        val view = view() ?: return
+        assertEquals(3, view.map)
+        val start = view.camera.centreX to view.camera.centreY
+        view.run(2f)
+        assertTrue(view.camera.centreX to view.camera.centreY != start, "la telecamera scivola verso Devon")
+        view.playOpening()
+        assertTrue(view.session.overlay.isEmpty, "finita la scena, niente frasi aperte")
+    }
+
     @Test
     fun `un clic su Devon lo guarda, un doppio clic fa partire il dialogo`() {
         val view = view() ?: return
         assertEquals(3, view.map)
+        view.playOpening()
         assertTrue(view.clickOn(DEVON, double = false))
         view.run(0.5f)
         assertFalse(view.session.overlay.isEmpty, "il suo nome sopra la testa")

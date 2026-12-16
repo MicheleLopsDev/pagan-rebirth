@@ -2,6 +2,7 @@ package io.github.michelelopsdev.paganrebirth.ui
 
 import io.github.michelelopsdev.paganrebirth.content.ExtractedGame
 import io.github.michelelopsdev.paganrebirth.engine.data.MapItem
+import io.github.michelelopsdev.paganrebirth.engine.game.WorldAt
 import io.github.michelelopsdev.paganrebirth.engine.render.Camera
 import io.github.michelelopsdev.paganrebirth.engine.render.FrameBuffer
 import io.github.michelelopsdev.paganrebirth.engine.render.GameFont
@@ -38,6 +39,9 @@ class WorldView(private val game: ExtractedGame, private val decode: (ByteArray)
 
     /** La partita sulla mappa che si vede: il mondo vivo con i suoi script. Si rifà a ogni cambio di mappa. */
     lateinit var session: GameSession
+
+    /** L'ultimo punto dove la telecamera del gioco ha portato la vista. */
+    private var gameFocus: WorldAt? = null
         private set
     private lateinit var scene: MapScene
     private lateinit var painter: WorldPainter
@@ -89,7 +93,19 @@ class WorldView(private val game: ExtractedGame, private val decode: (ByteArray)
     }
 
     /** Passa il tempo del gioco ([seconds] veri). True se c'è da ridisegnare. */
-    fun update(seconds: Float): Boolean = liveSession()?.update(seconds) == true
+    fun update(seconds: Float): Boolean {
+        val live = liveSession() ?: return false
+        val changed = live.update(seconds)
+        // La vista va dove la porta il gioco quando la sua telecamera si sposta (l'Avatar, una scena); in mezzo si
+        // può guardare in giro con i tasti.
+        val focus = live.focus()
+        if (focus != null && focus != gameFocus) {
+            camera.lookAt(focus.first, focus.second, focus.third)
+            gameFocus = focus
+            return true
+        }
+        return changed
+    }
 
     /**
      * Un clic nel punto ([x], [y]) della finestra: prima alle frasi, domande e pagine aperte, poi alla cosa sotto il
@@ -141,6 +157,7 @@ class WorldView(private val game: ExtractedGame, private val decode: (ByteArray)
 
     private fun open(newMap: Int) {
         map = newMap
+        gameFocus = null
         session = GameSession(game, newMap, ScriptOverlay({ fonts.getOrPut(it) { game.font(it, decode) } }, { gumps.getOrPut(it) { game.gump(it, decode) } }))
         scene = session.scene
         painter = WorldPainter(scene) { sheet(it) }

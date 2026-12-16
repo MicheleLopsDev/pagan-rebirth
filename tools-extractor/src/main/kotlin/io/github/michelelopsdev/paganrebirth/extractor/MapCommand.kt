@@ -36,26 +36,29 @@ fun mapCommand(map: Int, gameFolder: File, png: File): MapDrawing.Image? {
  * --full-check: la prova completa in un colpo (docs/13, docs/14 e docs/16): estrazione di tutto con --extract
  * (verifica della copia, grafica, mondo, testi, audio, filmati, armi, catalogo) in [outputFolder], disegno della
  * mappa [map], foglio di traduzione (scritto o aggiornato senza perdere le traduzioni), script e mondo confrontati
- * con il fork (docs/18, docs/19); alla fine un riepilogo.
+ * con il fork (docs/18, docs/19), inizio della partita confrontato con il fork (docs/20); alla fine un riepilogo.
  * Restituisce true se tutto è andato bene.
  */
 fun fullCheckCommand(gameFolder: File, outputFolder: File, map: Int = FULL_CHECK_MAP): Boolean {
-    println("== 1/5 Estrazione di tutto ==")
+    println("== 1/6 Estrazione di tutto ==")
     val all = extractAllCommand(gameFolder, outputFolder)
     println()
-    println("== 2/5 Disegno della mappa $map ==")
+    println("== 2/6 Disegno della mappa $map ==")
     val png = defaultMapFile(map)
     val image = mapCommand(map, gameFolder, png)
     println()
-    println("== 3/5 Foglio di traduzione ==")
+    println("== 3/6 Foglio di traduzione ==")
     val sheetOk = exportCsvCommand(gameFolder, DEFAULT_SHEET)
     val sheet = if (sheetOk) importCsvCommand(gameFolder, DEFAULT_SHEET) else null
     println()
-    println("== 4/5 Script ==")
+    println("== 4/6 Script ==")
     val scripts = runEventsCommand(outputFolder, null)
     println()
-    println("== 5/5 Mondo ==")
+    println("== 5/6 Mondo ==")
     val world = runWorldCommand(outputFolder)
+    println()
+    println("== 6/6 Inizio della partita ==")
+    val opening = runOpeningCommand(outputFolder)
 
     val graphicsOk = all.graphics.brokenShapes.isEmpty() && all.graphics.warnings.isEmpty()
     val films = all.films
@@ -86,6 +89,10 @@ fun fullCheckCommand(gameFolder: File, outputFolder: File, map: Int = FULL_CHECK
             "Mondo: guarda e usa su ${it.report.items} cose della mappa $RUN_WORLD_MAP, ${it.report.errors} errori, " +
                 if (it.sameAsFork) "uguale al fork" else "DIVERSO dal fork"
         } ?: "Mondo: estrazione non leggibile"),
+        (opening != null && opening.report.errors == 0 && opening.sameAsFork) to (opening?.let {
+            "Inizio partita: ${it.report.ticks / 30} secondi nella mappa $OPENING_MAP, ${it.report.barks} frasi, ${it.report.asks} domande, " +
+                "${it.report.errors} errori, " + if (it.sameAsFork) "uguale al fork" else "DIVERSO dal fork"
+        } ?: "Inizio partita: estrazione non leggibile"),
     )
     println()
     println("== Riepilogo ==")
