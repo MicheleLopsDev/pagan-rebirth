@@ -222,6 +222,31 @@ fun World.walkFits(id: Int, action: Int, dir: Int, steps: Int): Point? {
     return at
 }
 
+/**
+ * Il prossimo passo di [id] ([action] verso [dir], come [walkFits]) urterebbe [target]? (Il passo di prova del
+ * pathfinder di ANIMPRIM.C, reachedTarget): un fotogramma che lo porta dentro la scatola della meta, per strada o dove
+ * il passo si ferma.
+ */
+fun World.walkMeets(id: Int, action: Int, dir: Int, target: Int): Boolean {
+    val it = get(id) ?: return false
+    val i = index(id) ?: return false
+    val t = index(target) ?: return false
+    val a = anim(it.shape, action) ?: return false
+    val frames = a.frames.getOrNull(dir) ?: return false
+    val own = entries[i].bounds()
+    val goal = entries[t].bounds()
+    var at = Point(it.x, it.y, it.z)
+    for (k in framesToPlay(id, action, a.flags, frames.size)) {
+        val f = frames[k]
+        val fwd = 4 * f.ddir
+        val dx = Geom.DIRS[dir].first * fwd
+        val dy = Geom.DIRS[dir].second * fwd
+        if (own.shifted(at.x - it.x + dx, at.y - it.y + dy, at.z - it.z).overlaps(goal)) return true
+        at = frameStep(id, at, f, dir, true) ?: return false
+    }
+    return false
+}
+
 /** Con quale piede parte [id]: vero per la prima metà di un'azione a due passi. */
 fun World.firstStep(id: Int): Boolean = id in people.firstStep
 

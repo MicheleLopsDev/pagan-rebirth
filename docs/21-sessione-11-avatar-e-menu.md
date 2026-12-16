@@ -237,3 +237,17 @@ Nel gioco non cambia ancora niente: il pathfinder lo userà `Walk` nel blocco 2e
 
 **Test**: 313 in tutto (`:tools-extractor` 54). Nuovo `RealPathfinderTest` (3, con il gioco vero): le 432 strade uguali al fork; dritto a sud in piano, e una meta esatta che nessun passo tocca, senza strada (niente camminate a metà, come ScummVM); un personaggio messo sulla strada blocca solo quando si chiede di contare gli altri.
 
+## Blocco 2e-3b: fatto
+
+**Codice**:
+
+| File | Cosa c'è |
+| --- | --- |
+| `:engine-u8` `world/Walk.kt` (nuovo) | `Walk` (da `npc.rs` del fork). Le camminate degli script (`Walk.script`) vanno come il pathfinder dell'originale (PATHFIND.C): un passo alla volta verso la meta, o la prossima direzione libera (una, due, tre di lato, poi dietro), seguendo il muro una volta deviato; verso una cosa solida finiscono urtandola, verso un punto con un passo che arriva entro 64; prima dei passi e alla fine si gira (`turnTo`, ANIM.C turnToFace). Le camminate con la strada del `Pathfinder` (`Walk.route`, per il gironzolare della sessione 12): la rifanno fino a 3 volte se un passo non va, rinunciano dopo un minuto |
+| `:engine-u8` `world/Acting.kt` | `walkMeets`: il prossimo passo urterebbe la meta? (reachedTarget di ANIMPRIM.C) |
+| `:engine-u8` `game/GameTick.kt` | La richiesta `Walk` degli script crea la camminata (un ordine nuovo sostituisce il vecchio); a ogni tick, dopo l'area attiva, un passo di ognuno; lo script che aspetta riprende con 1 (arrivato) o 0 (ha rinunciato); chi combatte smette di camminare; se lo script è stato fermato il personaggio si rimette in piedi |
+
+**Confronto con il fork**: il programma Rust `walk_check` (solo nel container) fa camminare uno dopo l'altro, sullo stesso mondo, i 18 personaggi delle mappe 3 e 40: 6 mete come le chiede uno script, le stesse lungo la strada del pathfinder e verso un altro personaggio, con le azioni che fanno. 234 righe (129 arrivati, 19 rinunce, 86 ancora in cammino: fuori dall'area attiva o contro l'acqua) uguali al fork, impronta `c31eee982759…` nel test. Nelle tracce di `--run-opening` e `--run-avatar` nessuno script chiede di camminare, quindi restano uguali; nella mappa 3 all'inizio della partita non ci sono uova che fanno camminare: si vedranno nelle città, con i cambi di mappa della sessione 12.
+
+**Test**: 315 in tutto (`:tools-extractor` 56). Nuovo `RealWalkTest` (2): le 234 camminate uguali al fork; una camminata chiesta da uno script nel tick porta il personaggio alla meta e fa riprendere lo script.
+

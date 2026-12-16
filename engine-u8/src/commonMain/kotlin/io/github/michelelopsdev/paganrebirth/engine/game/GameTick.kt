@@ -19,6 +19,7 @@ import io.github.michelelopsdev.paganrebirth.engine.world.FastArea
 import io.github.michelelopsdev.paganrebirth.engine.world.Hatch
 import io.github.michelelopsdev.paganrebirth.engine.world.Stats
 import io.github.michelelopsdev.paganrebirth.engine.world.Point
+import io.github.michelelopsdev.paganrebirth.engine.world.Walk
 import io.github.michelelopsdev.paganrebirth.engine.world.World
 import io.github.michelelopsdev.paganrebirth.engine.world.World.Companion.AVATAR
 import io.github.michelelopsdev.paganrebirth.engine.world.acting
@@ -88,6 +89,9 @@ class GameTick(
 
     /** Le cose in volo (Gravity.kt). */
     internal val flights = mutableListOf<Flight>()
+
+    /** Chi sta camminando (una camminata per personaggio: un ordine nuovo sostituisce il vecchio). */
+    val walks = mutableListOf<Walk>()
 
     /** L'Avatar è morto: non si guida più. */
     var avatarDead = false
@@ -221,12 +225,32 @@ class GameTick(
             is Hatch.Teleport -> trace("H ${h.map} ${h.id}")
         }
         if (tick % FAST_AREA_EVERY == 1) refreshFast()
+        walk()
         world.tickSprites()
         finishEnded()
         fly()
         // Chi un'azione ha lasciato senza appoggio vola dal prossimo tick (ANIMPRIM.C: un processo nuovo).
         for ((id, v) in aloft) hurl(id, v.x, v.y, v.z, 2, null)
         runScripts()
+    }
+
+    /** Un passo di chi cammina; il suo script sa quando arriva (1) o rinuncia (0). */
+    private fun walk() {
+        walks.removeAll { w ->
+            // Chi combatte va dove lo porta il combattimento.
+            val fighting = w.actor != AVATAR && world.inCombat(w.actor)
+            if (fighting) vm.finish(w.pid, 0)
+            fighting
+        }
+        walks.removeAll { w ->
+            if (!vm.alive(w.pid)) {
+                w.stand(world) // (il suo script è stato fermato)
+                return@removeAll true
+            }
+            val arrived = w.step(world) ?: return@removeAll false
+            vm.finish(w.pid, if (arrived) 1 else 0)
+            true
+        }
     }
 
     /** Fa partire l'evento [event] di [id] (un clic, un doppio clic, un uovo...). */
@@ -251,7 +275,10 @@ class GameTick(
                 is Request.CameraMove -> camera.moveTo(r.to)?.let(done::add)
                 is Request.Sprite -> world.startSprite(r.pid, r.shape, r.first, r.last, r.repeats, r.delay, r.at)
                 is Request.StopActing -> world.stopActing(r.id)
-                is Request.Walk -> done += r.pid // (le camminate arrivano con il blocco 2e-3)
+                is Request.Walk -> {
+                    walks.removeAll { it.actor == r.actor } // (un ordine nuovo sostituisce il vecchio)
+                    walks += Walk.script(world, r.pid, r.actor, Point(r.to.first, r.to.second, r.to.third), r.target)
+                }
                 is Request.Hurl -> hurl(r.id, r.v.first, r.v.second, r.v.third, r.gravity, r.pid)
                 is Request.Fall -> fall(r.id)
                 is Request.StopFlight -> stopFlight(r.id)
