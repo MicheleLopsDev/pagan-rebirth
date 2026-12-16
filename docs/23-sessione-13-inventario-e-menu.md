@@ -193,3 +193,26 @@ Le Opzioni (scelta 3.3.1 B, come il fork) sono state divise in due: **2g-5c** il
 - **`WorldView`**: `options`, `changeOptions` (valgono subito e si scrivono nel file), `onFullscreen`; `PaganApp` e `Main` passano la cartella `games/u8` e lo schermo intero.
 - **Correzione**: trascinando con il tasto che guida l'Avatar (il destro) una cosa sotto il puntatore veniva presa e poi lasciata altrove; ora quel tasto non prende niente.
 - **Test**: `GameOptionsTest` (2): il file si rilegge uguale e tiene i valori nei limiti, la tabella della luminosità; musica spenta e riaccesa, volume, effetti spenti, arrampicata migliorata, il file scritto e riletto da una vista nuova. 359 test.
+
+## Blocco 2g-5d: fatto
+
+- **`OptionsPanel.kt`** (nuovo, `:shared-ui`), porting di `u8view/src/panel.rs`: il pannello delle Opzioni sopra il gioco fermo, aperto dalla voce 4 del libro (chiuso, si torna al libro) o con F1 dal gioco. Ha le schede Grafica (zoom, schermo intero, luminosità), Suono (musica, volume, effetti, passi, voci, suoni di sottofondo), Comandi (tasti del mouse), Gioco (arrampicata) e Tasti (i comandi di questa versione). Le misure e i colori sono quelli del fork, le scritte usano i caratteri del gioco dentro il buffer. Frecce su e giù scelgono la riga, sinistra e destra cambiano il valore, Invio o Spazio lo fanno girare, Tab, PagSu, PagGiù o i numeri da 1 a 5 cambiano scheda. Esc, F1, Backspace, il tasto destro o un clic fuori lo chiudono; un clic sulle frecce o sulla riga cambia il valore. Le scritte del pannello sono in italiano, come gli avvisi del diario. Il carattere del gioco non ha `%` né `/`, quindi i volumi si leggono come numeri da 0 a 100.
+- **`WorldView`**: `panel`, `openOptions`, `closeOptions`, `panelOut`, `changeSetting` (a passi come il fork: luminosità di 0,1, volume del 5%, sottofondo del 10%, zoom tra i passi della telecamera); `MenuBook` ha `Action.Options`; `WorldScreen` manda F1 e i tasti al pannello.
+- **Test**: `OptionsPanelTest` (2): schede e righe; dal libro alle Opzioni, i valori che cambiano (volume che con Invio ricomincia da 0, luminosità, arrampicata), il clic fuori che torna al libro, F1 dal gioco che torna al gioco. `MenuBookTest` aggiornato (la voce 4 apre le Opzioni). 361 test, prova completa 17 `[OK]`.
+
+## Fine della sessione 13
+
+La sessione 13 è finita nel codice. La prova del maintainer, una sola:
+
+1. Allineare la cartella del PC all'ultimo commit (`git fetch` e `git reset --hard origin/main`, oppure lo fa l'assistente).
+2. Lanciare la configurazione **prova completa**: tutti i test (361) passano e il riepilogo ha **17 righe `[OK]`**. La nuova è "Oggetti: 9 mosse riuscite (zaino, baule, indossare, mucchi, lancio), 0 errori, traccia e salvataggio uguali al fork". La prova completa rifà anche l'estrazione, che ora copia `GUMPAGE.DAT`: serve alle finestre.
+3. Lanciare la configurazione **finestra**:
+   - parte il **filmato iniziale** (un tasto lo salta), poi il libro chiede **"Give thy name:"**: scrivere un nome e premere Invio; parte la scena di Devon, e quando gli script dicono il nome dell'Avatar usano quello;
+   - **doppio clic sull'Avatar**: si apre la paperdoll; doppio clic sullo zaino: la sua finestra; il bottone sotto i numeri mostra l'indicatore di vita e mana; le finestre si spostano trascinandole dalla cornice;
+   - **trascinare con il tasto sinistro** una cosa dalla casa di Devon (la pentola, un piatto) sull'Avatar o nello zaino, poi dallo zaino al pavimento; una cosa fissa non si prende e in alto compare il motivo; lontano si vede il mirino del lancio, dove non va la croce rossa;
+   - un mucchio (se se ne trova uno) trascinato chiede **quanti** con la barra;
+   - **Esc**: nel libro le voci 1 (filmato), 4 (Opzioni, anche con F1) e 5 (titoli di coda); nelle Opzioni provare musica, volume, luminosità e schermo intero, poi chiudere e riaprire la finestra: le opzioni restano (`games/u8/opzioni.txt`);
+   - salvare con J e ricaricare: il nome dell'Avatar resta.
+4. Dire all'assistente cosa non va come nel gioco.
+
+Dopo: sessione 14 (combattimento).

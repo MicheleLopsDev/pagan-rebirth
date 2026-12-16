@@ -27,6 +27,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.FilterQuality
 import androidx.compose.ui.input.key.Key
 import androidx.compose.ui.input.key.isAltPressed
+import androidx.compose.ui.input.key.isShiftPressed
 import androidx.compose.ui.input.key.KeyEventType
 import androidx.compose.ui.input.key.key
 import androidx.compose.ui.input.key.onKeyEvent
@@ -142,6 +143,31 @@ fun WorldScreen(view: WorldView) {
                     if (event.type == KeyEventType.KeyDown && event.key == Key.X && event.isAltPressed) {
                         view.askQuit()
                         changed()
+                        return@onKeyEvent true
+                    }
+                    if (event.type == KeyEventType.KeyDown && event.key == Key.F1) {
+                        view.openOptions()
+                        changed()
+                        return@onKeyEvent true
+                    }
+                    view.panel?.let { panel ->
+                        // Con le Opzioni aperte i tasti vanno solo a loro.
+                        if (event.type == KeyEventType.KeyDown) {
+                            val number = NUMBER_KEYS.indexOf(event.key)
+                            when {
+                                event.key == Key.DirectionUp || event.key == Key.W -> panel.step(-1)
+                                event.key == Key.DirectionDown || event.key == Key.S -> panel.step(1)
+                                event.key == Key.DirectionLeft || event.key == Key.A -> view.panelOut(panel.change(-1, false))
+                                event.key == Key.DirectionRight || event.key == Key.D -> view.panelOut(panel.change(1, false))
+                                event.key == Key.Enter || event.key == Key.NumPadEnter || event.key == Key.Spacebar -> view.panelOut(panel.change(1, true))
+                                event.key == Key.Tab -> panel.turn(if (event.isShiftPressed) -1 else 1)
+                                event.key == Key.PageDown -> panel.turn(1)
+                                event.key == Key.PageUp -> panel.turn(-1)
+                                event.key == Key.Backspace -> view.closeOptions()
+                                number in 0 until OptionsPanel.TABS.size -> panel.setTab(number)
+                            }
+                            changed()
+                        }
                         return@onKeyEvent true
                     }
                     view.slider?.let { slider ->

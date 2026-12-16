@@ -106,6 +106,88 @@ class WorldView(
         optionsFolder?.let { f -> runCatching { f.write(GameOptions.FILE, o.toText().encodeToByteArray()) } }
     }
 
+    /** Il pannello delle Opzioni aperto (sopra il gioco fermo); null: chiuso. */
+    var panel: OptionsPanel? = null
+        private set
+
+    /** Il pannello è stato aperto dal libro: chiudendolo si torna lì. */
+    private var panelFromMenu = false
+
+    /** Apre le Opzioni (dal libro, o con F1 dal gioco); con F1 già aperte le chiude. */
+    fun openOptions(fromMenu: Boolean = menu.isOpen) {
+        if (panel != null) return closeOptions()
+        if (liveSession() == null || showing) return
+        controls.release()
+        menu.close()
+        panelFromMenu = fromMenu
+        panel = OptionsPanel(::font)
+    }
+
+    /** Chiude le Opzioni (e torna al libro, se venivano da lì). */
+    fun closeOptions() {
+        panel ?: return
+        panel = null
+        if (panelFromMenu) menu.open(MenuBook.Page.MAIN)
+    }
+
+    /** Quello che ha fatto il giocatore nel pannello. */
+    fun panelOut(out: OptionsPanel.Out?) {
+        when (out) {
+            OptionsPanel.Out.Close -> closeOptions()
+            is OptionsPanel.Out.Change -> changeSetting(out.setting, out.by, out.wrap)
+            null -> Unit
+        }
+    }
+
+    /** Il valore di una riga del pannello, come lo scrive il fork. */
+    private fun panelValue(s: OptionsPanel.Setting): String {
+        val o = options
+        fun on(b: Boolean) = if (b) "Sì" else "No"
+        fun percent(f: Float) = "${kotlin.math.round(f * 100).toInt()}%"
+        return when (s) {
+            OptionsPanel.Setting.ZOOM -> "x${Camera.ZOOMS[camera.zoomStep]}" + if (o.zoom == 0f) " (auto)" else ""
+            OptionsPanel.Setting.FULLSCREEN -> on(o.fullscreen)
+            OptionsPanel.Setting.BRIGHTNESS -> (kotlin.math.round(o.gamma * 10) / 10f).toString()
+            OptionsPanel.Setting.MUSIC -> on(o.music)
+            OptionsPanel.Setting.VOLUME -> percent(o.volume)
+            OptionsPanel.Setting.EFFECTS -> on(o.effects)
+            OptionsPanel.Setting.FOOTSTEPS -> on(o.footsteps)
+            OptionsPanel.Setting.VOICES -> on(o.voices)
+            OptionsPanel.Setting.AMBIENCE -> percent(o.ambience)
+            OptionsPanel.Setting.BUTTONS -> if (o.leftHanded) "Mancini" else "Destrimani"
+            OptionsPanel.Setting.CLIMBING -> if (o.classicClimbing) "Classica" else "Migliorata"
+        }
+    }
+
+    /** Cambia l'opzione [s] di [d] passi; [wrap]: oltre una fine si ricomincia dall'altra (se no si resta lì). */
+    fun changeSetting(s: OptionsPanel.Setting, d: Int, wrap: Boolean) {
+        fun by(v: Float, step: Float, lo: Float, hi: Float): Float {
+            val n = kotlin.math.round((hi - lo) / step).toInt() + 1
+            val i = kotlin.math.round((v - lo) / step).toInt() + d
+            val k = if (wrap) i.mod(n) else i.coerceIn(0, n - 1)
+            return kotlin.math.round((lo + k * step) * 100) / 100f
+        }
+        val o = options
+        val next = when (s) {
+            OptionsPanel.Setting.ZOOM -> {
+                val n = Camera.ZOOMS.size
+                val i = camera.zoomStep + d
+                o.copy(zoom = Camera.ZOOMS[if (wrap) i.mod(n) else i.coerceIn(0, n - 1)])
+            }
+            OptionsPanel.Setting.FULLSCREEN -> o.copy(fullscreen = !o.fullscreen)
+            OptionsPanel.Setting.BRIGHTNESS -> o.copy(gamma = by(o.gamma, 0.1f, 0.3f, 3f))
+            OptionsPanel.Setting.MUSIC -> o.copy(music = !o.music)
+            OptionsPanel.Setting.VOLUME -> o.copy(volume = by(o.volume, 0.05f, 0f, 1f))
+            OptionsPanel.Setting.EFFECTS -> o.copy(effects = !o.effects)
+            OptionsPanel.Setting.FOOTSTEPS -> o.copy(footsteps = !o.footsteps)
+            OptionsPanel.Setting.VOICES -> o.copy(voices = !o.voices)
+            OptionsPanel.Setting.AMBIENCE -> o.copy(ambience = by(o.ambience, 0.1f, 0f, 1f))
+            OptionsPanel.Setting.BUTTONS -> o.copy(leftHanded = !o.leftHanded)
+            OptionsPanel.Setting.CLIMBING -> o.copy(classicClimbing = !o.classicClimbing)
+        }
+        changeOptions(next)
+    }
+
     /** Le opzioni che toccano la partita e il suono. */
     private fun applyOptions() {
         audio?.apply(options)
@@ -176,6 +258,7 @@ class WorldView(
         // Un filmato o i titoli di coda coprono tutto, nei loro colori.
         film?.draw(target, ::font) ?: roll?.draw(target) ?: drawWorld(view, target, live)
         menu.draw(target)
+        panel?.draw(target, ::panelValue)
         gammaTable?.let { brighten(target, it) }
         // Il rettangolo comincia a un pixel intero: lo spostamento rimette il centro nel mezzo della finestra.
         val exactLeft = camera.centreX - width / zoom / 2
@@ -325,6 +408,7 @@ class WorldView(
             if (r.tick(seconds)) endRoll()
             return true
         }
+        if (panel != null) return false // (con le Opzioni aperte il gioco è fermo)
         val live = liveSession() ?: return false
         if (menu.isOpen || peeking) return false // (con il menu aperto, o guardando un'altra mappa, il gioco è fermo)
         val changed = live.update(seconds, controls::input)
@@ -351,6 +435,10 @@ class WorldView(
             return true
         }
         val (bx, by) = bufferPoint(x, y) ?: return false
+        panel?.let {
+            panelOut(it.click(bx, by))
+            return true
+        }
         if (slider != null) return true // (la barra ha già avuto il tasto premuto)
         if (menu.isOpen) {
             menuAction(menu.click(bx, by))
@@ -383,6 +471,7 @@ class WorldView(
     fun hover(x: Float, y: Float): Boolean {
         val live = liveSession() ?: return false
         val (bx, by) = bufferPoint(x, y) ?: return false
+        panel?.let { return it.hover(bx, by) }
         if (menu.isOpen) return menu.hover(bx, by)
         lastView?.let { controls.pointAt(bx, by, it.width, it.height) }
         return live.overlay.hover(bx, by)
@@ -405,7 +494,7 @@ class WorldView(
     fun grab(x: Float, y: Float): Boolean {
         grabbed = null
         carried = null
-        if (slider != null || showing) return true // (si trascina il cursore della barra, non la vista)
+        if (slider != null || showing || panel != null) return true // (si trascina il cursore della barra, non la vista)
         if (controls.moveButton) return false // (il tasto che guida l'Avatar non prende le cose)
         val live = liveSession()?.takeIf { !menu.isOpen && !peeking && !it.overlay.blocking } ?: return false
         val (bx, by) = bufferPoint(x, y) ?: return false
@@ -467,6 +556,10 @@ class WorldView(
 
     /** Il tasto destro del mouse premuto o lasciato: tenuto, l'Avatar va verso il puntatore; nel menu torna indietro. */
     fun moveButton(pressed: Boolean) {
+        if (panel != null) {
+            if (pressed) closeOptions()
+            return
+        }
         if (showing) {
             if (pressed) skipShow()
             return
@@ -487,6 +580,7 @@ class WorldView(
 
     /** Esc: apre il menu, o torna indietro di un livello. */
     fun escape() {
+        if (panel != null) return closeOptions()
         if (showing) return skipShow()
         if (slider != null) return sliderCancel()
         if (peeking) return backToAvatar()
@@ -530,6 +624,7 @@ class WorldView(
             is MenuBook.Action.Load -> load(a.slot)
             MenuBook.Action.Intro -> playFilm(INTRO, FilmPlayer.After.MENU)
             MenuBook.Action.Credits -> rollCredits()
+            MenuBook.Action.Options -> openOptions(fromMenu = true)
             is MenuBook.Action.Name -> {
                 session.nameAvatar(a.name)
                 menu.avatar = a.name

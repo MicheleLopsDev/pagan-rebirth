@@ -34,6 +34,9 @@ class MenuBook(
         /** I titoli di coda (voce 5). */
         data object Credits : Action
 
+        /** Le Opzioni (voce 4). */
+        data object Options : Action
+
         /** Il nome dato all'Avatar alla partita nuova. */
         data class Name(val name: String) : Action
     }
@@ -178,14 +181,15 @@ class MenuBook(
     }
 
     /**
-     * Una voce del libro (da 0, numerate nel libro da 1): Filmato iniziale (0), Leggi (1), Scrivi (2), Titoli di coda
-     * (4), Esci (5); le Opzioni (3) aspettano.
+     * Una voce del libro (da 0, numerate nel libro da 1): Filmato iniziale (0), Leggi (1), Scrivi (2), Opzioni (3),
+     * Titoli di coda (4), Esci (5).
      */
     private fun entry(k: Int): Action? {
         when (k) {
             INTRO_ENTRY -> return Action.Intro
             READ_ENTRY -> open(Page.READ)
             WRITE_ENTRY -> open(Page.WRITE)
+            OPTIONS_ENTRY -> return Action.Options
             CREDITS_ENTRY -> return Action.Credits
             QUIT_ENTRY -> open(Page.QUIT)
         }
@@ -289,6 +293,7 @@ class MenuBook(
         const val INTRO_ENTRY = 0
         const val READ_ENTRY = 1
         const val WRITE_ENTRY = 2
+        const val OPTIONS_ENTRY = 3
         const val CREDITS_ENTRY = 4
         const val QUIT_ENTRY = 5
 
