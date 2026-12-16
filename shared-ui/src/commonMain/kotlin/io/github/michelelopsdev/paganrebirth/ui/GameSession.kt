@@ -12,24 +12,61 @@ import io.github.michelelopsdev.paganrebirth.engine.world.World
 import io.github.michelelopsdev.paganrebirth.engine.world.takeSounds
 
 /**
- * Una partita sulla mappa [map] (docs/19, punto 12): il mondo vivo, gli script con le funzioni native vere, 30 tick
- * al secondo come l'originale, e quello che gli script mostrano ([overlay]). Senza Compose, così si prova nei test.
- * Una mappa alla volta; il tick è quello del gioco ([GameTick]): nella mappa 3 parte la scena iniziale della partita
- * nuova. La scena ha un posto per ogni voce del mondo e si aggiorna solo dove il mondo è cambiato. Suoni, musica e
- * voci vanno ad [audio], se c'è.
+ * Una partita che comincia sulla mappa [start] (docs/19, punto 12; docs/22): il mondo vivo, gli script con le
+ * funzioni native vere, 30 tick al secondo come l'originale, e quello che gli script mostrano ([overlay]). Senza
+ * Compose, così si prova nei test. Il tick è quello del gioco ([GameTick]): nella mappa 3 parte la scena iniziale
+ * della partita nuova, e quando l'Avatar cambia mappa la sessione passa con lui ([takeMapChange]). Si può anche
+ * guardare un'altra mappa com'è adesso nella partita ([show]), a gioco fermo. La scena ha un posto per ogni voce del
+ * mondo e si aggiorna solo dove il mondo è cambiato. Suoni, musica e voci vanno ad [audio], se c'è.
  */
-class GameSession(private val data: ExtractedGame, val map: Int, val overlay: ScriptOverlay, private val audio: GameAudio? = null) {
-    val world: World = data.world(map)
+class GameSession(private val data: ExtractedGame, start: Int, val overlay: ScriptOverlay, private val audio: GameAudio? = null) {
     private val typeFlags = data.typeFlags
     private val frames = data::frames
-    private val game: GameTick? = data.play(world)
+
+    /** La partita (null senza script: allora si guarda soltanto il mondo com'è salvato). */
+    val game: GameTick? = data.play(data.world(start))
     private var clock = 0f
 
-    /** La scena del mondo com'è adesso: un posto per ogni voce del mondo, aggiornata dove il mondo cambia. */
-    val scene: MapScene = MapScene(List(world.size) { world.entry(it).item }, typeFlags, frames) { !onMap(it) }
+    /** Il mondo che si vede: quello dove gioca l'Avatar, o un'altra mappa che si sta guardando. */
+    var world: World = game?.world ?: data.world(start)
+        private set
 
-    init {
-        world.takeDirty()
+    /** La mappa che si vede. */
+    val map: Int get() = world.map
+
+    /** La scena del mondo che si vede: un posto per ogni voce del mondo, aggiornata dove il mondo cambia. */
+    var scene: MapScene = sceneOf(world)
+        private set
+
+    private var mapChanged = false
+
+    /** Si sta guardando un'altra mappa: il gioco è fermo e non si tocca niente. */
+    var peeking = false
+        private set
+
+    /** La mappa dove gioca l'Avatar (o quella che si vede, senza script). */
+    val playMap: Int get() = game?.world?.map ?: map
+
+    /**
+     * Mostra la mappa [map] com'è adesso nella partita (una visitata com'è stata lasciata, le altre come sono salvate,
+     * senza costruirle per la partita); null o la mappa dove si gioca: si torna a giocare.
+     */
+    fun show(map: Int?) {
+        val live = game?.world
+        peeking = live != null && map != null && map != live.map
+        world = when {
+            map == null || map == live?.map -> live ?: data.world(map ?: this.map)
+            else -> game?.elsewhere?.visited?.get(map) ?: data.world(map)
+        }
+        scene = sceneOf(world)
+    }
+
+    /** La mappa dove gioca l'Avatar è cambiata dall'ultima chiamata (la vista va rifatta). */
+    fun takeMapChange(): Boolean = mapChanged.also { mapChanged = false }
+
+    private fun sceneOf(w: World): MapScene {
+        w.takeDirty()
+        return MapScene(List(w.size) { w.entry(it).item }, typeFlags, frames) { !onMap(w, it) }
     }
 
     /** Gli script ci sono (EUSECODE.FLX nella cartella estratta). */
@@ -52,7 +89,7 @@ class GameSession(private val data: ExtractedGame, val map: Int, val overlay: Sc
     }
 
     /** Dove guarda la telecamera del gioco (seguendo l'Avatar o una scena); null senza script o fuori dalla mappa. */
-    fun focus(): WorldAt? = game?.camera?.focus(world)
+    fun focus(): WorldAt? = if (peeking) null else game?.camera?.focus(world)
 
     /** La matrice dei colori del gioco adesso (dissolvenze, temporali, lampi); null senza script. */
     fun colours(): IntArray? = game?.vm?.fade?.matrix
@@ -66,6 +103,7 @@ class GameSession(private val data: ExtractedGame, val map: Int, val overlay: Sc
      */
     fun update(seconds: Float, input: () -> AvatarInput = { AvatarInput.NONE }): Boolean {
         val game = game ?: return false
+        if (peeking) return false
         clock += seconds.coerceIn(0f, MAX_CATCH_UP)
         var changed = false
         while (clock >= TICK) {
@@ -77,11 +115,18 @@ class GameSession(private val data: ExtractedGame, val map: Int, val overlay: Sc
                 overlay.push(e)
                 changed = true
             }
-            for ((sfx, who, step) in world.takeSounds()) audio?.frameSound(sfx, who, step)
+            for ((sfx, who, step) in game.world.takeSounds()) audio?.frameSound(sfx, who, step)
             changed = overlay.expire(game.vm, TICK) or changed
         }
+        if (world !== game.world) {
+            // L'Avatar è su un'altra mappa: la sessione passa con lui.
+            world = game.world
+            scene = sceneOf(world)
+            mapChanged = true
+            return true
+        }
         for (i in world.takeDirty()) {
-            scene.update(i, world.entry(i).item, gone = !onMap(i))
+            scene.update(i, world.entry(i).item, gone = !onMap(world, i))
             changed = true
         }
         return changed
@@ -107,12 +152,12 @@ class GameSession(private val data: ExtractedGame, val map: Int, val overlay: Sc
 
     private fun event(id: Int, event: Int) {
         val game = game ?: return
-        if (overlay.blocking) return
+        if (overlay.blocking || peeking) return
         game.trigger(id, event)
     }
 
-    /** La voce [i] del mondo è sulla mappa: non distrutta, non nel vuoto, non dentro qualcosa. */
-    private fun onMap(i: Int): Boolean = world.entry(i).let { it.present() && it.parent == null }
+    /** La voce [i] del mondo [w] è sulla mappa: non distrutta, non nel vuoto, non dentro qualcosa. */
+    private fun onMap(w: World, i: Int): Boolean = w.entry(i).let { it.present() && it.parent == null }
 
     companion object {
         /** Un tick: l'originale ne fa 30 al secondo. */

@@ -169,6 +169,7 @@ fun WorldScreen(view: WorldView) {
                         Key.Minus, Key.NumPadSubtract -> view.camera.zoomOut()
                         Key.PageUp -> view.nextMap(-1)
                         Key.PageDown -> view.nextMap(1)
+                        Key.MoveHome -> view.backToAvatar()
                         Key.T -> view.cycleRoofs()
                         Key.J -> view.diary()
                         else -> return@onKeyEvent false

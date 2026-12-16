@@ -8,6 +8,7 @@ import kotlin.test.assertEquals
 import kotlin.test.assertFalse
 import kotlin.test.assertNotNull
 import kotlin.test.assertTrue
+import io.github.michelelopsdev.paganrebirth.engine.game.moveAvatar
 
 /**
  * La finestra con il gioco vero, sulla cartella estratta games/u8/estratto (la crea "estrai tutto"; se manca, questi
@@ -32,6 +33,16 @@ class GameSessionTest {
         val x = (r.x + r.width / 2 - view.x) * frame.zoom + frame.offsetX + frame.zoom / 2
         val y = (r.y + r.height / 2 - view.y) * frame.zoom + frame.offsetY + frame.zoom / 2
         return click(x, y, double)
+    }
+
+    /** Porta l'Avatar sulla mappa [map] accanto alla prima cosa con la shape [shape], e la vista con lui. */
+    private fun WorldView.goTo(map: Int, shape: Int) {
+        val g = assertNotNull(session.game)
+        val w = assertNotNull(g.elsewhere).built(map)
+        val it = w.objects().mapNotNull { w.get(it) }.first { it.shape == shape }
+        assertTrue(g.moveAvatar(map, Triple(it.x + 64, it.y + 64, it.z), null))
+        update(GameSession.TICK)
+        assertEquals(map, this.map)
     }
 
     private fun WorldView.first(shape: Int): Int =
@@ -114,14 +125,14 @@ class GameSessionTest {
     @Test
     fun `targhe e libri si leggono e si chiudono con un clic`() {
         val view = view() ?: return
-        while (view.map != 12) view.nextMap(1)
+        view.goTo(12, PLAQUE)
         view.session.use(view.first(PLAQUE))
         view.run(1f)
         assertTrue(view.asking, "la targa è aperta")
         view.render(WIDTH, HEIGHT)
         assertTrue(view.click(10f, 10f, double = false))
         assertFalse(view.asking, "un clic la chiude")
-        while (view.map != 41) view.nextMap(1)
+        view.goTo(41, LOGBOOK)
         view.session.use(view.first(LOGBOOK))
         view.run(1f)
         assertTrue(view.asking, "il libro è aperto")
@@ -132,6 +143,37 @@ class GameSessionTest {
             clicks++
         }
         assertTrue(clicks in 2..49, "si sfoglia pagina per pagina e poi si chiude: $clicks clic")
+    }
+
+    @Test
+    fun `PagSu e PagGiu guardano le altre mappe a gioco fermo e Home torna all Avatar`() {
+        val view = view() ?: return
+        view.run(1f)
+        val ticks = view.session.game!!.tick
+        view.nextMap(1)
+        assertTrue(view.peeking)
+        assertTrue(view.map != 3)
+        assertFalse(view.guiding)
+        view.run(1f)
+        assertEquals(ticks, view.session.game!!.tick, "il gioco è fermo")
+        view.render(WIDTH, HEIGHT)
+        assertFalse(view.click(WIDTH / 2f, HEIGHT / 2f, double = true), "non si tocca niente")
+        view.backToAvatar()
+        assertFalse(view.peeking)
+        assertEquals(3, view.map)
+        view.run(1f)
+        assertTrue(view.session.game!!.tick > ticks, "il gioco riparte")
+    }
+
+    @Test
+    fun `la vista segue l Avatar su un altra mappa`() {
+        val view = view() ?: return
+        view.run(1f)
+        view.goTo(12, PLAQUE)
+        assertFalse(view.peeking)
+        val av = view.session.world.get(1)!!
+        assertEquals(12, view.session.world.map)
+        assertTrue(view.session.rectOf(1) != null, "l'Avatar è nella scena nuova (${av.x}, ${av.y})")
     }
 
     companion object {

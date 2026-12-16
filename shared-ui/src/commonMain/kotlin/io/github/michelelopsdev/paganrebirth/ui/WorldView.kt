@@ -1,7 +1,6 @@
 package io.github.michelelopsdev.paganrebirth.ui
 
 import io.github.michelelopsdev.paganrebirth.content.ExtractedGame
-import io.github.michelelopsdev.paganrebirth.engine.data.MapItem
 import io.github.michelelopsdev.paganrebirth.engine.game.WorldAt
 import io.github.michelelopsdev.paganrebirth.engine.render.Camera
 import io.github.michelelopsdev.paganrebirth.engine.render.FadePainter
@@ -12,6 +11,8 @@ import io.github.michelelopsdev.paganrebirth.engine.render.Picker
 import io.github.michelelopsdev.paganrebirth.engine.render.ScreenRect
 import io.github.michelelopsdev.paganrebirth.engine.render.SpriteSheet
 import io.github.michelelopsdev.paganrebirth.engine.render.WorldPainter
+import io.github.michelelopsdev.paganrebirth.engine.world.World.Companion.AVATAR
+import io.github.michelelopsdev.paganrebirth.engine.world.isVoid
 import kotlin.math.floor
 
 /** Un'immagine della vista: il buffer, dove va nella finestra (in pixel della finestra, anche negativo) e lo zoom. */
@@ -19,8 +20,10 @@ class ViewFrame(val buffer: FrameBuffer, val offsetX: Float, val offsetY: Float,
 
 /**
  * Lo stato della vista del mondo, senza Compose (docs/17-sessione-7-mondo-nella-finestra.md): mappa, telecamera,
- * spaccato dei tetti, atlanti caricati. Parte dalla mappa dell'Avatar, centrata su di lui. Il mondo che si vede è
- * vivo ([session], docs/19): un clic guarda, un doppio clic usa, e sopra compaiono frasi, domande e letture.
+ * spaccato dei tetti, atlanti caricati. Parte dalla mappa dell'Avatar, centrata su di lui, e lo segue quando cambia
+ * mappa (docs/22). Il mondo che si vede è vivo ([session], docs/19): un clic guarda, un doppio clic usa, e sopra
+ * compaiono frasi, domande e letture. PagSu e PagGiù fanno guardare le altre mappe com'è adesso la partita, a gioco
+ * fermo; Home o Esc tornano all'Avatar.
  */
 class WorldView(
     private val newGame: ExtractedGame,
@@ -36,7 +39,6 @@ class WorldView(
 
     /** Mouse e tasti che guidano l'Avatar. */
     val controls = Controls()
-    private var avatar: Pair<Int, MapItem>? = game.avatar()
     private val sheets = HashMap<Int, SpriteSheet?>()
     private val fonts = HashMap<Int, GameFont?>()
     private val gumps = HashMap<Int, SpriteSheet?>()
@@ -54,14 +56,14 @@ class WorldView(
         private set
 
 
-    var map: Int = avatar?.first?.takeIf { it in maps } ?: maps.firstOrNull() ?: 0
-        private set
+    /** La mappa che si vede. */
+    val map: Int get() = session.map
 
     /** L'altezza sopra cui non si disegna niente (lo spaccato); null: tutto, tetti compresi. */
     var cutaway: Int? = null
         private set
 
-    /** La partita sulla mappa che si vede: il mondo vivo con i suoi script. Si rifà a ogni cambio di mappa. */
+    /** La partita: il mondo vivo con i suoi script. Si rifà solo caricando una partita dal diario. */
     lateinit var session: GameSession
 
     /** L'ultimo punto dove la telecamera del gioco ha portato la vista. */
@@ -80,14 +82,29 @@ class WorldView(
     val isEmpty: Boolean get() = limits == null
 
     init {
-        open(map)
+        start()
     }
 
-    /** Passa alla mappa piena dopo (+1) o prima (-1), in giro. */
+    /**
+     * Guarda la mappa piena dopo (+1) o prima (-1), in giro, com'è adesso nella partita, a gioco fermo; arrivati alla
+     * mappa dell'Avatar si torna a giocare.
+     */
     fun nextMap(step: Int) {
         if (maps.isEmpty()) return
         val at = maps.indexOf(map).coerceAtLeast(0)
-        open(maps[(at + step).mod(maps.size)])
+        session.show(maps[(at + step).mod(maps.size)])
+        controls.release()
+        refreshView()
+    }
+
+    /** Si sta guardando un'altra mappa (il gioco è fermo). */
+    val peeking: Boolean get() = session.peeking
+
+    /** Home: smette di guardare le altre mappe e torna all'Avatar. */
+    fun backToAvatar() {
+        if (!peeking) return
+        session.show(null)
+        refreshView()
     }
 
     /** Sposta la vista di ([dx], [dy]) pixel del gioco, senza perdersi oltre i bordi della mappa. */
@@ -106,7 +123,8 @@ class WorldView(
         buffer = target
         val live = liveSession()
         painter.paint(view, target, cutaway)
-        live?.overlay?.draw(target) { id -> live.rectOf(id)?.let { ScreenRect(it.x - view.x, it.y - view.y, it.width, it.height) } }
+        // (Frasi e domande sono della mappa dove si gioca: guardando un'altra mappa non si mostrano.)
+        live?.takeIf { !peeking }?.overlay?.draw(target) { id -> live.rectOf(id)?.let { ScreenRect(it.x - view.x, it.y - view.y, it.width, it.height) } }
         // I colori del gioco e lo schermo capovolto, su tutto come nel fork.
         live?.colours()?.let { FadePainter.apply(target, it) }
         live?.let { FadePainter.invert(target, it.inverted()) }
@@ -123,8 +141,9 @@ class WorldView(
     /** Passa il tempo del gioco ([seconds] veri). True se c'è da ridisegnare. */
     fun update(seconds: Float): Boolean {
         val live = liveSession() ?: return false
-        if (menu.isOpen) return false // (con il menu aperto il gioco è fermo)
+        if (menu.isOpen || peeking) return false // (con il menu aperto, o guardando un'altra mappa, il gioco è fermo)
         val changed = live.update(seconds, controls::input)
+        if (live.takeMapChange()) refreshView() // l'Avatar è su un'altra mappa: la vista va con lui
         // La vista va dove la porta il gioco quando la sua telecamera si sposta (l'Avatar, una scena); in mezzo si
         // può guardare in giro con i tasti.
         val focus = live.focus()
@@ -147,6 +166,7 @@ class WorldView(
             menuAction(menu.click(bx, by))
             return true
         }
+        if (peeking) return false // (le altre mappe si guardano soltanto)
         if (live.clickOverlay(bx, by)) return true
         val view = lastView ?: return false
         val hit = Picker.pick(live.scene, ::sheet, view.x + bx, view.y + by, cutaway) ?: return false
@@ -181,6 +201,7 @@ class WorldView(
 
     /** Esc: apre il menu, o torna indietro di un livello. */
     fun escape() {
+        if (peeking) return backToAvatar()
         if (liveSession() == null) return
         controls.release() // (l'Avatar si ferma: i tasti tenuti non contano più)
         menuAction(menu.escape())
@@ -229,7 +250,7 @@ class WorldView(
         val folder = slots
         notice = when {
             folder == null -> "Il diario non ha una cartella dove salvare."
-            save == null -> "Si salva solo dalla mappa dove c'è l'Avatar."
+            save == null -> "Si salva solo in una partita con l'Avatar."
             else -> runCatching { folder.write(slot, description, save) }.fold(
                 { "Salvato nel posto ${slot + 1}." },
                 { "Salvataggio non riuscito: ${it.message}" },
@@ -252,13 +273,12 @@ class WorldView(
             return
         }
         game = loaded
-        avatar = loaded.avatar()
         notice = "Caricato il posto ${slot + 1}."
-        open(avatar?.first?.takeIf { it in maps } ?: map)
+        start()
     }
 
     /** In questa mappa i tasti di movimento guidano l'Avatar (se no spostano la vista). */
-    val guiding: Boolean get() = liveSession()?.hasAvatar == true
+    val guiding: Boolean get() = liveSession()?.hasAvatar == true && !peeking
 
     /** Un tasto da 1 a 9 sceglie la risposta [n] (da 0). True se c'era. */
     fun answer(n: Int): Boolean = liveSession()?.key(n) == true
@@ -283,6 +303,7 @@ class WorldView(
         val roofs = cutaway?.let { "tagliati sopra ${it + 1}" } ?: "tutti"
         val empty = if (isEmpty) " · niente da mostrare" else ""
         val live = when {
+            peeking -> " · guardi la mappa com'è adesso, gioco fermo (Avatar nella mappa ${session.playMap}) · PagSu e PagGiù: altre mappe · Home o Esc: torna all'Avatar"
             guiding -> " · tasto destro o frecce: cammina (Maiuscolo: corre) · Spazio o due tasti: salta · clic: guarda, doppio clic: usa · Esc: menu · J: diario"
             liveSession() != null -> " · clic: guarda, doppio clic: usa · Esc: menu"
             else -> ""
@@ -291,19 +312,25 @@ class WorldView(
         return "Mappa $map · x ${2 * sx + 4 * sy} y ${4 * sy - 2 * sx} · zoom $zoomText · tetti: $roofs$empty$live$said"
     }
 
-    private fun open(newMap: Int) {
-        map = newMap
-        gameFocus = null
+    /** Comincia la partita di [game] sulla mappa dell'Avatar (o sulla prima mappa piena). */
+    private fun start() {
         controls.release()
         audio?.stopAll()
         val overlay = ScriptOverlay({ fonts.getOrPut(it) { game.font(it, decode) } }, { gumps.getOrPut(it) { game.gump(it, decode) } })
-        session = GameSession(game, newMap, overlay, audio)
+        val first = game.avatar()?.first?.takeIf { it in maps } ?: maps.firstOrNull() ?: 0
+        session = GameSession(game, first, overlay, audio)
         menu.avatar = session.avatarName
+        refreshView()
+    }
+
+    /** Rifà disegno e limiti per il mondo che la sessione mostra adesso, con la vista sull'Avatar se c'è. */
+    private fun refreshView() {
+        gameFocus = null
         scene = session.scene
         painter = WorldPainter(scene) { sheet(it) }
         val bounds = scene.bounds()
         limits = bounds?.let { ScreenRect(it.x - MARGIN, it.y - MARGIN, it.width + 2 * MARGIN, it.height + 2 * MARGIN) }
-        val focus = avatar?.takeIf { it.first == newMap }?.second
+        val focus = session.world.get(AVATAR)?.takeIf { !session.world.isVoid(AVATAR) }
         when {
             focus != null -> camera.lookAt(focus.x, focus.y, focus.z)
             bounds != null -> {

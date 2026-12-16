@@ -156,3 +156,24 @@ Se un blocco viene grosso si divide in due pezzi (a e b), come nella sessione 11
 - **`GameTick`**: i passi dell'Avatar si prendono dall'Avatar di adesso (dopo un teletrasporto è nuovo), come il fork: era l'unica differenza trovata dal confronto.
 - **Configurazione** **prova viaggi** (19 configurazioni); la **prova completa** ha 9 passi e 16 righe.
 - **Test**: `RealTravelTest` con il viaggio intero confrontato col fork (5 prove). 334 test, prova completa 16 `[OK]`.
+
+## Blocco 2f-5: fatto
+
+- **`GameSession`**: una sola partita per tutta la sessione della finestra (si rifà solo caricando dal diario). Il mondo che si vede è quello dove gioca l'Avatar; quando lui cambia mappa la sessione passa con lui e rifà la scena (`takeMapChange`). `show(map)` fa guardare un'altra mappa com'è adesso nella partita (una visitata com'è stata lasciata, le altre come sono salvate, senza costruirle per la partita), con il gioco fermo e niente clic; `game` si legge da fuori (per i test).
+- **`WorldView`**: la vista segue l'Avatar sulle altre mappe; PagSu e PagGiù guardano le altre mappe a gioco fermo (scelta 3.3.1 A), arrivando alla mappa dell'Avatar si torna a giocare; Home o Esc tornano all'Avatar; guardando un'altra mappa frasi e domande non si mostrano, frecce e WASD spostano la vista, la riga in alto lo dice. **`WorldScreen`**: tasto Home.
+- **Test**: `GameSessionTest` con due prove nuove (PagSu e PagGiù a gioco fermo con ritorno all'Avatar; la vista segue l'Avatar sulla mappa 12); la prova di targhe e libri ora porta l'Avatar sulle mappe 12 e 41 invece di farci una partita nuova. 336 test.
+- Provato nella finestra nel container: PagGiù mostra la mappa 4 a gioco fermo, senza le frasi della mappa 3; Esc torna sulla mappa 3 e la scena di Devon riprende da dove era.
+
+## Fine della sessione 12
+
+La sessione 12 è finita nel codice. La prova del maintainer, una sola:
+
+1. Allineare la cartella del PC all'ultimo commit (`git fetch` e `git reset --hard origin/main`, oppure lo fa l'assistente).
+2. Lanciare la configurazione **prova completa**: tutti i test (336) passano e il riepilogo ha **16 righe `[OK]`**. La nuova è "Viaggi: 15 secondi tra 12 mappe con orari e teletrasporti, 0 errori, traccia e salvataggio uguali al fork": è il controllo automatico dei cambi di mappa.
+3. Lanciare la configurazione **finestra**:
+   - PagGiù e PagSu mostrano le altre mappe com'è adesso la partita, con il gioco fermo (la riga in alto lo dice); Home o Esc tornano all'Avatar e il gioco riparte da dove era;
+   - finita la scena di Devon, salvare con J, spostarsi, ricaricare dal diario: tutto come nella sessione 11;
+   - chi vuole provare un cambio di mappa a mano: il passaggio più vicino all'inizio è a circa x 11.500, y 1.700 della mappa 3 (le coordinate sono nella riga in alto), verso nord; la strada è lunga e non è stata provata a piedi.
+4. Dire all'assistente cosa non va come nel gioco.
+
+Dopo: sessione 13 (inventario e le altre voci del menu), poi sessione 14 (combattimento).
