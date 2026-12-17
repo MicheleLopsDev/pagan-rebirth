@@ -36,6 +36,8 @@
 | 2026-12-13 | Sessione 5, blocco 1e-3: `AudioExtractor`, `--extract-only audio`, configurazione **estrai audio**, prova completa con l'audio (sette righe). Fine della sessione 5 | [Sessione 5](15-sessione-5-suoni-parlato-musica.md#blocco-1e-3-fatto-da-provare-con-prova-completa) |
 | 2026-12-15 | Documento della sessione 6 (filmati, armi, catalogo, `--extract`): 294 + 410 immagini dei filmati, 15 armi in `U8.EXE`; `--compare` tolto, prova sul telefono spostata alla fase 4 | [Sessione 6](16-sessione-6-filmati-armi-catalogo.md) |
 | 2026-12-15 | Sessione 6, blocco 1f-1: `Skf`, `FilmScreen`, `WeaponTable`; i due filmati e le 15 armi si leggono | [Sessione 6](16-sessione-6-filmati-armi-catalogo.md#blocco-1f-1-fatto) |
+| 2026-12-17 | Sessione 31 finita nel codice: la minimappa; prova del maintainer in "Fine della sessione 31" | [Sessione 31](43-sessione-31-minimappa.md#fine-della-sessione-31) |
+| 2026-12-17 | Documento della sessione 31: la minimappa | [Sessione 31](43-sessione-31-minimappa.md) |
 | 2026-12-17 | Sessione 30 finita nel codice: suono nello spazio; prova del maintainer in "Fine della sessione 30" | [Sessione 30](42-sessione-30-suono-nello-spazio.md#fine-della-sessione-30) |
 | 2026-12-17 | Documento della sessione 30: suono nello spazio | [Sessione 30](42-sessione-30-suono-nello-spazio.md) |
 | 2026-12-17 | Sessione 29 finita nel codice: suono più pulito, musica con SoundFont; prova del maintainer in "Fine della sessione 29" | [Sessione 29](41-sessione-29-suono-piu-pulito.md#fine-della-sessione-29) |

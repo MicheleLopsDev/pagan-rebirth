@@ -31,7 +31,8 @@ class DraggingTest {
         if (!folder.resolve("catalog.json").isFile || !folder.resolve("original/GUMPAGE.DAT").isFile) return null
         val game = (ExtractedGame.open { folder.resolve(it).takeIf(File::isFile)?.readBytes() } as Opening.Ready).game
         extracted = game
-        return WorldView(game).also { it.playOpening() }
+        // (Senza la minimappa, docs/43: i punti del mondo che le prove cercano possono stare sotto di lei.)
+        return WorldView(game).also { it.changeOptions(it.options.copy(minimap = false)); it.playOpening() }
     }
 
     private fun WorldView.run(seconds: Float) = repeat((seconds * 30).toInt()) { update(GameSession.TICK) }

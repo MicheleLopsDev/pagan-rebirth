@@ -101,6 +101,9 @@ class WorldView(
     /** Il contorno dell'Avatar quando qualcosa lo copre (docs/38). */
     private val avatarOutline = AvatarOutline()
 
+    /** La minimappa in alto a destra (docs/43). */
+    internal val minimap = Minimap()
+
     /** Quanti pixel del sentiero invisibile ha colorato l'ultima immagine (docs/39; per le prove). */
     internal var shadedPath = 0
         private set
@@ -271,6 +274,7 @@ class WorldView(
             OptionsPanel.Setting.AVOID_FLAMES -> on(o.avoidFlames)
             OptionsPanel.Setting.PATH_REVEAL -> on(o.pathReveal)
             OptionsPanel.Setting.PUZZLE_SPOTS -> on(o.puzzleSpots)
+            OptionsPanel.Setting.MINIMAP -> on(o.minimap)
             OptionsPanel.Setting.BETTER_SOUND -> on(o.betterSound)
             OptionsPanel.Setting.BETTER_MUSIC -> on(o.betterMusic)
             OptionsPanel.Setting.SPATIAL_SOUND -> on(o.spatialSound)
@@ -336,6 +340,7 @@ class WorldView(
             OptionsPanel.Setting.AVOID_FLAMES -> o.copy(avoidFlames = !o.avoidFlames)
             OptionsPanel.Setting.PATH_REVEAL -> o.copy(pathReveal = !o.pathReveal)
             OptionsPanel.Setting.PUZZLE_SPOTS -> o.copy(puzzleSpots = !o.puzzleSpots)
+            OptionsPanel.Setting.MINIMAP -> o.copy(minimap = !o.minimap)
             OptionsPanel.Setting.BETTER_SOUND -> o.copy(betterSound = !o.betterSound)
             OptionsPanel.Setting.BETTER_MUSIC -> o.copy(betterMusic = !o.betterMusic)
             OptionsPanel.Setting.SPATIAL_SOUND -> o.copy(spatialSound = !o.spatialSound)
@@ -609,6 +614,13 @@ class WorldView(
             outlinedPixels = 0
             avatarOutline.reset()
         }
+        // (La minimappa, docs/43: dove si gioca, sotto le finestre.)
+        val mapGame = live?.game?.takeIf { options.minimap && !peeking }
+        if (live != null && mapGame != null) {
+            minimap.draw(target, live.world, ::sheet, angle, cutaway, mapGame.foesOfAvatar().toSet()) { id -> mapGame.stats[id]?.dead != true }
+        } else {
+            minimap.clear()
+        }
         // (Finestre, frasi e domande sono della mappa dove si gioca: guardando un'altra mappa non si mostrano.)
         live?.takeIf { !peeking }?.let { s ->
             s.viewSize = view.width to view.height
@@ -867,7 +879,7 @@ class WorldView(
                 live.windowClick(w, bx, by, double)
                 return true
             }
-            null -> Unit
+            null -> if (minimap.contains(bx, by)) return false // (la minimappa, docs/43: niente al mondo sotto)
         }
         val view = lastView ?: return false
         val hit = (if (turned != null) turnedPick(bx, by) else Picker.pick(live.scene, ::sheet, view.x + bx, view.y + by, cutaway)) ?: return false
@@ -955,6 +967,7 @@ class WorldView(
         grabbed = live.grabWindow(bx, by)
         grabRest = 0f to 0f
         if (grabbed != null) return true
+        if (minimap.contains(bx, by)) return true // (la minimappa non si prende e non sposta la vista)
         val where = where() ?: return false
         val (drag, why) = ItemDrag.start(live, where, bx, by)
         why?.let(live.overlay::notice)

@@ -46,6 +46,7 @@ Ogni aspetto del progetto ha il suo documento. Leggere nell'ordine:
 40. [Sessione 28: pentacoli e punti dei rompicapi](40-sessione-28-pentacoli-e-rompicapi.md): miglioria #18 di PaganRebuild.
 41. [Sessione 29: suono più pulito e musica con SoundFont](41-sessione-29-suono-piu-pulito.md): migliorie #21 e #22 di PaganRebuild.
 42. [Sessione 30: suono nello spazio](42-sessione-30-suono-nello-spazio.md): miglioria #23 di PaganRebuild.
+43. [Sessione 31: la minimappa](43-sessione-31-minimappa.md): miglioria #24 di PaganRebuild.
 
 ## Flusso di lavoro
 
