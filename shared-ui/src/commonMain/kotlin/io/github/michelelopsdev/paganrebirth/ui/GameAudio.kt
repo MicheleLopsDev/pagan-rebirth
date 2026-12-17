@@ -59,6 +59,7 @@ class GameAudio(private val game: ExtractedGame, private val out: AudioOut) {
     private val voices = mutableListOf<Voice>()
     private val sfxVolume = HashMap<Int, Float>()
     private val sounds = HashMap<Int, ByteArray?>()
+    private val cleanSounds = HashMap<Int, ByteArray?>()
 
     /** Il brano che chiedono gli script (suona quando non si combatte). */
     private var song: Int? = null
@@ -135,7 +136,7 @@ class GameAudio(private val game: ExtractedGame, private val out: AudioOut) {
             is FilmPlayer.Cue.Music -> music(cue.track)
             is FilmPlayer.Cue.Sfx -> sfx(cue.sfx, 0, false, 1f)
             is FilmPlayer.Cue.StopSfx -> stopSfx(cue.sfx, null)
-            is FilmPlayer.Cue.Line -> voices += Voice(out.play(cue.wav, false, options.volume), null, 0, false)
+            is FilmPlayer.Cue.Line -> voices += Voice(out.play(clean(cue.wav), false, options.volume), null, 0, false)
         }
     }
 
@@ -184,12 +185,17 @@ class GameAudio(private val game: ExtractedGame, private val out: AudioOut) {
 
     private fun sfx(sfx: Int, item: Int, looping: Boolean, level: Float) {
         if (!options.effects) return
-        val wav = sounds.getOrPut(sfx) { game.read("sounds/${pad(sfx)}.wav") } ?: return
+        // (Rifatti col suono più pulito, docs/41, si tengono a parte: l'opzione si può cambiare giocando.)
+        val wav = (if (options.betterSound) cleanSounds.getOrPut(sfx) { sounds.getOrPut(sfx) { game.read("sounds/${pad(sfx)}.wav") }?.let(SoundFix::enhance) }
+        else sounds.getOrPut(sfx) { game.read("sounds/${pad(sfx)}.wav") }) ?: return
         voices.removeAll { !it.looping && !out.playing(it.id) }
         if (looping) voices.filter { it.sfx == sfx && it.item == item }.forEach { stop(it) }
         val id = out.play(wav, looping, level * level(sfx, looping))
         voices += Voice(id, sfx, item, looping)
     }
+
+    /** [wav] col suono più pulito, se l'opzione è accesa (docs/41). */
+    private fun clean(wav: ByteArray): ByteArray = if (options.betterSound) SoundFix.enhance(wav) else wav
 
     private fun stopSfx(sfx: Int, item: Int?) = voices.filter { it.sfx == sfx && (item == null || it.item == item) }.forEach { stop(it) }
 
@@ -235,7 +241,7 @@ class GameAudio(private val game: ExtractedGame, private val out: AudioOut) {
         if (lines.isEmpty()) return
         val clips = lines.mapNotNull { game.read("speech/$shape/${pad(it)}.wav") }
         if (clips.isEmpty()) return
-        val id = out.play(joinWavs(clips), false, options.volume)
+        val id = out.play(clean(joinWavs(clips)), false, options.volume)
         voices += Voice(id, null, 0, false)
     }
 
