@@ -1524,11 +1524,11 @@ class WorldView(
     private fun sheet(shape: Int): SpriteSheet? = sheets.getOrPut(shape) { game.spriteSheet(shape, decode) }
 
     companion object {
-        /** Oltre questa distanza dall'Avatar un effetto non si sente col suono nello spazio (docs/42). */
         /** I colori dell'anello del salto mirato (docs/45). */
         private const val LEAP_YELLOW = 0xFFFFD83A.toInt()
         private const val LEAP_EDGE = 0xFF3A2A00.toInt()
 
+        /** Oltre questa distanza dall'Avatar un effetto non si sente col suono nello spazio (docs/42). */
         const val SOUND_REACH = 1600f
 
         /** I colori della tempesta (opzione tempesta 0, 1, 2: docs/33). */
