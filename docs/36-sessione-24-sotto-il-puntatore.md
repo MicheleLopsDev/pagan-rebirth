@@ -54,3 +54,19 @@ Perché solo due misure e non 1, 1,5 e 2: il testo si disegna nei pixel del gioc
 - `ScriptOverlay.hoverName`: il nome come una frase (stessi colori e sfondo), che non scade e non va allo script; non si mostra se quella cosa sta già parlando.
 - Opzione **Sotto il puntatore** (scheda Gioco, `sotto_puntatore`): *Niente*, *Contorno*, *Contorno e nome* (di serie).
 - `HoverTest`: sopra Devon contorno e nome ("man", che con l'italiano passa dal foglio), sopra l'Avatar niente, con *Contorno* niente nome. 456 test.
+
+## Blocco 24-3 (fatto)
+
+- `ScriptOverlay.textScale` (1 o 2): frasi, nome sotto il puntatore, risposte e avvisi si scrivono con il carattere del gioco e si ingrandiscono a pixel interi (`big`); le frasi e i nomi vanno a capo a `BARK_WIDTH / textScale`.
+- Opzione **Testo** (scheda Gioco, `testo`): *Originale* (di serie) o *Grande*. `applyOptions` la passa alla partita di adesso e fa rifare il nome sotto il puntatore.
+- `HoverTest`: con *Grande* l'avviso ha quattro volte i pixel (il doppio per lato); con `PAGAN_SHOT=file.png` salva l'immagine di Devon con contorno e nome. 457 test, prova completa 18 [OK].
+
+## Fine della sessione 24
+
+Prova per il maintainer (una sola, con la configurazione **finestra** o con la versione per il PC):
+
+1. Passa il puntatore (mouse o stick destro del pad) su Devon, su una cesta, sul fuoco: hanno un bordo giallo leggero e sopra il nome, come lo direbbe un clic ("uomo" finché non sai come si chiama). Sul pavimento, sui muri e sull'Avatar niente.
+2. Con l'arma estratta, sopra le persone e le creature c'è il bordo ma non il nome.
+3. Opzioni, scheda Gioco: **Sotto il puntatore** cambia tra *Niente*, *Contorno* e *Contorno e nome*; **Testo** *Grande* fa frasi, nomi, risposte e avvisi grandi il doppio (le frasi già sullo schermo restano come sono).
+
+Immagine: `immagini/contorno-e-nome.png` nella cartella del progetto (non nel repo).

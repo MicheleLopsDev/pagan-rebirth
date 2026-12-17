@@ -54,10 +54,34 @@ class HoverTest {
         assertEquals(DEVON, id, "Devon serve a qualcosa")
         println("nome di Devon: $name")
         assertTrue(!name.isNullOrBlank(), "e ha un nome")
+        // PAGAN_SHOT=file.png: l'immagine con il contorno e il nome (per i documenti).
+        System.getenv("PAGAN_SHOT")?.let { shot ->
+            val b = view.render(WIDTH, HEIGHT).buffer
+            val img = java.awt.image.BufferedImage(b.width * 2, b.height * 2, java.awt.image.BufferedImage.TYPE_INT_RGB)
+            for (y in 0 until b.height * 2) for (x in 0 until b.width * 2) img.setRGB(x, y, b.argb[(y / 2) * b.width + x / 2])
+            javax.imageio.ImageIO.write(img, "png", File(shot))
+        }
         view.pointOn(AVATAR)
         assertNull(view.pointedThing.first, "l'Avatar no")
         view.changeOptions(view.options.copy(hoverMode = 1))
         view.pointOn(DEVON)
         assertEquals(DEVON to null, view.pointedThing, "solo il contorno: niente nome")
+    }
+
+    @Test
+    fun `con il testo Grande gli avvisi sono il doppio`() {
+        val view = view() ?: return
+        fun lit(size: Int): Int {
+            view.changeOptions(view.options.copy(textSize = size))
+            val overlay = view.session.overlay
+            overlay.notice("You can't reach that.")
+            val target = io.github.michelelopsdev.paganrebirth.engine.render.FrameBuffer(640, 400)
+            overlay.draw(target) { null }
+            return target.argb.count { it and 0xFFFFFF != 0 }
+        }
+        val small = lit(1)
+        val large = lit(2)
+        assertTrue(small > 0)
+        assertEquals(4 * small, large, "il doppio in larghezza e in altezza")
     }
 }

@@ -242,6 +242,7 @@ class WorldView(
             OptionsPanel.Setting.BARK_SHADE -> on(o.barkShade)
             OptionsPanel.Setting.BARK_PACE -> PACE_NAMES[o.barkPace]
             OptionsPanel.Setting.HOVER -> HOVER_NAMES[o.hoverMode]
+            OptionsPanel.Setting.TEXT_SIZE -> if (o.textSize == 2) "Grande" else "Originale"
             OptionsPanel.Setting.FANFARE -> on(o.fanfare)
             OptionsPanel.Setting.ROAD_KEYS -> on(o.roadKeys)
             OptionsPanel.Setting.MUSIC -> on(o.music)
@@ -288,6 +289,7 @@ class WorldView(
             OptionsPanel.Setting.TALK_TRUCE -> o.copy(talkTruce = !o.talkTruce)
             OptionsPanel.Setting.MAP_FIXES -> o.copy(mapFixes = !o.mapFixes)
             OptionsPanel.Setting.BARK_SHADE -> o.copy(barkShade = !o.barkShade)
+            OptionsPanel.Setting.TEXT_SIZE -> o.copy(textSize = 3 - o.textSize)
             OptionsPanel.Setting.HOVER -> o.copy(hoverMode = (o.hoverMode + if (d < 0) -1 else 1).mod(HOVER_NAMES.size))
             OptionsPanel.Setting.BARK_PACE -> o.copy(barkPace = (o.barkPace + if (d < 0) -1 else 1).mod(PACE_NAMES.size))
             OptionsPanel.Setting.ROAD_KEYS -> o.copy(roadKeys = !o.roadKeys)
@@ -322,6 +324,8 @@ class WorldView(
         controls.roadKeys = options.roadKeys
         session.overlay.shaded = options.barkShade
         session.overlay.pace = options.barkPace
+        session.overlay.textScale = options.textSize
+        hoverShown = null // (il nome sotto il puntatore si rifà, nella misura scelta e nella partita di adesso)
         padInput.apply(options)
     }
 

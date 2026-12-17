@@ -6,6 +6,7 @@ Ogni scelta con data e motivo, le più recenti in cima. Una scelta superata rest
 
 | Data | Scelta | Motivo |
 | --- | --- | --- |
+| 2026-12-17 | **Testo in due misure (Originale e Grande)** invece di 1, 1,5 e 2; contorno e nome sotto il puntatore accesi di serie (vedi [Sessione 24](36-sessione-24-sotto-il-puntatore.md)) | Il testo si disegna nei pixel del gioco: una misura e mezza viene irregolare; lo zoom c'è già. Il contorno e il nome li ha chiesti il maintainer |
 | 2026-12-17 | **Nuovo schema del pad**: RB salta (in guardia calcia), X usa (in guardia colpisce, tenuto para), LT estrae l'arma, RT libero; frasi lente di serie con riquadro scuro (vedi [Sessione 23](35-sessione-23-problemi-di-gioco.md)) | Proposto dal maintainer dopo aver giocato col pad |
 | 2026-12-17 | **Migliorie piccole di serie come PaganRebuild**, tranne tasti lungo le strade (spenti) e fanfara (accesa, come l'originale) (vedi [Sessione 21](33-sessione-21-migliorie-piccole.md#1-cosa-deve-succedere)) | Il maintainer sta giocando con le frecce dritte; la fanfara c'è nel gioco originale. Tutto si cambia nelle Opzioni |
 | 2026-12-17 | **Tasti in più sul pad con Back tenuto**: Back + LB/RB gira la vista, Back + Y luci, Back + X filtro; Back da solo apre il diario (vedi [Sessione 20](32-sessione-20-vista-ruotabile.md#4-casi-limite)) | Scelta del maintainer: tutti i tasti del pad sono già usati, ed è la via più semplice (anche il riferimento usa un tasto tenuto) |

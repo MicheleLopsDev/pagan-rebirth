@@ -65,7 +65,19 @@ class ScriptOverlay(
 
     /** Il nome [text] sopra la cosa [item] (null toglie il nome). */
     fun hoverName(item: Int, text: String?) {
-        named = text?.let { t -> item to (fonts(speechFont(item))?.let { f -> f.render(f.typeset(t, BARK_WIDTH, BARK_HEIGHT).first) } ?: FrameBuffer(1, 1)) }
+        named = text?.let { t -> item to (fonts(speechFont(item))?.let { f -> big(f.render(f.typeset(t, BARK_WIDTH / textScale, BARK_HEIGHT).first)) } ?: FrameBuffer(1, 1)) }
+    }
+
+    /** La grandezza del testo (docs/36): 1 come l'originale, 2 il doppio. Vale per le frasi, i nomi, le risposte e gli avvisi da adesso. */
+    var textScale = 1
+
+    /** [image] ingrandita di [textScale] a pixel interi. */
+    private fun big(image: FrameBuffer): FrameBuffer {
+        val k = textScale
+        if (k <= 1) return image
+        val out = FrameBuffer(image.width * k, image.height * k)
+        for (y in 0 until out.height) for (x in 0 until out.width) out.argb[y * out.width + x] = image.argb[(y / k) * image.width + x / k]
+        return out
     }
 
     /** C'è almeno una frase. */
@@ -77,7 +89,7 @@ class ScriptOverlay(
 
     /** Mostra in alto, per due secondi e mezzo, [text] (un rifiuto: "You can't reach that."), al posto di quello di prima. */
     fun notice(text: String) {
-        notice = fonts(NOTICE_FONT)?.render(listOf(translate(text)))
+        notice = fonts(NOTICE_FONT)?.render(listOf(translate(text)))?.let(::big)
         noticeLeft = NOTICE_SECONDS
     }
 
@@ -104,7 +116,7 @@ class ScriptOverlay(
                 panels += Bark(event.pid, event.item, first, pages)
             }
             is UiEvent.Ask -> {
-                fun line(font: Int, i: Int, o: String) = fonts(font)?.let { it.render(listOf("${i + 1}. ${o.trim()}")) } ?: FrameBuffer(1, 1)
+                fun line(font: Int, i: Int, o: String) = fonts(font)?.let { big(it.render(listOf("${i + 1}. ${o.trim()}"))) } ?: FrameBuffer(1, 1)
                 val plain = event.shown.mapIndexed { i, o -> line(OPTION_FONT, i, o) }
                 val lit = event.shown.mapIndexed { i, o -> line(OPTION_HOVER_FONT, i, o) }
                 panels += Ask(event.pid, event.options, event.shown, plain, lit)
@@ -347,9 +359,9 @@ class ScriptOverlay(
         val pages = mutableListOf<Page>()
         var rest = text
         while (rest.isNotEmpty() || pages.isEmpty()) {
-            val (lines, used) = f.typeset(rest, BARK_WIDTH, BARK_HEIGHT)
+            val (lines, used) = f.typeset(rest, BARK_WIDTH / textScale, BARK_HEIGHT)
             val took = used.coerceIn(minOf(1, rest.length), rest.length)
-            pages += Page(f.render(lines), seconds(rest.take(took).trim().length))
+            pages += Page(big(f.render(lines)), seconds(rest.take(took).trim().length))
             rest = rest.drop(took).trimStart()
             if (lines.isEmpty()) break
         }
