@@ -24,7 +24,7 @@ Per il #16 le ore al posto dei nomi dei periodi del gioco (nel riferimento "Bloo
 
 - `AvatarOutlineTest` (shared-ui, mondo vero): con l'Avatar dietro una cosa grande messa davanti a lui, dopo 15 tick ci sono pixel azzurrini sul suo fotogramma; spenta (*Mai*) niente; scoperto se ne va.
 - `PracticeTest`: la barretta riempita in proporzione ai punti, piena al massimo; il suggerimento dice i punti giusti.
-- `SleepTest` (motore + sessione, gioco vero): sul giaciglio la domanda viene dall'Avatar con le cinque ore; scegliendo la seconda, dopo lo script l'ora è quella scelta; "Non dormire" non cambia l'ora.
+- `SleepTest` (sessione, gioco vero): la frase e la domanda di un letto (date a mano: all'inizio del gioco i letti dicono che non è il momento di riposare) vengono dall'Avatar con le cinque ore; scegliendo la seconda, la `SetHour` dello script porta all'ora scelta; "Non dormire", le frasi di altre cose e l'opzione spenta restano come sono.
 - Prova completa 18 [OK] (le prove col fork non cambiano: tutto sta nella finestra o è spento senza finestra).
 
 ## 4. Blocchi
@@ -49,3 +49,20 @@ Per il #16 le ore al posto dei nomi dei periodi del gioco (nel riferimento "Bloo
 - `GameSession.showPractice` e `drawWindows(target, pointer)`; `WorldView` passa il punto del puntatore.
 - Opzione **Allenamento** (scheda Gioco, `allenamento`, acceso).
 - `PracticeTest`: le tre righe si trovano, col puntatore sopra il suggerimento si vede, spenta niente. Immagine: `immagini/allenamento.png` nella cartella del progetto. 464 test.
+
+## Blocco 26-3 (fatto)
+
+- `shared-ui/SleepUntil.kt` (porting di `sleep.rs`): la frase "Rest for how many periods" di un letto (shape 534, 175, 196) diventa dell'Avatar con l'ora di adesso; la domanda con "0".."5" mostra le ore d'inizio dei prossimi cinque periodi e "Non dormire", e allo script manda "1" o "0"; `answered` dà l'ora scelta.
+- `GameSession`: `sleepUntilOn`, `italian`; `shownAt` passa da `SleepUntil`; `ScriptOverlay.onAnswer` (clic e tasti numerici) dice la risposta scelta, che mette `GameTick.sleepUntil`. `GameTick`: la prossima `SetHour` usa `sleepUntil`; `hours` (ore di gioco adesso).
+- Opzione **Dormire fino a un'ora** (scheda Gioco, `dormire_fino`, acceso). Le frasi sono in italiano con la lingua italiana, in inglese altrimenti; ore al posto dei nomi dei periodi.
+- `SleepTest`. 466 test, prova completa 18 [OK].
+
+## Fine della sessione 26
+
+Prova per il maintainer (una sola, con la configurazione **finestra** o con la versione per il PC):
+
+1. **Contorno dell'Avatar**: cammina dietro un albero o un muro alto: dopo un attimo si vede il contorno azzurro dell'Avatar attraverso, e se ne va piano quando esce. Opzioni, scheda Grafica, **Contorno dell'Avatar**: *Mai*, *25%*, *50%*, *80%* (di serie), *100%*, quanto deve essere coperto.
+2. **Allenamento**: apri la paperdoll (Z o LB): dopo i numeri di forza, intelligenza e destrezza c'è una barretta d'oro; col puntatore su una di quelle righe, sotto la finestra quanti punti mancano e cosa la fa crescere. Opzione **Allenamento** (scheda Gioco).
+3. **Dormire fino a un'ora**: più avanti nel gioco, quando si può dormire, un letto o il giaciglio fa chiedere all'Avatar "Sono le 14. Dormire fino a..." con cinque ore e "Non dormire"; ci si sveglia all'ora scelta. Opzione **Dormire fino a un'ora** (scheda Gioco).
+
+Immagine: `immagini/allenamento.png` nella cartella del progetto.

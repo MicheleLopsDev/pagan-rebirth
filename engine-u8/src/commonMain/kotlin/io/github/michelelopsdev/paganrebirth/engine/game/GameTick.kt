@@ -153,6 +153,12 @@ class GameTick(
     /** La crescita accumulata di forza, destrezza e intelligenza dell'Avatar. */
     internal val growth = IntArray(3)
 
+    /** L'ora (dall'inizio) scelta per svegliarsi (docs/38): la prossima `SetHour` la usa al posto della sua. */
+    var sleepUntil: Int? = null
+
+    /** Le ore di gioco dall'inizio, adesso. */
+    val hours: Int get() = clock / TICKS_PER_MINUTE / 60
+
     /** I punti verso il prossimo di forza (0), destrezza (1) o intelligenza (2), su [STAT_GROWTH] (docs/38). */
     fun practice(stat: Int): Int = growth[stat]
 
@@ -415,7 +421,8 @@ class GameTick(
                 is Request.Created -> madeActor(r.id)
                 is Request.Loiter -> startLoitering(r.id)
                 is Request.SetHour -> {
-                    clock = r.hours * TICKS_PER_MINUTE * 60
+                    clock = (sleepUntil ?: r.hours) * TICKS_PER_MINUTE * 60
+                    sleepUntil = null
                     scheduled = null // tutti dove devono stare adesso
                 }
                 is Request.Walk -> {

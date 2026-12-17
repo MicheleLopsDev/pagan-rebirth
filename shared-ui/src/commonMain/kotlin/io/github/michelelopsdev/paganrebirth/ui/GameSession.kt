@@ -52,8 +52,22 @@ class GameSession(
     /** La domanda del teletrasporto di richiamo sopra l'Avatar (docs/34, opzione `richiamo_avatar`). */
     var recallAbove = false
 
+    /** Dormire fino a un'ora (docs/38, opzione `dormire_fino`), e la lingua delle sue frasi. */
+    var sleepUntilOn = false
+    var italian = true
+    private val sleep = SleepUntil()
+
+    init {
+        overlay.onAnswer = { pid, k -> sleep.answered(pid, k)?.let { game?.sleepUntil = it } }
+    }
+
     /** La frase [e] dove si mostra: la domanda del richiamo, con l'opzione, sopra l'Avatar; le altre dove sono. */
     fun shownAt(e: UiEvent): UiEvent {
+        if (sleepUntilOn && (e is UiEvent.Bark || e is UiEvent.Ask)) {
+            val item = if (e is UiEvent.Bark) e.item else (e as UiEvent.Ask).item
+            val shown = sleep.shown(e, world.get(item)?.shape, game?.hours ?: 0, italian)
+            if (shown !== e) return shown
+        }
         if (!recallAbove || e !is UiEvent.Bark || world.get(e.item)?.shape != RECALL) return e
         return if (e.text.trim().startsWith(RECALL_QUESTION)) e.copy(item = AVATAR) else e
     }

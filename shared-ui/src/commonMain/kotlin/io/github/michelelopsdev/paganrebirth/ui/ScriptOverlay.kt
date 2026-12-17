@@ -80,6 +80,9 @@ class ScriptOverlay(
         return out
     }
 
+    /** Il giocatore ha scelto la risposta (processo, posto) di una domanda (docs/38: il sonno). */
+    var onAnswer: ((Int, Int) -> Unit)? = null
+
     /** C'è almeno una frase. */
     val barking: Boolean get() = panels.any { it is Bark }
 
@@ -182,6 +185,7 @@ class ScriptOverlay(
             val k = ask.rects.indexOfFirst { r -> x >= r.x && x < r.right && y >= r.y && y < r.bottom }
             if (k >= 0) {
                 vm.answer(ask.pid, ask.options, k, ask.shown)
+                onAnswer?.invoke(ask.pid, k)
                 panels.remove(ask)
             }
             return true
@@ -245,6 +249,7 @@ class ScriptOverlay(
         val ask = panels.firstOrNull { it is Ask } as Ask? ?: return false
         if (n !in ask.options.indices) return false
         vm.answer(ask.pid, ask.options, n, ask.shown)
+        onAnswer?.invoke(ask.pid, n)
         panels.remove(ask)
         return true
     }

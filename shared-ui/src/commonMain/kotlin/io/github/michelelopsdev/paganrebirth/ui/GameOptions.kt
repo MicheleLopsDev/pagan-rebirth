@@ -68,6 +68,8 @@ data class GameOptions(
     val avatarOutline: Int = 3,
     /** L'allenamento nella paperdoll (docs/38). */
     val practice: Boolean = true,
+    /** Dormire fino a un'ora (docs/38). */
+    val sleepUntil: Boolean = true,
     /** Chiavi quasi nascoste che si vedono e si prendono; la domanda del richiamo sopra l'Avatar (docs/34). */
     val hiddenKeys: Boolean = true,
     val recallAbove: Boolean = true,
@@ -86,7 +88,7 @@ data class GameOptions(
         append("tasti_strade = $roadKeys\nfanfara = $fanfare\ntempesta = $storm\nsalute_nemici = $enemyHealth\n")
         append("nemici_attenti = $noticeFar\ntregua = $talkTruce\ncorrezioni_mappe = $mapFixes\n")
         append("sfondo_frasi = $barkShade\nfrasi = $barkPace\nsotto_puntatore = $hoverMode\ntesto = $textSize\n")
-        append("contorno_avatar = $avatarOutline\nallenamento = $practice\n")
+        append("contorno_avatar = $avatarOutline\nallenamento = $practice\ndormire_fino = $sleepUntil\n")
         for (b in REMAPPABLE) append("pad_${b.name.lowercase()} = ${(padActions[b] ?: DEFAULT_ACTIONS.getValue(b)).key}\n")
         append("chiavi_nascoste = $hiddenKeys\nrichiamo_avatar = $recallAbove\n")
     }
@@ -143,6 +145,7 @@ data class GameOptions(
                     "sfondo_frasi" -> o.copy(barkShade = on)
                     in PAD_KEYS -> o.copy(padActions = o.padActions + (PAD_KEYS.getValue(k) to (PadAction.of(v) ?: DEFAULT_ACTIONS.getValue(PAD_KEYS.getValue(k)))))
                     "allenamento" -> o.copy(practice = on)
+                    "dormire_fino" -> o.copy(sleepUntil = on)
                     "contorno_avatar" -> o.copy(avatarOutline = v.toIntOrNull()?.coerceIn(0, AvatarOutline.SHARES.size - 1) ?: o.avatarOutline)
                     "testo" -> o.copy(textSize = v.toIntOrNull()?.coerceIn(1, 2) ?: o.textSize)
                     "sotto_puntatore" -> o.copy(hoverMode = v.toIntOrNull()?.coerceIn(0, 2) ?: o.hoverMode)
