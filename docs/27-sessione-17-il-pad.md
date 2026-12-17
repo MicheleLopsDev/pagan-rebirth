@@ -96,7 +96,7 @@ Nel container non c'è un pad vero: la prova con il pad in mano la fa il maintai
 - **Due pad**: si segue uno alla volta (punto 3.1).
 - **Libreria nativa che non si carica** (sistema strano, Mac): nessun pad, nessun avviso, il gioco va.
 - **Mouse e pad insieme**: il puntatore è di chi l'ha mosso per ultimo; i tasti di tutti e due funzionano sempre.
-- **Pad durante un filmato o i titoli**: un tasto salta il filmato; B, Start o Back chiudono i titoli, come il fork.
+- **Pad durante un filmato o i titoli**: un tasto qualsiasi li salta, come la tastiera.
 
 ## 8. Blocchi
 
@@ -112,3 +112,13 @@ Se un blocco viene grosso si divide in due pezzi (a e b).
 
 - `Pad.kt` in `:shared-ui` (commonMain), porting di `pad.rs` del fork senza la libreria: tasti (`Btn`), comandi (`PadCommand`), legami in gioco e nei menu (`BINDS`, `Act`, `Nav`), zona morta rotonda, camminata dallo stick (`stickWalk`, otto direzioni, passi cauti fino a 0,35, corsa da 0,85), puntatore spinto dallo stick (`movePointer`), `steer` e `aim`, un pad alla volta (`Follow`), lo stato del pad (`Pad`: stick, croce, tasti tenuti, fuoco della finestra) e l'interfaccia `PadReader` per la lettura della piattaforma (blocco 17-2).
 - **Test**: `PadTest`, i 9 test del fork (il test delle liste di Steam non c'è, perché le liste restano fuori). 413 test.
+
+## Blocco 17-2: fatto
+
+- **LWJGL 3.4.3** (nucleo e GLFW, con i nativi di Windows, Linux, Mac Intel e Mac Arm) nel catalogo delle versioni e in `:shared-ui` (jvmMain).
+- `GlfwPads` (jvmMain): apre GLFW (non sul Mac, e se non parte niente pad) e a ogni lettura confronta lo stato di ogni pad con quello di prima: tasti premuti e lasciati (i grilletti da metà corsa), pad staccati, stick del pad seguito. `platformPads()` in `Platform.kt` è la lettura della piattaforma.
+- `PadInput` (commonMain, file a sé per non ingrossare `WorldView`): letto a ogni immagine da `WorldScreen` (con il fuoco della finestra) prima del tick; lapide, filmati e titoli (un tasto li salta), barra della quantità (croce, A prende, B lascia stare), Opzioni (croce sceglie e cambia, A fa girare, LB e RB cambiano scheda, B, Start e Back chiudono), menu (B, Start e Back indietro), e in gioco i comandi B, Y, LB, RB, Start, Back, L3. Spento nelle Opzioni il pad non preme più (i tasti tenuti si lasciano lo stesso).
+- `Controls.padWalk`: stick o croce fanno camminare dopo i tasti e prima del mouse.
+- Opzioni, scheda Comandi: **Pad**, **Velocità del puntatore**, **Zona morta degli stick**, **Cammina con**; chiavi `pad`, `pad_velocita`, `pad_zona_morta`, `pad_scambia`. Scheda Tasti: la parte Pad.
+- Filmati e titoli: un tasto qualsiasi del pad li salta, come la tastiera (più semplice della regola del fork, che per i titoli vuole B, Start o Back).
+- **Test**: `PadPlayTest` con un pad finto sul gioco vero (lo stick e la croce fanno camminare; Y, LB, B, Start, Back; le Opzioni con la croce e le spalle; le chiavi nel file; senza pad niente cambia e il lettore vero non si rompe). Nel container GLFW parte con lo schermo finto e non trova pad. 418 test.

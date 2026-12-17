@@ -46,6 +46,8 @@ class WorldView(
     private val askName: Boolean = false,
     /** La cartella dove sta il file delle opzioni (games/u8 sul PC); null: le opzioni non si tengono. */
     private val optionsFolder: SaveFolder? = null,
+    /** La lettura dei pad (docs/27), aperta alla prima immagine dal thread della finestra; null: niente pad. */
+    pads: () -> PadReader? = { null },
 ) {
     /** Le opzioni del giocatore (Opzioni nel libro), lette all'apertura da games/u8/opzioni.txt. */
     var options: GameOptions = optionsFolder?.read(GameOptions.FILE)?.decodeToString()?.let(GameOptions::parse) ?: GameOptions()
@@ -62,6 +64,9 @@ class WorldView(
 
     /** Mouse e tasti che guidano l'Avatar. */
     val controls = Controls()
+
+    /** Il pad (docs/27): i suoi tasti e stick arrivano dove arrivano mouse e tastiera. */
+    val padInput = PadInput(this, pads)
     private val sheets = HashMap<Int, SpriteSheet?>()
     private val fonts = HashMap<Int, GameFont?>()
     private val gumps = HashMap<Int, SpriteSheet?>()
@@ -182,6 +187,10 @@ class WorldView(
             OptionsPanel.Setting.BUTTONS -> if (o.leftHanded) "Mancini" else "Destrimani"
             OptionsPanel.Setting.CLIMBING -> if (o.classicClimbing) "Classica" else "Migliorata"
             OptionsPanel.Setting.LANGUAGE -> if (translation.size > 0) "Italiano" else "English"
+            OptionsPanel.Setting.PAD -> on(o.pad)
+            OptionsPanel.Setting.PAD_SPEED -> (kotlin.math.round(o.padSpeed * 10) / 10f).toString()
+            OptionsPanel.Setting.PAD_DEADZONE -> (kotlin.math.round(o.padDeadzone * 100) / 100f).toString()
+            OptionsPanel.Setting.PAD_SWAP -> if (o.padSwap) "Stick destro" else "Stick sinistro"
         }
     }
 
@@ -212,6 +221,10 @@ class WorldView(
             OptionsPanel.Setting.CLIMBING -> o.copy(classicClimbing = !o.classicClimbing)
             // (Senza il foglio tradotto c'è solo l'inglese.)
             OptionsPanel.Setting.LANGUAGE -> if (!hasItalian) o else o.copy(language = if (o.language == GameOptions.ITALIAN) GameOptions.ENGLISH else GameOptions.ITALIAN)
+            OptionsPanel.Setting.PAD -> o.copy(pad = !o.pad)
+            OptionsPanel.Setting.PAD_SPEED -> o.copy(padSpeed = by(o.padSpeed, 0.1f, 0.1f, 1f))
+            OptionsPanel.Setting.PAD_DEADZONE -> o.copy(padDeadzone = by(o.padDeadzone, 0.05f, 0.05f, 0.5f))
+            OptionsPanel.Setting.PAD_SWAP -> o.copy(padSwap = !o.padSwap)
         }
         changeOptions(next)
     }
@@ -222,6 +235,7 @@ class WorldView(
         session.game?.world?.classic = options.classicClimbing
         // (La lingua vale per i testi che gli script mostrano da adesso; quelli già nella loro memoria restano.)
         session.game?.vm?.translator = translation.takeIf { it.size > 0 }
+        padInput.apply(options)
     }
 
     /** La luminosità scelta su tutta l'immagine. */

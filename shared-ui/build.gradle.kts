@@ -19,6 +19,15 @@ kotlin {
             api(libs.compose.runtime)
             implementation(libs.compose.foundation)
         }
+        jvmMain.dependencies {
+            // I pad sul PC (docs/27): GLFW di LWJGL, con i file nativi di Windows, Linux e Mac.
+            implementation(libs.lwjgl)
+            implementation(libs.lwjgl.glfw)
+            for (os in listOf("natives-windows", "natives-linux", "natives-macos", "natives-macos-arm64")) {
+                runtimeOnly("org.lwjgl:lwjgl:${libs.versions.lwjgl.get()}:$os")
+                runtimeOnly("org.lwjgl:lwjgl-glfw:${libs.versions.lwjgl.get()}:$os")
+            }
+        }
         commonTest.dependencies {
             implementation(libs.kotlin.test)
         }

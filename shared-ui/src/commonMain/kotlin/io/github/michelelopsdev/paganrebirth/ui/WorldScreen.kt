@@ -41,6 +41,7 @@ import androidx.compose.ui.input.pointer.isSecondaryPressed
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalWindowInfo
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.IntSize
@@ -63,7 +64,7 @@ fun PaganApp(
         is Opening.Ready -> {
             val audio = remember(opening) { GameAudio(opening.game, platformAudio()) }
             DisposableEffect(audio) { onDispose { audio.close() } }
-            WorldScreen(remember(opening) { WorldView(opening.game, audio = audio, saves = saves, askName = true, optionsFolder = optionsFolder).also {
+            WorldScreen(remember(opening) { WorldView(opening.game, audio = audio, saves = saves, askName = true, optionsFolder = optionsFolder, pads = ::platformPads).also {
                     it.onQuit = onQuit
                     it.onFullscreen = onFullscreen
                 } })
@@ -98,6 +99,7 @@ fun WorldScreen(view: WorldView) {
     var size by remember { mutableStateOf(IntSize.Zero) }
     val focus = remember { FocusRequester() }
     val density = LocalDensity.current.density
+    val window = LocalWindowInfo.current
     LaunchedEffect(Unit) {
         // Lo zoom delle opzioni, o due pixel della finestra per pixel del gioco a ogni punto dello schermo, come il fork.
         view.camera.zoomNear(view.options.zoom.takeIf { it > 0f } ?: (2 * density))
@@ -113,7 +115,9 @@ fun WorldScreen(view: WorldView) {
         var last = withFrameNanos { it }
         while (true) {
             val now = withFrameNanos { it }
-            if (view.update((now - last) / 1e9f)) changed()
+            // Il pad (docs/27): letto a ogni immagine, prima del tick.
+            val padChanged = view.padInput.poll(now / 1_000_000, window.isWindowFocused)
+            if (view.update((now - last) / 1e9f) || padChanged) changed()
             last = now
         }
     }

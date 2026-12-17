@@ -28,6 +28,10 @@ class OptionsPanel(private val fonts: (Int) -> GameFont?) {
         BUTTONS("Tasti del mouse"),
         CLIMBING("Arrampicata"),
         LANGUAGE("Lingua"),
+        PAD("Pad"),
+        PAD_SPEED("Velocità del puntatore"),
+        PAD_DEADZONE("Zona morta degli stick"),
+        PAD_SWAP("Cammina con"),
     }
 
     /** Quello che ha fatto il giocatore: cambia una riga di un passo ([wrap]: oltre la fine si ricomincia), o chiude. */
@@ -207,7 +211,7 @@ class OptionsPanel(private val fonts: (Int) -> GameFont?) {
         val ON_TAB: List<List<Setting>> = listOf(
             listOf(Setting.ZOOM, Setting.FULLSCREEN, Setting.BRIGHTNESS),
             listOf(Setting.MUSIC, Setting.VOLUME, Setting.EFFECTS, Setting.FOOTSTEPS, Setting.VOICES, Setting.AMBIENCE),
-            listOf(Setting.BUTTONS),
+            listOf(Setting.BUTTONS, Setting.PAD, Setting.PAD_SPEED, Setting.PAD_DEADZONE, Setting.PAD_SWAP),
             listOf(Setting.CLIMBING, Setting.LANGUAGE),
         )
         const val KEYS_TAB = 4
@@ -245,6 +249,18 @@ class OptionsPanel(private val fonts: (Int) -> GameFont?) {
             "Doppio sinistro, F" to "colpisce",
             "Sinistro o Ctrl" to "para, finché è tenuto",
             "Doppio destro, G" to "calcia",
+            "" to "Pad",
+            "Stick sinistro" to "cammina (anche la croce)",
+            "Stick destro" to "muove il puntatore",
+            "A" to "come il sinistro del mouse",
+            "X" to "usa (doppio clic)",
+            "RT" to "come il destro del mouse",
+            "LT" to "salta",
+            "B" to "chiude pagine e finestre",
+            "Y, LB" to "zaino, paperdoll",
+            "RB" to "estrae o ripone l'arma",
+            "Start, Back" to "menu, diario",
+            "L3, R3" to "vista e puntatore sull'Avatar",
         )
 
         private const val TITLE = "Opzioni"

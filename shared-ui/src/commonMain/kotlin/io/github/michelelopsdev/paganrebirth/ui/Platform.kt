@@ -16,3 +16,6 @@ expect fun platformAudio(): AudioOut
 
 /** Il fotogramma [frame] dei puntatori del gioco come puntatore del sistema, grande [scale] volte; null se non si può. */
 expect fun gamePointerIcon(sheet: SpriteSheet, frame: Int, scale: Int): PointerIcon?
+
+/** La lettura dei pad della piattaforma (sul PC GLFW di LWJGL); null se non c'è. Si chiama dal thread della finestra. */
+expect fun platformPads(): PadReader?

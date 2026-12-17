@@ -39,3 +39,5 @@ actual fun gamePointerIcon(sheet: SpriteSheet, frame: Int, scale: Int): PointerI
     for (y in 0 until f.height * s) for (x in 0 until f.width * s) image.setRGB(x, y, small.argb[(y / s) * f.width + x / s])
     return runCatching { PointerIcon(toolkit.createCustomCursor(image, Point(hx * s, hy * s), "u8-$frame-$s")) }.getOrNull()
 }
+
+actual fun platformPads(): PadReader? = GlfwPads.open()
