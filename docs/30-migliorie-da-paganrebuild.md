@@ -11,7 +11,7 @@ Le misure (righe del Rust) servono solo a dare un'idea della fatica; il porting 
 | # | Miglioria | Nel riferimento | Stato |
 | --- | --- | --- | --- |
 | 1 | Filtri grafici Pixel, xBR, CRT (F2) | `xbr.rs`, `gpuscale.rs` | **fatto**, [sessione 18](29-sessione-18-filtri-grafici.md) |
-| 2 | Illuminazione: giorno e notte, sottoterra più buio, lampade, fuochi, lava; ombre delle pareti | `lighting.rs` (1.492) | sessione 19 |
+| 2 | Illuminazione: giorno e notte, sottoterra più buio, lampade, fuochi, lava; ombre delle pareti | `lighting.rs` (1.492) | [sessione 19](31-sessione-19-illuminazione.md) |
 | 3 | Vista ruotabile di un quarto (sperimentale) | `turnview.rs` (1.691) | sessione 20 |
 
 ## 2. Le altre, dalla più semplice

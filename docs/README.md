@@ -34,6 +34,7 @@ Ogni aspetto del progetto ha il suo documento. Leggere nell'ordine:
 28. [La prima release di prova per PC](28-prima-release-di-prova-pc.md): zip per Windows e Linux con Java dentro, estrattore nel programma (`estrai.bat`, `estrai.sh`), dati accanto al programma, workflow di GitHub Actions che a un tag fa la pre-release; niente del gioco nella release.
 29. [Sessione 18: i filtri grafici](29-sessione-18-filtri-grafici.md): filtro Pixel, xBR (porting di `xbr.rs` di PaganRebuild, sul processore) e CRT (shader SkSL), voce nelle Opzioni e tasto F2; le migliorie grafiche vengono da PaganRebuild.
 30. [Le migliorie di PaganRebuild](30-migliorie-da-paganrebuild.md): l'elenco delle 32 migliorie in ordine di difficoltà (filtri, illuminazione, vista ruotabile, poi le altre), quelle lasciate fuori (l'editor) e le regole.
+31. [Sessione 19: l'illuminazione](31-sessione-19-illuminazione.md): luce del giorno e della notte, sottoterra, lampade, fuochi e lava, altezze, stanze delle case, ombre delle pareti (porting di `lighting.rs` di PaganRebuild); opzioni Luci (tasto L) e Ombre delle lampade.
 
 ## Flusso di lavoro
 
