@@ -49,6 +49,7 @@ Ogni aspetto del progetto ha il suo documento. Leggere nell'ordine:
 43. [Sessione 31: la minimappa](43-sessione-31-minimappa.md): miglioria #24 di PaganRebuild.
 44. [Sessione 32: le ombre delle figure](44-sessione-32-ombre.md): miglioria #25 di PaganRebuild e tasto del tutto schermo.
 45. [Sessione 33: il salto mirato](45-sessione-33-salto-mirato.md): miglioria #33, chiesta dal maintainer.
+46. [Sessione 34: armatura sull'Avatar e bagliore](46-sessione-34-armatura-e-bagliore.md): migliorie #26 e #13 di PaganRebuild.
 
 ## Flusso di lavoro
 
