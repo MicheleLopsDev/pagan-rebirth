@@ -40,6 +40,7 @@ Ogni aspetto del progetto ha il suo documento. Leggere nell'ordine:
 34. [Sessione 22: correzioni delle mappe e chiavi nascoste](34-sessione-22-correzioni-e-chiavi.md): tre errori delle mappe dell'originale corretti al caricamento, chiavi quasi nascoste che si vedono e si prendono, la domanda del richiamo sopra l'Avatar (migliorie #9-#10 di PaganRebuild).
 35. [Sessione 23: i problemi trovati giocando](35-sessione-23-problemi-di-gioco.md): finestra ricordata, avvio con il diario, frasi leggibili e al proprio ritmo, niente "Non puoi spostarlo" sul pavimento, nuovo schema del pad.
 36. [Sessione 24: contorno e nome sotto il puntatore, grandezza del testo](36-sessione-24-sotto-il-puntatore.md): il bordo giallo e il nome di quello che c'è sotto il puntatore, il testo in due misure.
+37. [Sessione 25: i tasti del pad si cambiano](37-sessione-25-tasti-del-pad.md): otto tasti del pad con l'azione scelta nelle Opzioni, e lo schema di serie.
 
 ## Flusso di lavoro
 
