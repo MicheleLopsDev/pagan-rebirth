@@ -8,8 +8,8 @@ import kotlin.math.sqrt
 /** Un passo di una strada: l'azione verso [dir], [frames] suoi fotogrammi (0: il passo intero). */
 data class PathStep(val dir: Int, val frames: Int)
 
-/** I passi, e dove finiscono. */
-data class Route(val steps: List<PathStep>, val end: Point)
+/** I passi, e dove finiscono; [points]: dove finisce ognuno (per l'Avatar mandato col clic, docs/48). */
+data class Route(val steps: List<PathStep>, val end: Point, val points: List<Point> = emptyList())
 
 /**
  * La ricerca della strada (il Pathfinder di ScummVM): A* sui passi interi e a metà dell'azione di camminata (in
@@ -169,11 +169,14 @@ object Pathfinder {
         var n = found ?: return null
         val end = nodes[n].at
         val steps = mutableListOf<PathStep>()
+        val points = mutableListOf<Point>()
         while (n != 0) {
             steps += PathStep(nodes[n].dir ?: return null, nodes[n].frames)
+            points += nodes[n].at
             n = nodes[n].parent
         }
         steps.reverse()
-        return if (steps.isEmpty()) null else Route(steps, end)
+        points.reverse()
+        return if (steps.isEmpty()) null else Route(steps, end, points)
     }
 }

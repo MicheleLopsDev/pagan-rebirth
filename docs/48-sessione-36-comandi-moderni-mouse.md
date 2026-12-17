@@ -39,3 +39,8 @@ Prova completa 18 [OK].
 | --- | --- |
 | 36-1 | `Route.points`, `Orders.kt`, ordine in `GameTick.step`; `RealOrdersTest` |
 | 36-2 | `WorldView`/`WorldScreen`: clic, destro, tenere; tre opzioni; `ModernClickTest`; prova completa; "Fine della sessione 36" |
+
+## Blocco 36-1 (fatto)
+
+- `Route.points`; `engine-u8/game/Orders.kt` (`Order`, `usable`, `atHand`, `mayOrder`, `orderWalk`, `orderUse`, `cancelOrder`, `orderInput`); `GameTick.order` e il suo posto in `step` (un comando del giocatore o una scena lo fermano). Senza ordini il motore è quello di prima (tracce col fork uguali).
+- `RealOrdersTest`: mandato verso un punto ci arriva, una freccia lo ferma. 498 test.

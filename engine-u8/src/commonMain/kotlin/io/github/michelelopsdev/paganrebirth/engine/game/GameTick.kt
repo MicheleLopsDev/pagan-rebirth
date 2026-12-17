@@ -162,6 +162,10 @@ class GameTick(
     /** Chi sta camminando (una camminata per personaggio: un ordine nuovo sostituisce il vecchio). */
     val walks = mutableListOf<Walk>()
 
+    /** Dove il giocatore ha mandato l'Avatar con un clic (comandi moderni, docs/48); null: nessun ordine. */
+    var order: Order? = null
+        internal set
+
     /** L'Avatar è morto: non si guida più. */
     var avatarDead = false
         internal set
@@ -229,7 +233,9 @@ class GameTick(
         val a = avatar
         var mine: List<Pair<Int, Boolean?>> = emptyList()
         if (a != null) {
-            val given = if (inStasis()) AvatarInput.NONE else input
+            // (Un comando del giocatore ferma l'ordine del clic; senza comandi l'ordine guida l'Avatar.)
+            if (order != null && (inStasis() || input != AvatarInput.NONE)) order = null
+            val given = if (inStasis()) AvatarInput.NONE else if (order != null) orderInput() ?: AvatarInput.NONE else input
             // (Cadendo non si guida: conta solo il tasto tenuto, per aggrapparsi a una sporgenza.)
             val falling = flights.any { it.id == AVATAR }
             stats[AVATAR]?.let { a.strength = it.str; a.airwalk = it.airwalk }
