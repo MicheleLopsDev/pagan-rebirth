@@ -94,6 +94,13 @@ class WorldView(
 
     /** Quello che c'è sotto il puntatore (docs/36), e il nome che si mostra adesso (la cosa, nascosto in guardia). */
     private val hovering = Hover()
+
+    /** Il contorno dell'Avatar quando qualcosa lo copre (docs/38). */
+    private val avatarOutline = AvatarOutline()
+
+    /** Quanti pixel del contorno dell'Avatar ha disegnato l'ultima immagine (per le prove). */
+    var outlinedPixels = 0
+        private set
     private var hoverShown: Pair<Int?, Boolean>? = null
 
     /** La cosa sotto il puntatore con il contorno all'ultima immagine e il suo nome (per le prove). */
@@ -240,6 +247,7 @@ class WorldView(
             OptionsPanel.Setting.TURN_VIEW -> on(o.turnView)
             OptionsPanel.Setting.STORM -> STORM_NAMES[o.storm]
             OptionsPanel.Setting.ENEMY_HEALTH -> on(o.enemyHealth)
+            OptionsPanel.Setting.AVATAR_OUTLINE -> if (o.avatarOutline == 0) "Mai" else "${AvatarOutline.SHARES[o.avatarOutline]}%"
             OptionsPanel.Setting.NOTICE_FAR -> on(o.noticeFar)
             OptionsPanel.Setting.TALK_TRUCE -> on(o.talkTruce)
             OptionsPanel.Setting.MAP_FIXES -> on(o.mapFixes)
@@ -294,6 +302,7 @@ class WorldView(
             OptionsPanel.Setting.STORM -> o.copy(storm = (o.storm + if (d < 0) -1 else 1).mod(STORM_NAMES.size))
             OptionsPanel.Setting.FANFARE -> o.copy(fanfare = !o.fanfare)
             OptionsPanel.Setting.ENEMY_HEALTH -> o.copy(enemyHealth = !o.enemyHealth)
+            OptionsPanel.Setting.AVATAR_OUTLINE -> o.copy(avatarOutline = (o.avatarOutline + if (d < 0) -1 else 1).mod(AvatarOutline.SHARES.size))
             OptionsPanel.Setting.NOTICE_FAR -> o.copy(noticeFar = !o.noticeFar)
             OptionsPanel.Setting.TALK_TRUCE -> o.copy(talkTruce = !o.talkTruce)
             OptionsPanel.Setting.MAP_FIXES -> o.copy(mapFixes = !o.mapFixes)
@@ -530,7 +539,10 @@ class WorldView(
         val pointing = live?.game?.takeIf { options.hoverMode > 0 && !peeking && worldFree && carried == null }
         // (Le chiavi nascoste, docs/34: anche loro non girata e solo dove si gioca.)
         val keysGame = live?.game?.takeIf { options.hiddenKeys && xf == null && !peeking }
-        if (xf == null) painter.paint(view, target, cutaway, if (lit || foes.isNotEmpty() || pointing != null || keysGame != null) marks else null)
+        // (Il contorno dell'Avatar, docs/38: non girata, solo dove si gioca.)
+        val outlineGame = live?.game?.takeIf { options.avatarOutline > 0 && xf == null && !peeking }
+        val marked = lit || foes.isNotEmpty() || pointing != null || keysGame != null || outlineGame != null
+        if (xf == null) painter.paint(view, target, cutaway, if (marked) marks else null)
         else turnRenderer.render(target, xf, scene, cutaway, ::personFrame, marks)
         if (lit) live?.let { light(target, view, it, xf) }
         if (play != null && foes.isNotEmpty()) {
@@ -543,6 +555,13 @@ class WorldView(
             hiddenKeys.draw(target)
         } else {
             hiddenKeys.clear()
+        }
+        if (live != null && outlineGame != null) {
+            val e = marks.items.indexOfFirst { live.idOf(it.index) == AVATAR }.takeIf { it >= 0 }
+            outlinedPixels = avatarOutline.draw(target, marks, e, AvatarOutline.SHARES[options.avatarOutline], outlineGame.tick, ::sheet)
+        } else {
+            outlinedPixels = 0
+            avatarOutline.reset()
         }
         // (Finestre, frasi e domande sono della mappa dove si gioca: guardando un'altra mappa non si mostrano.)
         live?.takeIf { !peeking }?.let { s ->

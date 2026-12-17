@@ -64,6 +64,8 @@ data class GameOptions(
     val textSize: Int = 1,
     /** Quello che fanno gli otto tasti del pad che si cambiano (docs/37). */
     val padActions: Map<Btn, PadAction> = DEFAULT_ACTIONS,
+    /** Il contorno dell'Avatar coperto (docs/38): posto in [AvatarOutline.SHARES] (0 mai; di serie 3, l'80%). */
+    val avatarOutline: Int = 3,
     /** Chiavi quasi nascoste che si vedono e si prendono; la domanda del richiamo sopra l'Avatar (docs/34). */
     val hiddenKeys: Boolean = true,
     val recallAbove: Boolean = true,
@@ -82,6 +84,7 @@ data class GameOptions(
         append("tasti_strade = $roadKeys\nfanfara = $fanfare\ntempesta = $storm\nsalute_nemici = $enemyHealth\n")
         append("nemici_attenti = $noticeFar\ntregua = $talkTruce\ncorrezioni_mappe = $mapFixes\n")
         append("sfondo_frasi = $barkShade\nfrasi = $barkPace\nsotto_puntatore = $hoverMode\ntesto = $textSize\n")
+        append("contorno_avatar = $avatarOutline\n")
         for (b in REMAPPABLE) append("pad_${b.name.lowercase()} = ${(padActions[b] ?: DEFAULT_ACTIONS.getValue(b)).key}\n")
         append("chiavi_nascoste = $hiddenKeys\nrichiamo_avatar = $recallAbove\n")
     }
@@ -137,6 +140,7 @@ data class GameOptions(
                     "correzioni_mappe" -> o.copy(mapFixes = on)
                     "sfondo_frasi" -> o.copy(barkShade = on)
                     in PAD_KEYS -> o.copy(padActions = o.padActions + (PAD_KEYS.getValue(k) to (PadAction.of(v) ?: DEFAULT_ACTIONS.getValue(PAD_KEYS.getValue(k)))))
+                    "contorno_avatar" -> o.copy(avatarOutline = v.toIntOrNull()?.coerceIn(0, AvatarOutline.SHARES.size - 1) ?: o.avatarOutline)
                     "testo" -> o.copy(textSize = v.toIntOrNull()?.coerceIn(1, 2) ?: o.textSize)
                     "sotto_puntatore" -> o.copy(hoverMode = v.toIntOrNull()?.coerceIn(0, 2) ?: o.hoverMode)
                     "frasi" -> o.copy(barkPace = v.toIntOrNull()?.coerceIn(0, 2) ?: o.barkPace)

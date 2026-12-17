@@ -16,7 +16,7 @@ Per il #16 le ore al posto dei nomi dei periodi del gioco (nel riferimento "Bloo
 
 ## 2. Come si fa
 
-1. **Contorno** (`shared-ui/AvatarOutline.kt`, porting di `silhouette.rs`): dopo il mondo, le luci e le barre (anche con la vista girata, che riempie gli stessi segni), la voce dei `PaintMarks` dell'Avatar, i pixel del suo fotogramma (come le chiavi nascoste, `SpriteSheet.framePixels`, specchiato se serve) e quelli dove gli `ids` dicono un'altra cosa. Se i coperti sono almeno la parte scelta (una volta comparso basta la metà), dopo 9 tick si accende piano (6 tick); i pixel coperti del bordo vanno verso l'azzurro (200, 225, 255) per 210/256, quelli dentro per 64/256, per la forza del momento. Il conto dei tick viene dal `GameTick.tick`.
+1. **Contorno** (`shared-ui/AvatarOutline.kt`, porting di `silhouette.rs`): dopo il mondo, le luci e le barre (non girata, come le chiavi nascoste: la vista girata disegna le figure in un altro modo), la voce dei `PaintMarks` dell'Avatar, i pixel del suo fotogramma (come le chiavi nascoste, `SpriteSheet.framePixels`, specchiato se serve) e quelli dove gli `ids` dicono un'altra cosa. Se i coperti sono almeno la parte scelta (una volta comparso basta la metà), dopo 9 tick si accende piano (6 tick); i pixel coperti del bordo vanno verso l'azzurro (200, 225, 255) per 210/256, quelli dentro per 64/256, per la forza del momento. Il conto dei tick viene dal `GameTick.tick`.
 2. **Allenamento**: `GameTick.growth` (già c'è: i punti verso il prossimo, forza, destrezza, intelligenza) reso leggibile; `STAT_GROWTH` = 650 e `STAT_MAX`. In `GumpWindows`, dove si disegnano i numeri della paperdoll, la barretta 10 x 5 (`draw_gauge` del riferimento: bordo e solco scuri, oro fin dove arriva, oro chiaro quando è piena) a x 125 dalla finestra, alla riga di forza, intelligenza e destrezza. Il suggerimento sotto la finestra con il carattere 0 su un riquadro scuro, quando il puntatore è sulla riga (x da 88 a 150 nella finestra).
 3. **Sonno** (`GameSession`): una frase di un letto (shape 534, 175, 196) che comincia con "Rest for how many periods" diventa dell'Avatar, con la domanda nuova; la domanda dopo con le risposte "0".."5" mostra le cinque ore e "Non dormire". La risposta scelta va allo script come "1" (dorme) o "0" (non dorme), e `GameTick.sleepUntil` tiene l'ora: la `SetHour` che lo script manda dopo si fa con quella.
 
@@ -34,3 +34,10 @@ Per il #16 le ore al posto dei nomi dei periodi del gioco (nel riferimento "Bloo
 | 26-1 | Contorno dell'Avatar: `AvatarOutline.kt`, opzione; `AvatarOutlineTest` |
 | 26-2 | Allenamento: barrette e suggerimento nella paperdoll, opzione; `PracticeTest` |
 | 26-3 | Dormire fino a un'ora: domanda, risposte, ora scelta, opzione; `SleepTest`; prova completa; "Fine della sessione 26" |
+
+## Blocco 26-1 (fatto)
+
+- `shared-ui/AvatarOutline.kt`: la figura dell'Avatar dai segni (fotogramma, specchiato se serve), i pixel coperti, l'attesa di 9 tick, la comparsa e la scomparsa in 6 tick; bordo verso l'azzurro per 210/256, interno per 64/256.
+- `WorldView`: i segni si chiedono anche per il contorno; dopo le chiavi nascoste la voce dell'Avatar e `draw` con il tick del gioco; `outlinedPixels` per le prove.
+- Opzione **Contorno dell'Avatar** (scheda Grafica, `contorno_avatar`): *Mai*, *25%*, *50%*, *80%* (di serie), *100%*.
+- `AvatarOutlineTest`: con un albero copiato davanti all'Avatar (lo copre per poco più della metà, quindi con il 50%) il contorno non c'è subito, c'è dopo un attimo, spento no, tolto l'albero se ne va.
