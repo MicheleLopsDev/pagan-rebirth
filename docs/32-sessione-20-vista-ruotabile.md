@@ -70,3 +70,10 @@ Stima: circa 1.300 righe Kotlin, quattro blocchi.
 - `WorldScreen`: Virgola e Punto (senza Opzioni o menu aperti).
 - `PadInput`: Back tenuto + LB/RB/Y/X; Back da solo apre il diario quando si lascia. Scheda Pad: righe "Back + Y" e "Back + X".
 - `XformTest` (4 test): proiezione e ritorno a vari angoli e camere **uguali al Rust** (impronta `64469a29…` dal programma di prova nel container con `Xform` di `turnview.rs`), direzioni, animazione. `PadPlayTest`: Back tenuto con Y, X, RB fa luci, filtro e giro, senza diario né zaino. 438 test.
+
+## Blocco 20-2 (fatto)
+
+- `engine/render/turn/TurnModels.kt`: `Model` (`Cubes` con spostamenti e colori in array, `Upright`), `TurnModels.build` (cubetti per muri, pavimenti, mobili e cose che riempiono la scatola; immagine in piedi per il resto), `standIn` (le rocce nere di un colore prendono un fotogramma vicino), `oneColour`, `blackBetween` (il nero tra le ossa non diventa una lastra), `turnsWithView` e `turnedFrame` (sedie in otto direzioni), `inner` (pavimenti accostati senza i lati nascosti), `boardOffset`; `Grid` con `sample`, `seen`, `mirrored` (il dietro mai disegnato come il davanti allo specchio), `cubes` (bordi chiari della cima tolti).
+- `SpriteSheet.framePixels` e `FramePixels`: i pixel ARGB di un fotogramma. I colori sono ARGB al posto degli indici della palette del Rust; nelle shape traslucide gli indici 8-14 sono i colori semitrasparenti di sempre.
+- `RealTurnModelsTest` (con la cartella estratta): **tutti i modelli di tutte le shape**, ogni fotogramma diritto e specchiato (42.900 righe: tipo, numero, posti e colori dei cubetti, otto direzioni, pavimento accostato) **uguali al Rust** (impronta `174808b6…` dal programma di prova nel container con `turnview.rs`). 439 test.
+- La cache dei modelli (costruiti la prima volta che servono) va con il disegno, nel 20-3.

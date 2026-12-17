@@ -14,6 +14,12 @@ data class SpriteFrame(
     override val yoff: Int,
 ) : FrameBox
 
+/** Un fotogramma con i suoi pixel ARGB (alfa 0: niente), riga per riga. */
+class FramePixels(val width: Int, val height: Int, val xoff: Int, val yoff: Int, val argb: IntArray) {
+    /** Il pixel (colonna, riga) o 0 fuori dal fotogramma. */
+    fun at(col: Int, row: Int): Int = if (col in 0 until width && row in 0 until height) argb[row * width + col] else 0
+}
+
 /** Un buffer di pixel ARGB, in pixel del gioco: la vista che si disegna (opaca) o una scritta (alfa 0 dove non c'è niente). */
 class FrameBuffer(val width: Int, val height: Int) {
     val argb = IntArray(width * height)
@@ -70,6 +76,14 @@ class SpriteSheet(val width: Int, val height: Int, private val argb: IntArray, v
         val row = dy + f.yoff
         if (col !in 0 until f.width || row !in 0 until f.height) return false
         return argb[(f.y + row) * width + f.x + col] ushr 24 != 0
+    }
+
+    /** I pixel del fotogramma [frame] (ARGB, alfa 0 dove non c'è niente), per la vista girata; null se vuoto. */
+    fun framePixels(frame: Int): FramePixels? {
+        val f = frames.getOrNull(frame)?.takeUnless { it.isEmpty } ?: return null
+        val px = IntArray(f.width * f.height)
+        for (row in 0 until f.height) argb.copyInto(px, row * f.width, (f.y + row) * width + f.x, (f.y + row) * width + f.x + f.width)
+        return FramePixels(f.width, f.height, f.xoff, f.yoff, px)
     }
 
     companion object {
