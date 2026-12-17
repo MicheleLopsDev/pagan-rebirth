@@ -57,3 +57,4 @@ Tutte dell'assistente, con la regola della cosa più semplice: zip e non install
 - `desktop/release/`: `estrai.bat`, `estrai.sh`, `LEGGIMI.txt`, `NOTE.md` (il testo della release).
 - `.github/workflows/release-pc.yml`: test e zip su Windows e Linux; al tag `v*` la pre-release; lanciato a mano solo gli zip come artefatti.
 - **Prova nel container**: lo zip di Linux (65 MB) non contiene niente del gioco; `estrai.sh` estrae dalla copia di prova in 7 secondi (4.036 file, 83 MB); `bin/PaganRebirth` apre la finestra e parte il filmato iniziale, in inglese.
+- **Pubblicata** il 17 dicembre 2026 con il via del maintainer: [v0.1.0-prova](https://github.com/MicheleLopsDev/pagan-rebirth/releases/tag/v0.1.0-prova), tag sul commit 575e3b3, zip costruiti dal workflow. Impronte SHA-256: Windows `062e60294343ea07148740f2ecac048070a198a61ff7dd8304234dd3c2aaf3c7`, Linux `2f2f454435e83c15f73a2428689fd8c4b3b089ed4c34eb51051fbed96c64957d`.

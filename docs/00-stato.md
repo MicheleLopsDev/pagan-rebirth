@@ -36,6 +36,7 @@
 | 2026-12-13 | Sessione 5, blocco 1e-3: `AudioExtractor`, `--extract-only audio`, configurazione **estrai audio**, prova completa con l'audio (sette righe). Fine della sessione 5 | [Sessione 5](15-sessione-5-suoni-parlato-musica.md#blocco-1e-3-fatto-da-provare-con-prova-completa) |
 | 2026-12-15 | Documento della sessione 6 (filmati, armi, catalogo, `--extract`): 294 + 410 immagini dei filmati, 15 armi in `U8.EXE`; `--compare` tolto, prova sul telefono spostata alla fase 4 | [Sessione 6](16-sessione-6-filmati-armi-catalogo.md) |
 | 2026-12-15 | Sessione 6, blocco 1f-1: `Skf`, `FilmScreen`, `WeaponTable`; i due filmati e le 15 armi si leggono | [Sessione 6](16-sessione-6-filmati-armi-catalogo.md#blocco-1f-1-fatto) |
+| 2026-12-17 | **Pubblicata la pre-release [v0.1.0-prova](https://github.com/MicheleLopsDev/pagan-rebirth/releases/tag/v0.1.0-prova)** (zip per Windows e Linux, test verdi). Il progetto va in **pausa**: il maintainer gioca e si segna i problemi | [Release di prova](28-prima-release-di-prova-pc.md) |
 | 2026-12-17 | La prima release di prova per PC: documento, pacchetto con `:desktop:releaseZip` (Java dentro, estrattore nel programma, dati accanto), workflow `release-pc.yml`; lo zip di Linux provato nel container (estrae e apre il gioco). Pubblicazione in attesa del via del maintainer | [Release di prova](28-prima-release-di-prova-pc.md) |
 | 2026-12-17 | Sessione 17, aggiunta: la scheda **Pad** nelle Opzioni con la spiegazione dei tasti (cambiarli resta fuori: la cosa più semplice); 421 test | [Sessione 17](27-sessione-17-il-pad.md#aggiunta-la-scheda-pad-nelle-opzioni) |
 | 2026-12-17 | Sessione 17, blocco 17-3: il puntatore del pad disegnato dal gioco, A, X, RT, LT e R3 come il mouse, la croce sulle risposte, A nei menu, nome pronto nel diario; 421 test, prova completa 18 `[OK]`. **Sessione 17 finita nel codice** | [Sessione 17](27-sessione-17-il-pad.md#fine-della-sessione-17) |
@@ -126,6 +127,7 @@
 
 ## Prossimi passi
 
+0. **In pausa** dal 17 dicembre 2026: il maintainer gioca la versione di prova con il pad e si segna i problemi; alla ripresa si parte da quella lista.
 1. Prova del maintainer delle sessioni 14 e 15 insieme (passi in [Sessione 15](25-sessione-15-magie-morte-e-fine.md#fine-della-sessione-15)); prova della sessione 16, l'italiano nel gioco (passi in [Sessione 16](26-sessione-16-italiano-nel-gioco.md#fine-della-sessione-16)); prova della sessione 17, il pad (passi in [Sessione 17](27-sessione-17-il-pad.md#fine-della-sessione-17)); poi sessione 18, una prova lunga di una partita intera; poi fase 4 (Android).
 
 ## Decisioni aperte
