@@ -36,6 +36,7 @@
 | 2026-12-13 | Sessione 5, blocco 1e-3: `AudioExtractor`, `--extract-only audio`, configurazione **estrai audio**, prova completa con l'audio (sette righe). Fine della sessione 5 | [Sessione 5](15-sessione-5-suoni-parlato-musica.md#blocco-1e-3-fatto-da-provare-con-prova-completa) |
 | 2026-12-15 | Documento della sessione 6 (filmati, armi, catalogo, `--extract`): 294 + 410 immagini dei filmati, 15 armi in `U8.EXE`; `--compare` tolto, prova sul telefono spostata alla fase 4 | [Sessione 6](16-sessione-6-filmati-armi-catalogo.md) |
 | 2026-12-15 | Sessione 6, blocco 1f-1: `Skf`, `FilmScreen`, `WeaponTable`; i due filmati e le 15 armi si leggono | [Sessione 6](16-sessione-6-filmati-armi-catalogo.md#blocco-1f-1-fatto) |
+| 2026-12-17 | Documento della sessione 36: i comandi moderni col mouse (#29, prima parte; spenti di serie) | [Sessione 36](48-sessione-36-comandi-moderni-mouse.md) |
 | 2026-12-17 | Sessione 35 finita nel codice: il movimento morbido (versione semplice); prova del maintainer in "Fine della sessione 35" | [Sessione 35](47-sessione-35-movimento-morbido.md#fine-della-sessione-35) |
 | 2026-12-17 | Documento della sessione 35: il movimento morbido (#28, versione semplice) | [Sessione 35](47-sessione-35-movimento-morbido.md) |
 | 2026-12-17 | Sessione 34 finita nel codice: armatura ed elmo sull'Avatar, bagliore delle cose magiche; prova del maintainer in "Fine della sessione 34" | [Sessione 34](46-sessione-34-armatura-e-bagliore.md#fine-della-sessione-34) |
