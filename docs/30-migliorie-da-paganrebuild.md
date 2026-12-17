@@ -16,7 +16,7 @@ Le misure (righe del Rust) servono solo a dare un'idea della fatica; il porting 
 
 ## 2. Le altre, dalla più semplice
 
-Le #4-#8 sono **fatte** nella [sessione 21](33-sessione-21-migliorie-piccole.md).
+Le #4-#8 sono **fatte** nella [sessione 21](33-sessione-21-migliorie-piccole.md); le #9-#10 sono nella [sessione 22](34-sessione-22-correzioni-e-chiavi.md).
 
 | # | Miglioria | Cosa fa | Nel riferimento |
 | --- | --- | --- | --- |
@@ -27,7 +27,7 @@ Le #4-#8 sono **fatte** nella [sessione 21](33-sessione-21-migliorie-piccole.md)
 | 8 | Nemici che vedono più lontano, tregua nei dialoghi | i nemici notano l'Avatar un po' più lontano; non attaccano mentre si parla | `combat.rs` |
 | 9 | Correzioni dei dati e degli script | errori delle mappe e degli script dell'originale corretti al caricamento | `mapfix.rs` (269), `scriptfix.rs` (97) |
 | 10 | Chiavi nascoste e domanda del richiamo | chiavi quasi invisibili dietro altre cose si trovano; la domanda del teletrasporto al posto giusto | `hidden.rs` (177), `barks.rs` (24) |
-| 11 | Pozioni impilate | pozioni uguali in un mucchio solo | `potions.rs` (92) |
+| 11 | Pozioni impilate | pozioni uguali in un mucchio solo; si fanno con la #30, di cui nel riferimento fanno parte | `potions.rs` (92) |
 | 12 | Contorno dell'Avatar | quando qualcosa gli sta davanti se ne vede il contorno | `silhouette.rs` (147) |
 | 13 | Bagliore delle cose magiche | i pezzi magici indossati brillano di blu al bordo | `game.rs` |
 | 14 | Nomi sotto il puntatore | il nome di quello che c'è sotto il mouse, in tre misure | `hover.rs` (256) |

@@ -37,6 +37,7 @@ Ogni aspetto del progetto ha il suo documento. Leggere nell'ordine:
 31. [Sessione 19: l'illuminazione](31-sessione-19-illuminazione.md): luce del giorno e della notte, sottoterra, lampade, fuochi e lava, altezze, stanze delle case, ombre delle pareti (porting di `lighting.rs` di PaganRebuild); opzioni Luci (tasto L) e Ombre delle lampade.
 32. [Sessione 20: la vista ruotabile](32-sessione-20-vista-ruotabile.md): il mondo visto dai quattro lati, girando di un quarto con Virgola e Punto; muri e pavimenti in cubetti, alberi in piedi, persone girate (porting di `turnview.rs` di PaganRebuild); opzione Vista ruotabile, spenta di serie.
 33. [Sessione 21: le migliorie piccole](33-sessione-21-migliorie-piccole.md): tasti lungo le strade, fanfara della vittoria, colori della tempesta, barra della salute dei nemici, nemici attenti e tregua nei dialoghi (migliorie #4-#8 di PaganRebuild), tutte come opzioni.
+34. [Sessione 22: correzioni delle mappe e chiavi nascoste](34-sessione-22-correzioni-e-chiavi.md): tre errori delle mappe dell'originale corretti al caricamento, chiavi quasi nascoste che si vedono e si prendono, la domanda del richiamo sopra l'Avatar (migliorie #9-#10 di PaganRebuild).
 
 ## Flusso di lavoro
 
