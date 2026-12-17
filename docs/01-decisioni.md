@@ -6,6 +6,7 @@ Ogni scelta con data e motivo, le più recenti in cima. Una scelta superata rest
 
 | Data | Scelta | Motivo |
 | --- | --- | --- |
+| 2026-12-17 | **Tasti in più sul pad con Back tenuto**: Back + LB/RB gira la vista, Back + Y luci, Back + X filtro; Back da solo apre il diario (vedi [Sessione 20](32-sessione-20-vista-ruotabile.md#4-casi-limite)) | Scelta del maintainer: tutti i tasti del pad sono già usati, ed è la via più semplice (anche il riferimento usa un tasto tenuto) |
 | 2026-12-17 | **Il pad sul PC si fa adesso**, prima della partita lunga (sessione 17, che sposta la partita lunga alla 18), con LWJGL (GLFW) e la disposizione dei tasti del fork (vedi [Sessione 17](27-sessione-17-il-pad.md)) | Scelta del maintainer; libreria dell'assistente, la più semplice e aggiornata |
 | 2026-12-17 | **Regola generale: si fa sempre la cosa più semplice**, a meno di vantaggi evidenti di una soluzione più complessa | Indicazione del maintainer |
 | 2026-12-17 | **Sessione 16: lingua nelle Opzioni con l'inglese dove manca la traduzione; sulle lapidi e sulle targhe l'accento diventa apostrofo; le scritte nelle immagini del menu restano in inglese** (vedi [Sessione 16](26-sessione-16-italiano-nel-gioco.md)) | Richiesta del maintainer; per lapidi e menu la soluzione più semplice |

@@ -42,6 +42,8 @@ data class GameOptions(
     /** L'illuminazione (docs/31): luce del giorno e della notte, lampade, fuochi, lava; le pareti fanno ombra. */
     val lights: Boolean = true,
     val lampShadows: Boolean = true,
+    /** La vista ruotabile (docs/32): Virgola e Punto girano il mondo di un quarto; spenta come nel riferimento. */
+    val turnView: Boolean = false,
 ) {
     /** Le righe del file, nell'ordine del fork. */
     fun toText(): String = buildString {
@@ -53,7 +55,7 @@ data class GameOptions(
         append("climbing = ${if (classicClimbing) "classic" else "enhanced"}\n")
         append("lingua = $language\n")
         append("pad = $pad\npad_velocita = ${fmt(padSpeed, 1)}\npad_zona_morta = ${fmt(padDeadzone, 2)}\npad_scambia = $padSwap\n")
-        append("filtro = ${filter.key}\nluci = $lights\nombre_lampade = $lampShadows\n")
+        append("filtro = ${filter.key}\nluci = $lights\nombre_lampade = $lampShadows\nvista_ruotabile = $turnView\n")
     }
 
     /** I 256 valori di ogni canale con la luminosità scelta (null con gamma 1: niente da fare). */
@@ -95,6 +97,7 @@ data class GameOptions(
                     "filtro" -> o.copy(filter = GameFilter.of(v))
                     "luci" -> o.copy(lights = on)
                     "ombre_lampade" -> o.copy(lampShadows = on)
+                    "vista_ruotabile" -> o.copy(turnView = on)
                     else -> o
                 }
             }

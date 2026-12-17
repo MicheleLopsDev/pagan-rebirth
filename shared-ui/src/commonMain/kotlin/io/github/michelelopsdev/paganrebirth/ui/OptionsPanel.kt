@@ -278,6 +278,8 @@ class OptionsPanel(private val fonts: (Int) -> GameFont?) {
             "RB" to "estrae o ripone l'arma",
             "Start" to "il menu del gioco",
             "Back" to "il diario",
+            "Back + Y" to "luci accese o spente",
+            "Back + X" to "filtro grafico",
             "L3" to "la vista torna all'Avatar",
             "R3" to "il puntatore sull'Avatar",
             "" to "Nei menu",

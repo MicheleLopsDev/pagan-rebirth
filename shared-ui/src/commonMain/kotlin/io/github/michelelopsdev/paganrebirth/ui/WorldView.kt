@@ -24,6 +24,8 @@ import io.github.michelelopsdev.paganrebirth.engine.render.Projection
 import io.github.michelelopsdev.paganrebirth.engine.render.ScreenRect
 import io.github.michelelopsdev.paganrebirth.engine.render.SpriteSheet
 import io.github.michelelopsdev.paganrebirth.engine.render.WorldPainter
+import io.github.michelelopsdev.paganrebirth.engine.render.turn.TurnView
+import io.github.michelelopsdev.paganrebirth.engine.render.turn.Xform
 import io.github.michelelopsdev.paganrebirth.engine.world.World.Companion.AVATAR
 import io.github.michelelopsdev.paganrebirth.engine.world.inCombat
 import io.github.michelelopsdev.paganrebirth.engine.world.overlay
@@ -32,6 +34,7 @@ import io.github.michelelopsdev.paganrebirth.engine.world.contents
 import io.github.michelelopsdev.paganrebirth.engine.world.isVoid
 import io.github.michelelopsdev.paganrebirth.engine.world.root
 import kotlin.math.floor
+import kotlin.time.TimeSource
 
 /** Un'immagine della vista: il buffer, dove va nella finestra (in pixel della finestra, anche negativo) e lo zoom. */
 /** Le luci si cercano fin qui fuori dalla vista (pixel del gioco): il raggio più grande con il suo allungo. */
@@ -70,6 +73,11 @@ class WorldView(
     /** Le opzioni del giocatore (Opzioni nel libro), lette all'apertura da games/u8/opzioni.txt. */
     var options: GameOptions = optionsFolder?.read(GameOptions.FILE)?.decodeToString()?.let(GameOptions::parse) ?: GameOptions()
         private set
+
+    /** Il giro della vista (docs/32) e l'orologio in millisecondi che lo anima. */
+    val turn = TurnView()
+    private val clockStart = TimeSource.Monotonic.markNow()
+    private fun nowMs(): Long = clockStart.elapsedNow().inWholeMilliseconds
     private var gammaTable: IntArray? = options.gammaTable()
 
     /** Schermo intero sì o no: chi apre la finestra lo fa (l'opzione Schermo intero). */
@@ -392,6 +400,14 @@ class WorldView(
         return (2 * sx + 4 * s) to (4 * s - 2 * sx)
     }
 
+    /** Virgola e Punto: la vista gira di un quarto (-1 al contrario, +1 in senso orario), se l'opzione è accesa. */
+    fun turnView(by: Int) {
+        if (options.turnView && !peeking) turn.turn(by, nowMs())
+    }
+
+    /** Il quarto di giro della vista adesso (0 con l'opzione spenta). */
+    fun turnQuarter(): Int = if (options.turnView) turn.quarter(nowMs()) else 0
+
     /** F2: il filtro dopo (e si scrive nelle opzioni). */
     fun nextFilter() = changeOptions(options.copy(filter = options.filter.next()))
 
@@ -546,7 +562,14 @@ class WorldView(
             return true
         }
         if (menu.isOpen || peeking) return false // (con il menu aperto, o guardando un'altra mappa, il gioco è fermo)
-        val changed = live.update(seconds) { live.game?.avatar.let { a -> controls.input(a?.dir, a?.blocking() == true) } }
+        // (Con la vista girata le direzioni sono dello schermo: si girano all'indietro prima di darle all'Avatar.)
+        val q = turnQuarter()
+        val changed = live.update(seconds) {
+            live.game?.avatar.let { a ->
+                val wanted = controls.input(a?.dir?.let { Xform.turnDir(it, q) }, a?.blocking() == true)
+                if (q == 0) wanted else wanted.copy(dir = wanted.dir?.let { Xform.unturnDir(it, q) }, face = wanted.face?.let { Xform.unturnDir(it, q) })
+            }
+        }
         // Entrando in guardia la paperdoll si chiude (il DOS la chiude al primo colpo).
         val fighting = fighting
         if (fighting && !wasFighting) live.closeWindow(AVATAR)
@@ -1085,6 +1108,7 @@ class WorldView(
     /** Rifà disegno e limiti per il mondo che la sessione mostra adesso, con la vista sull'Avatar se c'è. */
     private fun refreshView() {
         gameFocus = null
+        turn.reset() // (cambiando mappa o caricando la vista torna al lato originale)
         scene = session.scene
         painter = WorldPainter(scene, { i -> session.world.let { w -> w.overlay(w.id(i)) } }) { sheet(it) }
         val bounds = scene.bounds()

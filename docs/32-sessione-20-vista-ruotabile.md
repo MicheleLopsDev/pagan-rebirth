@@ -48,7 +48,7 @@ L'immagine girata intera non si confronta col Rust pixel per pixel: usa numeri a
 - **Tempi**: il riferimento disegna su tutti i core; se da noi una città girata va sotto i 30 immagini al secondo si riduce la distanza a cui si disegna.
 - **Filtri e zoom**: vengono dopo, sull'immagine già fatta, come oggi.
 - **Cose che dipendono dal lato originale** (segni dei punti nascosti, scritte sopra le teste): girata, le scritte usano `toScreen`; le migliorie future che disegnano sul mondo (#4 in poi) si spengono con la vista girata, come nel riferimento.
-- **Pad**: il riferimento non ha un tasto per girare; lo stesso da noi.
+- **Pad** (scelta di Michele, 17 dicembre): tutti i tasti del pad sono già usati, quindi i tasti in più vanno con **Back tenuto**: Back + LB o RB gira la vista, Back + Y accende o spegne le luci, Back + X cambia il filtro. Back da solo, lasciato, apre il diario come prima.
 - **Editor**: il riferimento passa `show_editor_items`; da noi non c'è editor, sempre falso.
 
 ## 5. Blocchi
@@ -61,3 +61,12 @@ L'immagine girata intera non si confronta col Rust pixel per pixel: usa numeri a
 | 20-4 | `TurnRoofs.kt`: tetti interi, chiome, soffitti; le scritte sopra le teste con `toScreen`; tempi; schermate dai quattro lati; **prova del maintainer** |
 
 Stima: circa 1.300 righe Kotlin, quattro blocchi.
+
+## Blocco 20-1 (fatto)
+
+- `engine/render/turn/Xform.kt`: `Xform` (`toScreen`, `toWorld`, `projected`, origine a pixel interi, `quarter`, `unturnDir`, `turnDir`, `away` = arrotondamento del Rust) e `TurnView` (giro di 450 ms piano ai lati, `turn`, `settle`, `reset`, `quarter`, `fixed` per le prove); il tempo arriva da fuori in millisecondi.
+- `GameOptions.turnView` (chiave `vista_ruotabile`, spenta). La riga nelle Opzioni e i tasti nella scheda Tasti arrivano col 20-3, quando il mondo girato si vede.
+- `WorldView`: `turn`, `turnView(by)`, `turnQuarter()`; le direzioni di tastiera, mouse e pad si girano all'indietro prima di darle all'Avatar (e la direzione dell'Avatar in avanti per il puntatore in guardia); cambiando mappa o caricando la vista torna al lato originale.
+- `WorldScreen`: Virgola e Punto (senza Opzioni o menu aperti).
+- `PadInput`: Back tenuto + LB/RB/Y/X; Back da solo apre il diario quando si lascia. Scheda Pad: righe "Back + Y" e "Back + X".
+- `XformTest` (4 test): proiezione e ritorno a vari angoli e camere **uguali al Rust** (impronta `64469a29…` dal programma di prova nel container con `Xform` di `turnview.rs`), direzioni, animazione. `PadPlayTest`: Back tenuto con Y, X, RB fa luci, filtro e giro, senza diario né zaino. 438 test.

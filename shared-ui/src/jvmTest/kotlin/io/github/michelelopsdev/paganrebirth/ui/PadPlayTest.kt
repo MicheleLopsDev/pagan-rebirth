@@ -244,4 +244,26 @@ class PadPlayTest {
         assertTrue(real.isSuccess)
         real.getOrNull()?.let { assertTrue(it.poll(null).first.isEmpty(), "nessun pad") }
     }
+
+    @Test
+    fun `Back tenuto con un tasto fa i tasti in piu e non apre il diario`() {
+        val pad = FakePad()
+        val view = view(pad) ?: return
+        view.free()
+        view.changeOptions(view.options.copy(turnView = true))
+        val lights = view.options.lights
+        val filter = view.options.filter
+        pad.queued += Raw.Press(Btn.BACK)
+        view.frame()
+        view.tap(pad, Btn.Y)
+        view.tap(pad, Btn.X)
+        view.tap(pad, Btn.RB)
+        pad.queued += Raw.Release(Btn.BACK)
+        view.frame()
+        assertTrue(view.options.lights != lights, "Back + Y: luci")
+        assertTrue(view.options.filter != filter, "Back + X: filtro")
+        assertTrue(view.turn.target == 1, "Back + RB: la vista gira")
+        assertTrue(!view.menu.isOpen, "il diario non si apre")
+        assertTrue(view.session.windows!!.items().isEmpty(), "Y non apre lo zaino")
+    }
 }

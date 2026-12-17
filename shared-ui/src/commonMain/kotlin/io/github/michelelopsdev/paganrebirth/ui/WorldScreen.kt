@@ -180,6 +180,13 @@ fun WorldScreen(view: WorldView) {
                         changed()
                         return@onKeyEvent true
                     }
+                    if (event.type == KeyEventType.KeyDown && (event.key == Key.Comma || event.key == Key.Period) &&
+                        view.panel == null && !view.menu.isOpen
+                    ) {
+                        view.turnView(if (event.key == Key.Comma) -1 else 1)
+                        changed()
+                        return@onKeyEvent true
+                    }
                     if (event.type == KeyEventType.KeyDown && event.key == Key.F2) {
                         view.nextFilter()
                         changed()

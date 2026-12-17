@@ -34,6 +34,10 @@ class PadInput(private val view: WorldView, private val reader: () -> PadReader?
     private var lastClick: Pair<Double, Double>? = null
     private var lastClickTime = 0L
 
+    /** Back tenuto in gioco: con LB/RB, Y e X fa i tasti in più (docs/32); da solo, lasciato, apre il diario. */
+    private var backHeld = false
+    private var backUsed = false
+
     /** Le impostazioni del pad dalle Opzioni. */
     fun apply(o: GameOptions) {
         pad.on = o.pad
@@ -82,6 +86,7 @@ class PadInput(private val view: WorldView, private val reader: () -> PadReader?
                     changed = true
                 }
                 PadEvent.Gone -> {
+                    backUsed = true // (perdere il pad non apre il diario)
                     pad.held.toList().forEach { letGo(it, now) }
                     pad.held.clear()
                     pad.stop()
@@ -131,6 +136,12 @@ class PadInput(private val view: WorldView, private val reader: () -> PadReader?
     private fun letGo(b: Btn, now: Long) {
         val x = pointer.first.toFloat()
         val y = pointer.second.toFloat()
+        if (b == Btn.BACK) {
+            backHeld = false
+            if (!backUsed) view.diary()
+            return
+        }
+        if (backHeld && b in BACK_COMBOS) return
         when (val act = bind(b).act) {
             is Act.Walk -> pad.dpad(act.x, act.y, false)
             Act.MouseLeft -> {
@@ -204,6 +215,24 @@ class PadInput(private val view: WorldView, private val reader: () -> PadReader?
             }
             return
         }
+        // Back tenuto più un tasto: girare la vista, luci, filtro; Back da solo apre il diario quando si lascia.
+        if (b == Btn.BACK) {
+            backHeld = true
+            backUsed = false
+            pad.held += b
+            return
+        }
+        if (backHeld && b in BACK_COMBOS) {
+            backUsed = true
+            pad.held += b
+            when (b) {
+                Btn.LB -> view.turnView(-1)
+                Btn.RB -> view.turnView(1)
+                Btn.Y -> view.toggleLights()
+                else -> view.nextFilter()
+            }
+            return
+        }
         if (act is Act.Walk) {
             // Con una domanda la croce porta il puntatore sulle risposte; altrimenti cammina.
             if (view.asking) return pointAt(view.answerStep(act.x + act.y))
@@ -248,5 +277,8 @@ class PadInput(private val view: WorldView, private val reader: () -> PadReader?
     private companion object {
         /** Di quanto (pixel della finestra) si può muovere il puntatore in un clic: di più è un trascinamento. */
         const val CLICK_SLOP = 8.0
+
+        /** I tasti che con Back tenuto fanno i tasti in più. */
+        val BACK_COMBOS = setOf(Btn.LB, Btn.RB, Btn.Y, Btn.X)
     }
 }
