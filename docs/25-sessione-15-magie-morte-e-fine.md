@@ -138,5 +138,5 @@ Se un blocco viene grosso si divide in due pezzi (a e b).
 - **`--run-combat`** si allunga: al tick 300 un barile (shape 579) messo a 128 a ovest dell'Avatar esplode (`Request.Explode`), al tick 330 parte una palla di fuoco (`Request.Fireball` tipo 1, varietà 2: con la scia), al tick 400 l'Avatar lancia Grant Peace e al mirino si risponde con la persona colpita all'inizio; all'ultimo tick una riga `I` dice la vita dell'Avatar e della persona.
 - `OpeningRunner.run` ha il parametro `target` (chi si sceglie quando il gioco chiede un bersaglio; 0 come prima). Il programma di confronto ha lo stesso campo.
 - Nella prova l'Avatar muore per lo scheletro prima del tick 300, come nel fork: la prova copre così anche la morte. Lo scoppio ferisce la persona (da 40 a 33); Grant Peace su di lei non fa nulla (una volta su dieci uccide chi non è un non morto).
-- Nuove impronte: traccia `5f672457…`, salvataggio `febffec2…`, uguali al fork. Riga del riepilogo aggiornata.
+- Nuove impronte: traccia `5f672457…`, salvataggio `febffec2…` e file accanto `6ba4c170…` (il programma di confronto ora scrive anche il `.ou8` come `extra.rs`), tutte uguali al fork. Riga del riepilogo aggiornata.
 - **Test**: 391, 0 falliti; prova completa 18 `[OK]`.

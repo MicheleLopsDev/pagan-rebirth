@@ -4,10 +4,12 @@ import io.github.michelelopsdev.paganrebirth.content.ExtractedGame
 import io.github.michelelopsdev.paganrebirth.content.Opening
 import io.github.michelelopsdev.paganrebirth.content.sha256Hex
 import io.github.michelelopsdev.paganrebirth.engine.data.MapItem
+import io.github.michelelopsdev.paganrebirth.engine.game.Extra
 import io.github.michelelopsdev.paganrebirth.engine.game.GameTick
 import io.github.michelelopsdev.paganrebirth.engine.game.OpeningReport
 import io.github.michelelopsdev.paganrebirth.engine.game.OpeningRunner
 import io.github.michelelopsdev.paganrebirth.engine.game.Recovery
+import io.github.michelelopsdev.paganrebirth.engine.game.extra
 import io.github.michelelopsdev.paganrebirth.engine.game.hatchMonster
 import io.github.michelelopsdev.paganrebirth.engine.game.swing
 import io.github.michelelopsdev.paganrebirth.engine.usecode.Request
@@ -16,8 +18,17 @@ import io.github.michelelopsdev.paganrebirth.engine.world.isVoid
 import java.io.File
 
 /** Com'è andata la prova del combattimento: il resoconto, le righe `I` (le mosse e i loro esiti), le impronte. */
-data class CombatRun(val report: OpeningReport, val moves: List<String>, val fingerprint: String, val saveFingerprint: String) {
-    val sameAsFork: Boolean get() = fingerprint == FORK_COMBAT_TRACE_SHA256 && saveFingerprint == FORK_COMBAT_SAVE_SHA256
+data class CombatRun(
+    val report: OpeningReport,
+    val moves: List<String>,
+    val fingerprint: String,
+    val saveFingerprint: String,
+    /** L'impronta del file accanto al salvataggio (`.ou8`). */
+    val extraFingerprint: String,
+) {
+    val sameAsFork: Boolean
+        get() = fingerprint == FORK_COMBAT_TRACE_SHA256 && saveFingerprint == FORK_COMBAT_SAVE_SHA256 &&
+            extraFingerprint == FORK_COMBAT_EXTRA_SHA256
 }
 
 /**
@@ -27,6 +38,9 @@ data class CombatRun(val report: OpeningReport, val moves: List<String>, val fin
  */
 const val FORK_COMBAT_TRACE_SHA256 = "5f672457888b460ed219c5fdd7a619f59b75c690f73e5f13483956bca8d8507b"
 const val FORK_COMBAT_SAVE_SHA256 = "febffec20a8292b50e3016a54efe5aefaf1e0d3c2a59bdbbc69b5ba386f3d1d0"
+
+/** L'impronta del file accanto a quel salvataggio, fatto da `extra.rs` del fork (docs/25, blocco 2i-5). */
+const val FORK_COMBAT_EXTRA_SHA256 = "6ba4c170af41633ccf1b9b7efe6f1d078c4b642cbf14105961886ef48b216a20"
 
 /**
  * Le mosse fisse di `--run-combat`, uguali a quelle del programma di confronto: l'Avatar ha fame; una persona viene messa
@@ -102,16 +116,18 @@ fun combatRun(game: ExtractedGame): Pair<CombatRun, String> {
         trace.append(line).append('\n')
     }
     var save = ByteArray(0)
+    var extra = ""
     val report = OpeningRunner.run(
         game.world(OPENING_MAP), game.stats(), game.usecode!!, CombatScript.TICKS, newGame = false,
         source = game.worldSource, before = script::before, weapons = game.weapons, target = { script.target },
         finished = { g ->
             TravelScript.worldLines(g).forEach { trace.append(it).append('\n') }
             save = game.saveWriter.save(game.save!!, g).toBytes()
+            extra = g.extra(Extra.fingerprint(save))
         },
     ) { trace.append(it).append('\n') }
     val text = trace.toString()
-    return CombatRun(report, moves, sha256Hex(text.encodeToByteArray()), sha256Hex(save)) to text
+    return CombatRun(report, moves, sha256Hex(text.encodeToByteArray()), sha256Hex(save), sha256Hex(extra.encodeToByteArray())) to text
 }
 
 /** --run-combat: colpi, un mostro dall'uovo, fame e cibo con le mosse fisse di [CombatScript]; null se non si può aprire. */
@@ -132,5 +148,7 @@ fun runCombatCommand(extracted: File): CombatRun? {
     println(if (run.fingerprint == FORK_COMBAT_TRACE_SHA256) "Uguale a quella del fork." else "DIVERSA da quella del fork: $FORK_COMBAT_TRACE_SHA256.")
     println("Salvataggio alla fine: impronta ${run.saveFingerprint}")
     println(if (run.saveFingerprint == FORK_COMBAT_SAVE_SHA256) "  uguale a quello del fork." else "  DIVERSO da quello del fork: $FORK_COMBAT_SAVE_SHA256.")
+    println("File accanto al salvataggio: impronta ${run.extraFingerprint}")
+    println(if (run.extraFingerprint == FORK_COMBAT_EXTRA_SHA256) "  uguale a quello del fork." else "  DIVERSO da quello del fork: $FORK_COMBAT_EXTRA_SHA256.")
     return run
 }
