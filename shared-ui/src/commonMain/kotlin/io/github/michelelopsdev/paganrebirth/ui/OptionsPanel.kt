@@ -34,6 +34,7 @@ class OptionsPanel(private val fonts: (Int) -> GameFont?) {
         AMBIENCE("Suoni di sottofondo"),
         FANFARE("Fanfara della vittoria"),
         BETTER_SOUND("Suono più pulito"),
+        BETTER_MUSIC("Musica con SoundFont"),
         BUTTONS("Tasti del mouse"),
         ROAD_KEYS("Tasti lungo le strade"),
         CLIMBING("Arrampicata"),
@@ -255,7 +256,7 @@ class OptionsPanel(private val fonts: (Int) -> GameFont?) {
         val TABS = listOf("Grafica", "Suono", "Comandi", "Gioco", "Tasti", "Pad")
         val ON_TAB: List<List<Setting>> = listOf(
             listOf(Setting.ZOOM, Setting.FULLSCREEN, Setting.BRIGHTNESS, Setting.FILTER, Setting.LIGHTS, Setting.LAMP_SHADOWS, Setting.TURN_VIEW, Setting.STORM, Setting.ENEMY_HEALTH, Setting.AVATAR_OUTLINE),
-            listOf(Setting.MUSIC, Setting.VOLUME, Setting.EFFECTS, Setting.FOOTSTEPS, Setting.VOICES, Setting.AMBIENCE, Setting.FANFARE, Setting.BETTER_SOUND),
+            listOf(Setting.MUSIC, Setting.VOLUME, Setting.EFFECTS, Setting.FOOTSTEPS, Setting.VOICES, Setting.AMBIENCE, Setting.FANFARE, Setting.BETTER_SOUND, Setting.BETTER_MUSIC),
             listOf(Setting.BUTTONS, Setting.PAD, Setting.PAD_SPEED, Setting.PAD_DEADZONE, Setting.PAD_SWAP, Setting.ROAD_KEYS) + PAD_BUTTONS.keys + Setting.PAD_RESET,
             listOf(Setting.CLIMBING, Setting.LANGUAGE, Setting.NOTICE_FAR, Setting.TALK_TRUCE, Setting.MAP_FIXES, Setting.HIDDEN_KEYS, Setting.RECALL_ABOVE, Setting.BARK_SHADE, Setting.BARK_PACE, Setting.HOVER, Setting.TEXT_SIZE, Setting.PRACTICE, Setting.SLEEP_UNTIL, Setting.MONSTER_FADE, Setting.AVOID_FLAMES, Setting.PATH_REVEAL, Setting.PUZZLE_SPOTS, Setting.PENTACLE_REACH, Setting.PENTACLE_SNAP),
         )

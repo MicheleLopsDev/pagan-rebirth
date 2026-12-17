@@ -33,6 +33,9 @@ interface AudioOut {
     /** Il volume della musica (0-1), dove la piattaforma lo permette. */
     fun musicVolume(volume: Float) = Unit
 
+    /** La musica con gli strumenti di un SoundFont, se la piattaforma ne trova uno (docs/41). */
+    fun betterMusic(on: Boolean) = Unit
+
     fun close()
 
     /** Nessun suono (i test, o un PC senza scheda audio). */
@@ -113,6 +116,7 @@ class GameAudio(private val game: ExtractedGame, private val out: AudioOut) {
         val was = options
         options = o
         out.musicVolume(o.volume)
+        out.betterMusic(o.betterMusic)
         if (was.music != o.music) {
             val track = sounding
             sounding = null

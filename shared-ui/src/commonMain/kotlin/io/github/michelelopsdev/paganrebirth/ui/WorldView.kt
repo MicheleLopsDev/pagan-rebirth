@@ -272,6 +272,7 @@ class WorldView(
             OptionsPanel.Setting.PATH_REVEAL -> on(o.pathReveal)
             OptionsPanel.Setting.PUZZLE_SPOTS -> on(o.puzzleSpots)
             OptionsPanel.Setting.BETTER_SOUND -> on(o.betterSound)
+            OptionsPanel.Setting.BETTER_MUSIC -> on(o.betterMusic)
             OptionsPanel.Setting.PENTACLE_REACH -> on(o.pentacleReach)
             OptionsPanel.Setting.PENTACLE_SNAP -> on(o.pentacleSnap)
             OptionsPanel.Setting.TEXT_SIZE -> if (o.textSize == 2) "Grande" else "Originale"
@@ -335,6 +336,7 @@ class WorldView(
             OptionsPanel.Setting.PATH_REVEAL -> o.copy(pathReveal = !o.pathReveal)
             OptionsPanel.Setting.PUZZLE_SPOTS -> o.copy(puzzleSpots = !o.puzzleSpots)
             OptionsPanel.Setting.BETTER_SOUND -> o.copy(betterSound = !o.betterSound)
+            OptionsPanel.Setting.BETTER_MUSIC -> o.copy(betterMusic = !o.betterMusic)
             OptionsPanel.Setting.PENTACLE_REACH -> o.copy(pentacleReach = !o.pentacleReach)
             OptionsPanel.Setting.PENTACLE_SNAP -> o.copy(pentacleSnap = !o.pentacleSnap)
             OptionsPanel.Setting.HOVER -> o.copy(hoverMode = (o.hoverMode + if (d < 0) -1 else 1).mod(HOVER_NAMES.size))

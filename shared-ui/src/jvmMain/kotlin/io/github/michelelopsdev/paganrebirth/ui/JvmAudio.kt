@@ -1,11 +1,13 @@
 package io.github.michelelopsdev.paganrebirth.ui
 
 import java.io.ByteArrayInputStream
+import java.io.File
 import java.util.concurrent.ConcurrentHashMap
 import java.util.concurrent.Executors
 import java.util.concurrent.atomic.AtomicInteger
 import javax.sound.midi.MidiSystem
 import javax.sound.midi.Sequencer
+import javax.sound.midi.Soundbank
 import javax.sound.midi.Synthesizer
 import javax.sound.midi.SysexMessage
 import javax.sound.sampled.AudioSystem
@@ -31,6 +33,12 @@ class JvmAudio : AudioOut {
     private var sequencer: Sequencer? = null
     private var synth: Synthesizer? = null
     private var musicLevel = 1f
+
+    /** La musica col SoundFont (docs/41): voluta, quello letto (una volta sola), gli strumenti caricati adesso. */
+    private var fontWanted = false
+    private var font: Soundbank? = null
+    private var fontTried = false
+    private var loaded: Soundbank? = null
 
     override fun play(wav: ByteArray, looping: Boolean, volume: Float): Int {
         val id = next.getAndIncrement()
@@ -102,7 +110,39 @@ class JvmAudio : AudioOut {
         synth = sy
         sequencer = s
         sendVolume()
+        applyFont()
         return s
+    }
+
+    override fun betterMusic(on: Boolean) = onWorker {
+        if (fontWanted == on) return@onWorker
+        fontWanted = on
+        applyFont()
+    }
+
+    /**
+     * Gli strumenti del SoundFont (il primo `.sf2` della cartella `u8.soundfonts.dir`) o quelli di serie del
+     * sintetizzatore; cambiati, il brano riparte dal punto dov'era.
+     */
+    private fun applyFont() {
+        val sy = synth ?: return
+        if (fontWanted && !fontTried) {
+            fontTried = true
+            font = SoundFonts.find(System.getProperty(SoundFonts.DIR_PROPERTY)?.let(::File))?.let { MidiSystem.getSoundbank(it) }
+        }
+        val want = (if (fontWanted) font else null) ?: sy.defaultSoundbank ?: return
+        if (want === (loaded ?: sy.defaultSoundbank)) return
+        loaded?.let(sy::unloadAllInstruments)
+        sy.loadAllInstruments(want)
+        loaded = want.takeIf { it !== sy.defaultSoundbank }
+        val s = sequencer ?: return
+        if (s.isRunning) {
+            val at = s.tickPosition
+            s.stop()
+            s.sequence = s.sequence // (i canali riprendono gli strumenti dai cambi di programma del brano)
+            s.tickPosition = at
+            s.start()
+        }
     }
 
     private fun sendVolume() {

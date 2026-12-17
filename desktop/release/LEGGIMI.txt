@@ -22,5 +22,8 @@ La release e' in inglese: il foglio della traduzione italiana contiene il testo 
 non si puo' distribuire. Chi ce l'ha lo mette in games/u8/traduzione.csv e sceglie la lingua
 nelle Opzioni.
 
+Musica migliore: mettere un SoundFont (un file .sf2, per esempio uno libero come GeneralUser GS)
+nella cartella games/u8/soundfonts; l'opzione "Musica con SoundFont" (scheda Suono) lo usa.
+
 Windows puo' avvisare che il programma non e' firmato: "Ulteriori informazioni" e poi "Esegui
 comunque". E' una versione di prova: i salvataggi potrebbero non valere nelle prossime.

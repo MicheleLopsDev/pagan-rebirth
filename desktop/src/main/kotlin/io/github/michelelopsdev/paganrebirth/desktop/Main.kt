@@ -12,6 +12,7 @@ import io.github.michelelopsdev.paganrebirth.content.ExtractedGame
 import io.github.michelelopsdev.paganrebirth.engine.EngineInfo
 import io.github.michelelopsdev.paganrebirth.ui.FileSaveFolder
 import io.github.michelelopsdev.paganrebirth.ui.PaganApp
+import io.github.michelelopsdev.paganrebirth.ui.SoundFonts
 import io.github.michelelopsdev.paganrebirth.ui.WindowPlace
 import java.io.File
 import java.io.OutputStream
@@ -28,6 +29,8 @@ fun main(args: Array<String>) {
     if (args.firstOrNull()?.startsWith("--") == true) return extract(args, home)
     val folder = (System.getProperty("u8.extracted.dir")?.let(::File) ?: File(home ?: File("."), "games/u8/estratto")).absoluteFile
     val opening = ExtractedGame.open { path -> folder.resolve(path).takeIf(File::isFile)?.readBytes() }
+    // Il SoundFont della musica, se c'è, accanto alla cartella estratta (docs/41).
+    System.setProperty(SoundFonts.DIR_PROPERTY, folder.parentFile.resolve("soundfonts").path)
     // La finestra torna com'era all'ultima uscita (docs/35).
     val placeFile = folder.parentFile.resolve(WindowPlace.FILE)
     val place = WindowPlace.parse(placeFile.takeIf(File::isFile)?.readText())

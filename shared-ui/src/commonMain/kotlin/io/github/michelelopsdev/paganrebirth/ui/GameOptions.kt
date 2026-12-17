@@ -80,6 +80,8 @@ data class GameOptions(
     val pentacleSnap: Boolean = true,
     /** Effetti e voci rifatti a 44,1 kHz e 16 bit (docs/41). */
     val betterSound: Boolean = true,
+    /** La musica con un SoundFont della cartella games/u8/soundfonts, se c'è (docs/41). */
+    val betterMusic: Boolean = true,
     /** Chiavi quasi nascoste che si vedono e si prendono; la domanda del richiamo sopra l'Avatar (docs/34). */
     val hiddenKeys: Boolean = true,
     val recallAbove: Boolean = true,
@@ -103,7 +105,7 @@ data class GameOptions(
         append("chiavi_nascoste = $hiddenKeys\nrichiamo_avatar = $recallAbove\n")
         append("mostri_sfumati = $monsterFade\nevita_fiamme = $avoidFlames\nsentiero = $pathReveal\n")
         append("punti_rompicapi = $puzzleSpots\npentacolo_portata = $pentacleReach\npentacolo_posto = $pentacleSnap\n")
-        append("suono_pulito = $betterSound\n")
+        append("suono_pulito = $betterSound\nmusica_soundfont = $betterMusic\n")
     }
 
     /** I 256 valori di ogni canale con la luminosità scelta (null con gamma 1: niente da fare). */
@@ -166,6 +168,7 @@ data class GameOptions(
                     "pentacolo_portata" -> o.copy(pentacleReach = on)
                     "pentacolo_posto" -> o.copy(pentacleSnap = on)
                     "suono_pulito" -> o.copy(betterSound = on)
+                    "musica_soundfont" -> o.copy(betterMusic = on)
                     "contorno_avatar" -> o.copy(avatarOutline = v.toIntOrNull()?.coerceIn(0, AvatarOutline.SHARES.size - 1) ?: o.avatarOutline)
                     "testo" -> o.copy(textSize = v.toIntOrNull()?.coerceIn(1, 2) ?: o.textSize)
                     "sotto_puntatore" -> o.copy(hoverMode = v.toIntOrNull()?.coerceIn(0, 2) ?: o.hoverMode)
