@@ -157,6 +157,9 @@ class GameTick(
     /** Le palle di fuoco che inseguono l'Avatar (Fireball.kt). */
     internal val fireballs = mutableListOf<Fireball>()
 
+    /** Grant Peace mentre si lancia (Peace.kt). */
+    internal var peace: GrantPeace? = null
+
     init {
         world.classic = true // (arrampicarsi come il DOS, la scelta predefinita del fork)
         world.clearFlag(ItemFlag.GUMP_OPEN) // (le finestre aperte di un salvataggio non tornano)
@@ -294,6 +297,7 @@ class GameTick(
         loiter()
         rise()
         heal()
+        grantPeace()
         flyFireballs()
         tickFlares()
         world.tickSprites()
@@ -377,6 +381,7 @@ class GameTick(
                 is Request.Explode -> explode(r.id, r.destroy)
                 is Request.Ignite -> ignite(r.x, r.y)
                 is Request.Fireball -> tonysBall(r.kind, r.variety, r.at)
+                Request.GrantPeace -> castGrantPeace()
                 is Request.Created -> madeActor(r.id)
                 is Request.Loiter -> startLoitering(r.id)
                 is Request.SetHour -> {

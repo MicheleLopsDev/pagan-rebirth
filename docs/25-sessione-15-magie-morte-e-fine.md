@@ -119,3 +119,10 @@ Se un blocco viene grosso si divide in due pezzi (a e b).
 - Il programma di confronto del fork ha le palle (`inc/fireball.rs`); tracce e salvataggi delle prove restano uguali.
 - **Test**: `RealFireballTest` (1): la palla con la scia insegue l'Avatar, lo brucia o scoppia, e alla fine non resta niente. 388 test; prova completa 18 `[OK]`.
 
+## Blocco 2i-3: fatto
+
+- `game/Peace.kt`: Grant Peace come nel fork. La richiesta `GrantPeace` fa alzare le mani all'Avatar (CAST1), poi lanciare (CAST3), poi abbassarle (CAST2) mentre chiede il bersaglio con `TargetGump::target`; il processo aspetta la scelta. Su un non morto colpisce tutti i non morti entro 768 con la vita del bersaglio (vicino al trono di Khumash-Gor i suoi fantasmi si accendono e il trono cambia), sugli altri uccide una volta su dieci; se colpisce, fulmine e tuono.
+- `target` e `playEndgame` c'erano già nel motore (mettono in coda `UiEvent.Target` e `UiEvent.Endgame`); la finestra li userà nel blocco 2i-6. `UiEvent.Victory` (la musica della vittoria) c'era dalla sessione 14.
+- Il programma di confronto del fork ha Grant Peace (`inc/peace.rs`; `wait_on` e `woken` della macchina resi pubblici); tracce e salvataggi delle prove restano uguali.
+- **Test**: `RealPeaceTest` (1): le mosse dell'incantesimo, la richiesta del bersaglio, il fantasma scelto riposa e quello vicino è colpito. 389 test; prova completa 18 `[OK]`.
+
