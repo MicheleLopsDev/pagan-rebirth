@@ -107,3 +107,8 @@ Nel container non c'è un pad vero: la prova con il pad in mano la fa il maintai
 | 17-3 | Il puntatore del pad disegnato, A, X, LT, RT, R3 come il mouse; croce e A/B nei menu, nelle Opzioni, nella barra, nelle risposte e nei libri; nome pronto nel diario | **Prova del maintainer**: si gioca tutto con il pad |
 
 Se un blocco viene grosso si divide in due pezzi (a e b).
+
+## Blocco 17-1: fatto
+
+- `Pad.kt` in `:shared-ui` (commonMain), porting di `pad.rs` del fork senza la libreria: tasti (`Btn`), comandi (`PadCommand`), legami in gioco e nei menu (`BINDS`, `Act`, `Nav`), zona morta rotonda, camminata dallo stick (`stickWalk`, otto direzioni, passi cauti fino a 0,35, corsa da 0,85), puntatore spinto dallo stick (`movePointer`), `steer` e `aim`, un pad alla volta (`Follow`), lo stato del pad (`Pad`: stick, croce, tasti tenuti, fuoco della finestra) e l'interfaccia `PadReader` per la lettura della piattaforma (blocco 17-2).
+- **Test**: `PadTest`, i 9 test del fork (il test delle liste di Steam non c'è, perché le liste restano fuori). 413 test.
