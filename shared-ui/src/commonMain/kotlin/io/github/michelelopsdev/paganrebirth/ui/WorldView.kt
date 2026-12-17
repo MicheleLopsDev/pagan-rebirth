@@ -223,6 +223,7 @@ class WorldView(
             OptionsPanel.Setting.ENEMY_HEALTH -> on(o.enemyHealth)
             OptionsPanel.Setting.NOTICE_FAR -> on(o.noticeFar)
             OptionsPanel.Setting.TALK_TRUCE -> on(o.talkTruce)
+            OptionsPanel.Setting.MAP_FIXES -> on(o.mapFixes)
             OptionsPanel.Setting.FANFARE -> on(o.fanfare)
             OptionsPanel.Setting.ROAD_KEYS -> on(o.roadKeys)
             OptionsPanel.Setting.MUSIC -> on(o.music)
@@ -267,6 +268,7 @@ class WorldView(
             OptionsPanel.Setting.ENEMY_HEALTH -> o.copy(enemyHealth = !o.enemyHealth)
             OptionsPanel.Setting.NOTICE_FAR -> o.copy(noticeFar = !o.noticeFar)
             OptionsPanel.Setting.TALK_TRUCE -> o.copy(talkTruce = !o.talkTruce)
+            OptionsPanel.Setting.MAP_FIXES -> o.copy(mapFixes = !o.mapFixes)
             OptionsPanel.Setting.ROAD_KEYS -> o.copy(roadKeys = !o.roadKeys)
             OptionsPanel.Setting.MUSIC -> o.copy(music = !o.music)
             OptionsPanel.Setting.VOLUME -> o.copy(volume = by(o.volume, 0.05f, 0f, 1f))
@@ -293,7 +295,9 @@ class WorldView(
         // (La lingua vale per i testi che gli script mostrano da adesso; quelli già nella loro memoria restano.)
         session.game?.vm?.translator = translation.takeIf { it.size > 0 }
         session.game?.vm?.fade?.restyle(options.storm)
-        session.game?.let { it.noticeFar = options.noticeFar; it.talkTruce = options.talkTruce }
+        session.game?.let { it.noticeFar = options.noticeFar; it.talkTruce = options.talkTruce; it.mapFixes = options.mapFixes }
+        // (Le mappe già caricate restano come sono: la correzione vale per quelle caricate da adesso.)
+        game.mapFixes = options.mapFixes
         controls.roadKeys = options.roadKeys
         padInput.apply(options)
     }
@@ -1183,6 +1187,7 @@ class WorldView(
         val overlay = ScriptOverlay({ fonts.getOrPut(it) { game.font(it, decode) } }, { gumps.getOrPut(it) { game.gump(it, decode) } }, ::tr)
         val windows = GumpWindows(game.typeFlags, { gumps.getOrPut(it) { game.gump(it, decode) } }, ::sheet, game::gumpArea) { fonts.getOrPut(it) { game.font(it, decode) } }
         val first = game.avatar()?.first?.takeIf { it in maps } ?: maps.firstOrNull() ?: 0
+        game.mapFixes = options.mapFixes // (prima di caricare la prima mappa)
         session = GameSession(game, first, overlay, audio, windows, ::tr)
         applyOptions()
         menu.avatar = session.avatarName

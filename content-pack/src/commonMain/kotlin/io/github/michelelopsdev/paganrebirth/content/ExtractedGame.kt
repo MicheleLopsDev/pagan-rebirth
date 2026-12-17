@@ -35,6 +35,7 @@ import io.github.michelelopsdev.paganrebirth.engine.save.FixedItems
 import io.github.michelelopsdev.paganrebirth.engine.save.SaveWriter
 import io.github.michelelopsdev.paganrebirth.engine.usecode.Usecode
 import io.github.michelelopsdev.paganrebirth.engine.world.Stats
+import io.github.michelelopsdev.paganrebirth.engine.world.MapFixes
 import io.github.michelelopsdev.paganrebirth.engine.world.World
 import io.github.michelelopsdev.paganrebirth.engine.world.WorldSource
 import io.github.michelelopsdev.paganrebirth.engine.world.WorldShapes
@@ -200,8 +201,11 @@ class ExtractedGame private constructor(
         override fun frameWidth(shape: Int, frame: Int) = frames(shape).getOrNull(frame)?.width ?: 0
     }
 
+    /** Le correzioni delle mappe dell'originale (docs/34): le accende la finestra dalle Opzioni; spente nelle prove col fork. */
+    var mapFixes = false
+
     /** Il mondo vivo della mappa [map] nella partita (nuova o del salvataggio aperto). */
-    fun world(map: Int): World = World.build(worldLayers(map), worldShapes)
+    fun world(map: Int): World = World.build(worldLayers(map).let { if (mapFixes) MapFixes.fix(it) else it }, worldShapes)
 
     /** L'azione [action] della shape da anim.json (null se non c'è): la vista girata la usa per le persone (docs/32). */
     fun anim(shape: Int, action: Int): AnimAction? = anims[shape]?.get(action)

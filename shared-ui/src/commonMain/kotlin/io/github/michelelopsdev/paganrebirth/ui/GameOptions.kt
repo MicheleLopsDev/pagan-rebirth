@@ -53,6 +53,8 @@ data class GameOptions(
     /** Nemici attenti (cercano una volta e mezza più lontano) e tregua mentre l'Avatar parla (docs/33). */
     val noticeFar: Boolean = true,
     val talkTruce: Boolean = true,
+    /** Gli errori dei dati delle mappe dell'originale corretti al caricamento (docs/34). */
+    val mapFixes: Boolean = true,
 ) {
     /** Le righe del file, nell'ordine del fork. */
     fun toText(): String = buildString {
@@ -66,7 +68,7 @@ data class GameOptions(
         append("pad = $pad\npad_velocita = ${fmt(padSpeed, 1)}\npad_zona_morta = ${fmt(padDeadzone, 2)}\npad_scambia = $padSwap\n")
         append("filtro = ${filter.key}\nluci = $lights\nombre_lampade = $lampShadows\nvista_ruotabile = $turnView\n")
         append("tasti_strade = $roadKeys\nfanfara = $fanfare\ntempesta = $storm\nsalute_nemici = $enemyHealth\n")
-        append("nemici_attenti = $noticeFar\ntregua = $talkTruce\n")
+        append("nemici_attenti = $noticeFar\ntregua = $talkTruce\ncorrezioni_mappe = $mapFixes\n")
     }
 
     /** I 256 valori di ogni canale con la luminosità scelta (null con gamma 1: niente da fare). */
@@ -114,6 +116,7 @@ data class GameOptions(
                     "salute_nemici" -> o.copy(enemyHealth = on)
                     "nemici_attenti" -> o.copy(noticeFar = on)
                     "tregua" -> o.copy(talkTruce = on)
+                    "correzioni_mappe" -> o.copy(mapFixes = on)
                     "tempesta" -> o.copy(storm = v.toIntOrNull()?.coerceIn(0, 2) ?: o.storm)
                     else -> o
                 }

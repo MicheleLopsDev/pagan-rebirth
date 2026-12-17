@@ -18,6 +18,7 @@ import io.github.michelelopsdev.paganrebirth.engine.usecode.traceText
 import io.github.michelelopsdev.paganrebirth.engine.world.Dmg
 import io.github.michelelopsdev.paganrebirth.engine.world.Eggs
 import io.github.michelelopsdev.paganrebirth.engine.world.Elsewhere
+import io.github.michelelopsdev.paganrebirth.engine.world.MapFixes
 import io.github.michelelopsdev.paganrebirth.engine.world.WorldSource
 import io.github.michelelopsdev.paganrebirth.engine.world.Equip
 import io.github.michelelopsdev.paganrebirth.engine.world.FastArea
@@ -96,6 +97,9 @@ class GameTick(
      */
     var noticeFar = false
     var talkTruce = false
+
+    /** Correzioni delle mappe (docs/34): la fila di pavimento che l'uovo delle catacombe lascia scoperta. */
+    var mapFixes = false
 
     /** I processi di un dialogo: lo script `use` di una persona (il doppio clic per parlarle) e le domande aperte. */
     private val talks = mutableListOf<Int>()
@@ -328,6 +332,7 @@ class GameTick(
         fight()
         peopleContacts()
         runScripts()
+        if (mapFixes && tick % WIPED_EVERY == 0) MapFixes.wiped(world)
     }
 
     /** Gli eventi di contatto di tutti gli altri nella zona vicina (people_contacts del fork): piastre, ragnatele. */
@@ -575,6 +580,9 @@ class GameTick(
     companion object {
         /** Ogni quanti tick si ricalcola l'area veloce. */
         const val FAST_AREA_EVERY = 10
+
+        /** Ogni quanti tick si guarda la fila di pavimento delle catacombe (docs/34). */
+        const val WIPED_EVERY = 30
 
         /** L'uovo che fa partire la partita nuova (shape e qualità). */
         const val FIRST_EGG_SHAPE = 73

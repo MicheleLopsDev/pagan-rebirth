@@ -58,3 +58,10 @@ In `GameSession`, quando arriva una frase (`UiEvent.Bark`) dell'oggetto con shap
 | --- | --- |
 | 22-1 | `MapFixes.kt`, `ExtractedGame.mapFixes`, la fila dopo l'uovo in `GameTick`, opzione **Correzioni delle mappe**; test |
 | 22-2 | Chiavi nascoste (contorno e clic) e domanda del richiamo, opzioni; test; prova completa; "Fine della sessione 22" |
+
+## Blocco 22-1 (fatto)
+
+- `engine/world/MapFixes.kt`: `fix(layers)` per le mappe 62 (pezzi mancanti con i flag degli altri pezzi del pavimento, pezzo spostato) e 50 (pavimento 556 dei modelli da z 48 a 8); `wiped(world)` per la fila dopo l'uovo delle catacombe.
+- `ExtractedGame.mapFixes` (spento di serie) usato da `world(map)`; `GameTick.mapFixes` guarda la fila ogni 30 tick. La finestra li accende dalle Opzioni, prima di caricare la prima mappa; cambiando l'opzione vale per le mappe caricate da quel momento.
+- Opzione **Correzioni delle mappe** (scheda Gioco, `correzioni_mappe`, accesa).
+- Test: `RealMapFixesTest` (grotte: buco chiuso, due volte uguale; catacombe: 32 pezzi a 48 nei dati, 0 dopo; la fila si stende una volta sola).
