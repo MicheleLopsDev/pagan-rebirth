@@ -37,3 +37,18 @@ Il nome è "Incavo a forma di teschio" in italiano, "Skull-shaped hollow" in ing
 - Finestra: `GameSession.look` di un punto fa dire il nome all'incavo invece dello script; sotto il puntatore il punto si indica e ha il suo nome; `shared-ui/SpotGlow.kt` il bagliore d'oro che respira, solo sui pixel del punto.
 - Opzioni nella scheda Gioco: **Punti dei rompicapi** (`punti_rompicapi`), **Pentacolo a portata** (`pentacolo_portata`), **Pentacolo al posto** (`pentacolo_posto`), accese; le ultime due si collegano nel blocco 28-2.
 - Test: `RealPuzzleSpotsTest` (punto, bagliore col teschio, niente dopo il terremoto, spento niente), `SpotGlowTest` (nella finestra il nome guardando e il bagliore col teschio, spento no).
+
+## Blocco 28-2 (fatto)
+
+- Motore `game/Pentacle.kt`: `pentacleReaches(x, y, z)` (una cosa su un pentacolo, anche quello grande di quattro pezzi, alla cui altezza sta l'Avatar entro 128: a portata) e `pentacleSpot(id, x, y, z)` (sul pentacolo piccolo: candela sulla punta o nel posto libero più vicino che tiene i reagenti a portata, reagente davanti alla candela verso il centro, fuoco nel centro; ogni posto provato con `fits`).
+- `Items`: `reaches` chiede anche il pentacolo; `dropKind` e `putItem` usano il posto del pentacolo (`snapped`).
+- `WorldView` collega **Pentacolo a portata** e **Pentacolo al posto**.
+- `RealPentacleTest` (mappa 41): candela sulla punta, la seconda candela resta dove la si posa, reagente verso il centro, fuoco nel centro, spenta niente; la punta lontana a portata stando vicino, fuori dal pentacolo no. 480 test, prova completa 18 [OK].
+
+## Fine della sessione 28
+
+Per la prova del maintainer:
+
+1. **Prova completa**: deve dare 18 [OK].
+2. **Pentacolo**: davanti a un pentacolo piccolo da stregone, stando accanto al pentacolo si possono posare le cose anche sulle punte lontane senza lanciarle; una candela posata vicino a una punta va sulla punta, un reagente posato sulla candela va davanti a lei verso il centro, il fuoco va nel centro. Opzioni *Pentacolo a portata* e *Pentacolo al posto* (scheda Gioco).
+3. **Punti dei rompicapi**: nella necropoli, l'incavo nel muro della tomba ha il nome sotto il puntatore e guardandolo l'Avatar dice "Incavo a forma di teschio"; con il Teschio dei Terremoti nello zaino brilla piano d'oro. Opzione *Punti dei rompicapi*.

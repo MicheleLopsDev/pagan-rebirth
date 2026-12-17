@@ -81,11 +81,18 @@ internal class Lifted(val from: Triple<Int, Int, Int>? = null, val touching: Lis
  * Cosa farebbe lasciare [id] in [to]: posarlo, lanciarlo (sulla mappa fuori portata) o niente (non va lì). L'originale
  * lo mostra trascinando: la sagoma dove andrebbe, il mirino per un lancio, la croce rossa (dragItem di WORLD.C).
  */
-fun GameTick.dropKind(id: Int, to: Place): DropKind = when {
-    checkMove(id, to) != null -> DropKind.REFUSED
-    to is Place.Map && !reaches(to) -> DropKind.THROW
-    else -> DropKind.PUT
+fun GameTick.dropKind(id: Int, place: Place): DropKind {
+    val to = snapped(id, place)
+    return when {
+        checkMove(id, to) != null -> DropKind.REFUSED
+        to is Place.Map && !reaches(to) -> DropKind.THROW
+        else -> DropKind.PUT
+    }
 }
+
+/** Dove va davvero [id] lasciato in [to]: su un pentacolo, al suo posto (docs/40, spento senza finestra). */
+private fun GameTick.snapped(id: Int, to: Place): Place =
+    (to as? Place.Map)?.let { m -> pentacleSpot(id, m.x, m.y, m.z)?.let { (x, y, z) -> Place.Map(x, y, z) } } ?: to
 
 /** Sposta una cosa che il giocatore ha preso: in un contenitore a una posizione della finestra, o sulla mappa. */
 fun GameTick.moveItem(id: Int, to: Place): String? {
@@ -95,7 +102,8 @@ fun GameTick.moveItem(id: Int, to: Place): String? {
 }
 
 /** [moveItem] dopo aver avvisato chi ha visto. */
-private fun GameTick.putItem(id: Int, to: Place): String? {
+private fun GameTick.putItem(id: Int, place: Place): String? {
+    val to = snapped(id, place)
     checkMove(id, to)?.let { return it }
     val onto = if (to == Place.Avatar) ontoAvatar(id).also { o -> o.why?.let { return it } } else null
     val lifted = lift(id)
@@ -119,7 +127,7 @@ private fun GameTick.putItem(id: Int, to: Place): String? {
 private fun GameTick.reaches(at: Place.Map): Boolean {
     val b = world.index(AVATAR)?.let { world.entry(it).bounds() } ?: return false
     fun gap(lo: Int, hi: Int, v: Int) = maxOf(lo - v, v - hi, 0)
-    return maxOf(gap(b.x0, b.x1, at.x), gap(b.y0, b.y1, at.y), gap(b.z0, b.z1, at.z)) <= REACH
+    return maxOf(gap(b.x0, b.x1, at.x), gap(b.y0, b.y1, at.y), gap(b.z0, b.z1, at.z)) <= REACH || pentacleReaches(at.x, at.y, at.z)
 }
 
 /**
