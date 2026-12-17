@@ -23,13 +23,17 @@ enum class PadCommand { CLOSE, BACKPACK, PAPERDOLL, COMBAT, MENU, DIARY, RECENTR
 sealed interface Act {
     data class Key(val command: PadCommand) : Act
 
-    /** I tasti sinistro e destro del mouse, tenuti quanto quelli del pad; tutti e due insieme (un salto). */
+    /** Il sinistro del mouse, tenuto quanto il tasto del pad. */
     data object MouseLeft : Act
-    data object MouseRight : Act
-    data object MouseBoth : Act
 
-    /** Usa quello che c'è sotto il puntatore, in una pressione (un doppio clic). */
-    data object Use : Act
+    /** Usa quello che c'è sotto il puntatore (un doppio clic); in guardia colpisce e, tenuto, para (docs/35). */
+    data object UseOrStrike : Act
+
+    /** Salta; in guardia calcia (docs/35). */
+    data object JumpOrKick : Act
+
+    /** Niente (libero per la rimappatura). */
+    data object Idle : Act
 
     /** Il puntatore torna sull'Avatar. */
     data object Home : Act
@@ -48,16 +52,16 @@ sealed interface Nav {
 /** Un legame: il tasto, cosa fa in gioco, cosa fa nei menu. */
 data class Bind(val btn: Btn, val act: Act, val nav: Nav?)
 
-/** Ogni legame, in gioco e nei menu (BINDS del fork). */
+/** Ogni legame, in gioco e nei menu: quelli del fork, con X, RB, LT e RT come li ha voluti il maintainer (docs/35). */
 val BINDS: List<Bind> = listOf(
     Bind(Btn.A, Act.MouseLeft, Nav.Accept),
     Bind(Btn.B, Act.Key(PadCommand.CLOSE), Nav.Back),
-    Bind(Btn.X, Act.Use, null),
+    Bind(Btn.X, Act.UseOrStrike, null),
     Bind(Btn.Y, Act.Key(PadCommand.BACKPACK), null),
     Bind(Btn.LB, Act.Key(PadCommand.PAPERDOLL), null),
-    Bind(Btn.RB, Act.Key(PadCommand.COMBAT), null),
-    Bind(Btn.LT, Act.MouseBoth, null),
-    Bind(Btn.RT, Act.MouseRight, null),
+    Bind(Btn.RB, Act.JumpOrKick, null),
+    Bind(Btn.LT, Act.Key(PadCommand.COMBAT), null),
+    Bind(Btn.RT, Act.Idle, null),
     Bind(Btn.START, Act.Key(PadCommand.MENU), Nav.Back),
     Bind(Btn.BACK, Act.Key(PadCommand.DIARY), Nav.Back),
     Bind(Btn.L3, Act.Key(PadCommand.RECENTRE), null),

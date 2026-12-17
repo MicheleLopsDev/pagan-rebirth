@@ -34,6 +34,9 @@ class PadInput(private val view: WorldView, private val reader: () -> PadReader?
     private var lastClick: Pair<Double, Double>? = null
     private var lastClickTime = 0L
 
+    /** X premuto in guardia (il colpo) e quando: tenuto più di [HOLD_MS] para. */
+    private var strikeAt: Long? = null
+
     /** Back tenuto in gioco: con LB/RB, Y e X fa i tasti in più (docs/32); da solo, lasciato, apre il diario. */
     private var backHeld = false
     private var backUsed = false
@@ -95,6 +98,8 @@ class PadInput(private val view: WorldView, private val reader: () -> PadReader?
                 }
             }
         }
+        // X tenuto in guardia para (finché resta in guardia).
+        strikeAt?.let { if (now - it >= HOLD_MS) view.controls.blockKey = view.fighting }
         // Camminare: solo guidando l'Avatar con il mondo davanti (con un menu sopra la croce smette).
         if (!view.guiding || view.menu.isOpen || view.panel != null) pad.stop()
         val walk = pad.walk()?.takeIf { view.guiding }
@@ -160,7 +165,10 @@ class PadInput(private val view: WorldView, private val reader: () -> PadReader?
                     view.click(x, y, double)
                 }
             }
-            Act.MouseRight, Act.MouseBoth -> view.moveButton(false)
+            Act.UseOrStrike -> if (strikeAt != null) {
+                strikeAt = null
+                view.controls.blockKey = false
+            }
             else -> Unit
         }
     }
@@ -249,15 +257,11 @@ class PadInput(private val view: WorldView, private val reader: () -> PadReader?
                 // (In guardia A para e, due volte, colpisce: non è un clic né un trascinamento.)
                 leftClick = !view.combatPress(x, y, now)
             }
-            Act.MouseRight -> {
-                view.hover(x, y)
-                view.rightPress(now)
+            Act.UseOrStrike -> if (view.fighting && view.combatKey('F')) strikeAt = now else view.click(x, y, true) // (col mirino sceglie)
+            Act.JumpOrKick -> if (view.guiding && !view.asking) {
+                if (view.fighting) view.combatKey('G') else view.controls.jump()
             }
-            Act.MouseBoth -> if (view.guiding && !view.asking) {
-                view.moveButton(true)
-                view.controls.jump()
-            }
-            Act.Use -> view.click(x, y, true) // (col mirino sceglie)
+            Act.Idle -> Unit
             Act.Home -> pointAt(view.avatarPoint())
             is Act.Walk -> Unit
         }
@@ -279,6 +283,9 @@ class PadInput(private val view: WorldView, private val reader: () -> PadReader?
     private companion object {
         /** Di quanto (pixel della finestra) si può muovere il puntatore in un clic: di più è un trascinamento. */
         const val CLICK_SLOP = 8.0
+
+        /** Quanto tenere X in guardia perché pari invece di colpire soltanto (millisecondi). */
+        const val HOLD_MS = 250L
 
         /** I tasti che con Back tenuto fanno i tasti in più. */
         val BACK_COMBOS = setOf(Btn.LB, Btn.RB, Btn.Y, Btn.X)

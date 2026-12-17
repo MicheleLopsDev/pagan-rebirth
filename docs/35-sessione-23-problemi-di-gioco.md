@@ -66,3 +66,21 @@ Il resto non cambia: stick per camminare e per il puntatore, Y zaino, LB paperdo
 - `ScriptOverlay`: `shaded` mette `TextPainter.shade` dietro ogni frase (4 pixel di margine); `pace` divide il tempo che passa (lente: il doppio) e a tasto la frase non scade; `barking` dice se c'è una frase. Il motore senza finestra resta ai tempi dell'originale.
 - `WorldView.skipBarks` (Invio, in `WorldScreen`) passa le frasi; `waitingBark`: con il ritmo *A tasto* il tasto A del pad passa la frase che aspetta. Il clic sulla frase la passa come prima.
 - Test: `ScriptOverlayTest` (ritmi e riquadro); `GameSessionTest` aspetta 10 secondi invece di 5 perché le frasi di serie sono lente.
+
+## Blocco 23-3 (fatto)
+
+- `Pad.kt`: `BINDS` con il nuovo schema. Al posto di `MouseRight`, `MouseBoth` e `Use` ci sono `UseOrStrike` (X), `JumpOrKick` (RB) e `Idle` (RT, libero per la rimappatura). LT dà il comando dell'arma (`COMBAT`).
+- `PadInput`: X in guardia colpisce (`combatKey('F')`) e, se resta premuto più di 250 ms, para (`controls.blockKey`) fino a quando si lascia; fuori dal combattimento usa (doppio clic). RB salta fuori dal combattimento e calcia in guardia (`combatKey('G')`). RT non fa niente.
+- `ScriptOverlay.answerStep`: il puntatore della croce va 2 pixel dentro la riga, sul numero, e non copre più il testo.
+- Opzioni, scheda Pad: le righe descrivono lo schema nuovo.
+- Test: `PadTest` (i legami), `PadPlayTest` (RB salta e in guardia calcia, X colpisce e tenuto para, LT estrae l'arma, RT non cammina più). 453 test, prova completa 18 [OK].
+
+## Fine della sessione 23
+
+I sei problemi della prima parte della lista sono sistemati. Prova per il maintainer (una sola, con la configurazione **finestra** o con la versione per il PC):
+
+1. **Finestra**: massimizzala (o spostala e ridimensionala) e chiudi il gioco. Riaprendolo la finestra torna com'era.
+2. **Avvio**: con almeno un salvataggio nel diario, all'apertura si apre il diario. Scegli un salvataggio per continuare, oppure chiudi il diario (Esc o B) per la partita nuova con filmato e nome.
+3. **Frasi**: dietro le frasi c'è il riquadro scuro. In Opzioni, scheda Gioco, **Sfondo delle frasi** lo toglie, e **Frasi** sceglie *Lente* (di serie), *Normali* o *A tasto*. A tasto la frase resta finché non premi Invio, A del pad o non fai clic sulla frase.
+4. **Pavimento**: premere o trascinare sul pavimento o su una cosa fissa non scrive più niente.
+5. **Pad**: fuori dal combattimento RB salta e X usa. LT estrae l'arma. In guardia RB calcia, X colpisce e, tenuto, para. RT non fa niente. Nelle risposte la croce mette il puntatore sul numero a sinistra.

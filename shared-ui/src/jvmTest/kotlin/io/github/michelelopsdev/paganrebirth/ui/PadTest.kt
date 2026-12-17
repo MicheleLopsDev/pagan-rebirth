@@ -59,9 +59,9 @@ class PadTest {
     @Test
     fun `ogni tasto e legato`() {
         val play = listOf(
-            Btn.A to Act.MouseLeft, Btn.B to Act.Key(PadCommand.CLOSE), Btn.X to Act.Use,
+            Btn.A to Act.MouseLeft, Btn.B to Act.Key(PadCommand.CLOSE), Btn.X to Act.UseOrStrike,
             Btn.Y to Act.Key(PadCommand.BACKPACK), Btn.LB to Act.Key(PadCommand.PAPERDOLL),
-            Btn.RB to Act.Key(PadCommand.COMBAT), Btn.LT to Act.MouseBoth, Btn.RT to Act.MouseRight,
+            Btn.RB to Act.JumpOrKick, Btn.LT to Act.Key(PadCommand.COMBAT), Btn.RT to Act.Idle,
             Btn.START to Act.Key(PadCommand.MENU), Btn.BACK to Act.Key(PadCommand.DIARY),
             Btn.L3 to Act.Key(PadCommand.RECENTRE), Btn.R3 to Act.Home, Btn.D_UP to Act.Walk(0, -1),
             Btn.D_DOWN to Act.Walk(0, 1), Btn.D_LEFT to Act.Walk(-1, 0), Btn.D_RIGHT to Act.Walk(1, 0),

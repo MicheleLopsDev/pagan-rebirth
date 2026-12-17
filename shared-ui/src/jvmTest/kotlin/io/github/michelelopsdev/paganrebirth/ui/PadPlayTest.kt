@@ -1,5 +1,6 @@
 package io.github.michelelopsdev.paganrebirth.ui
 
+import io.github.michelelopsdev.paganrebirth.engine.game.AvatarInput
 import io.github.michelelopsdev.paganrebirth.content.ExtractedGame
 import io.github.michelelopsdev.paganrebirth.content.Opening
 import io.github.michelelopsdev.paganrebirth.engine.game.backpack
@@ -201,10 +202,9 @@ class PadPlayTest {
         assertTrue(AVATAR in view.session.windows!!.items(), "X sull'Avatar: la sua paperdoll")
         pad.queued += Raw.Press(Btn.RT)
         view.frame()
-        assertTrue(view.controls.moveButton, "RT tenuto: come il destro del mouse")
+        assertTrue(!view.controls.moveButton, "RT non fa più camminare verso il puntatore")
         pad.queued += Raw.Release(Btn.RT)
         view.frame()
-        assertTrue(!view.controls.moveButton)
         view.padInput.mouseMoved(10f, 10f)
         assertTrue(!view.padInput.ownsPointer, "il mouse se lo riprende")
     }
@@ -265,5 +265,37 @@ class PadPlayTest {
         assertTrue(view.turn.target == 1, "Back + RB: la vista gira")
         assertTrue(!view.menu.isOpen, "il diario non si apre")
         assertTrue(view.session.windows!!.items().isEmpty(), "Y non apre lo zaino")
+    }
+
+    /** Il pad letto senza far passare il tick: quello che chiederebbe l'Avatar resta nei comandi. */
+    private fun WorldView.read(pad: FakePad, raw: Raw): AvatarInput {
+        pad.queued += raw
+        now += 33
+        padInput.poll(now, focused = true, WIDTH, HEIGHT)
+        return controls.input()
+    }
+
+    @Test
+    fun `RB salta e in guardia calcia, X in guardia colpisce e tenuto para, LT estrae l'arma`() {
+        val pad = FakePad()
+        val view = view(pad) ?: return
+        view.free()
+        view.tap(pad, Btn.A) // (si segue questo pad)
+        assertTrue(view.read(pad, Raw.Press(Btn.RB)).jump, "RB fuori dal combattimento: salto")
+        view.read(pad, Raw.Release(Btn.RB))
+        view.run(2f)
+        view.tap(pad, Btn.LT)
+        assertTrue(view.until(3) { view.fighting }, "LT: arma estratta")
+        val kick = view.read(pad, Raw.Press(Btn.RB))
+        assertTrue(kick.kick && !kick.jump, "RB in guardia: calcio")
+        view.read(pad, Raw.Release(Btn.RB))
+        view.run(1f)
+        val strike = view.read(pad, Raw.Press(Btn.X))
+        assertTrue(strike.attack && !strike.block, "X in guardia: colpo")
+        view.run(0.5f)
+        assertTrue(view.controls.blockKey, "X tenuto: para")
+        pad.queued += Raw.Release(Btn.X)
+        view.frame()
+        assertTrue(!view.controls.blockKey, "X lasciato: smette di parare")
     }
 }

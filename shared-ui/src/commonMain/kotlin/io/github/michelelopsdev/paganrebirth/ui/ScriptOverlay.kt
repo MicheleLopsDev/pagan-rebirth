@@ -230,8 +230,8 @@ class ScriptOverlay(
     }
 
     /**
-     * La croce del pad: illumina la risposta [step] più in là (dalla prima, se nessuna lo è) e dà il centro del suo
-     * rettangolo nel buffer; null senza domanda.
+     * La croce del pad: illumina la risposta [step] più in là (dalla prima, se nessuna lo è) e dà il punto del buffer
+     * sul suo numero, a sinistra della riga (il puntatore non copre il testo, docs/35); null senza domanda.
      */
     fun answerStep(step: Int): Pair<Int, Int>? {
         val ask = panels.firstOrNull { it is Ask } as Ask? ?: return null
@@ -239,7 +239,7 @@ class ScriptOverlay(
         val k = ask.hover?.let { (it + step).mod(ask.rects.size) } ?: 0
         ask.hover = k
         val r = ask.rects[k]
-        return r.x + r.width / 2 to r.y + r.height / 2
+        return r.x + 2 to r.y + r.height / 2
     }
 
     /** Il mouse si è mosso: la risposta sotto si illumina. True se è cambiata. */
