@@ -162,3 +162,37 @@ Il blocco 2h-5 è diviso in due pezzi: 2h-5a l'arma disegnata, 2h-5b i comandi n
 - Non cambia niente di quello che si confronta col fork: le tracce e i salvataggi restano uguali.
 - **Test**: `RealWieldTest` (2): con una spada in mano, in guardia la spada si vede, riposta no. 378 test; la prova completa resta con 18 `[OK]`.
 
+## Blocco 2h-5b: comandi nella finestra, fatto
+
+Scelta 3.3.1 = B: i comandi dell'originale e del fork, più tre tasti.
+
+- **Mouse**, come `controls.rs` e `frame.rs` del fork:
+  - doppio clic destro sull'Avatar: estrae o ripone l'arma (anche con **C**);
+  - in guardia, doppio clic sinistro: colpisce; sinistro tenuto: para; doppio clic destro lontano dall'Avatar: calcia;
+  - con il puntatore da un'altra parte rispetto a dove guarda l'Avatar, una pressione lo gira invece di parare o calciare; un colpo prima lo gira;
+  - in guardia il sinistro non guarda, non prende le cose e non sposta la vista; sulle finestre e con una domanda aperta funziona come sempre;
+  - sull'Avatar o in guardia il destro tenuto aspetta il tempo di un doppio clic (14 tick) prima di far camminare, così il secondo clic non diventa un passo. Rispetto al fork manca il passo corto di un clic singolo in guardia.
+- **Tasti**: F colpisce, G calcia, Ctrl tenuto para, sempre verso dove guarda l'Avatar. Sono nella scheda Tasti delle Opzioni, con una parte "In guardia".
+- **Puntatore**: mentre si guida l'Avatar è quello del gioco (U8MOUSE.SHP): la freccia blu verso dove andrebbe, corta, media o lunga; in guardia la freccia rossa. Fuori dal gioco (menu, Opzioni, filmati) resta quello del sistema. È un puntatore del sistema fatto con la grafica del gioco, grande come i pixel del gioco nella finestra.
+- Entrando in guardia la paperdoll si chiude, come nel DOS. La riga in alto dice i comandi della guardia.
+- Classi: `Controls` (combattimento, attesa del destro, `pointerFrame`), `WorldView` (`combatPress`, `leftRelease`, `rightPress`, `combatKey`, `fighting`, `pointerFrame`), `WorldScreen` (C, F, G, Ctrl, puntatore), `gamePointerIcon` in `Platform`, `OptionsPanel.KEYS`.
+- **Test**: `CombatControlsTest` (6: doppio destro e C, parata e colpo, girarsi, attesa del destro, freccia rossa, scheda Tasti dentro le sue colonne) e un test in `GameSessionTest` (finita la scena di Devon: C, freccia rossa, doppio clic che colpisce, C che ripone). 385 test.
+
+## Fine della sessione 14
+
+La sessione 14 è finita nel codice. La prova del maintainer, una sola:
+
+1. Allineare la cartella del PC all'ultimo commit (`git fetch` e `git reset --hard origin/main`, oppure lo fa l'assistente).
+2. Lanciare la configurazione **prova completa**: tutti i test (385) passano e il riepilogo ha **18 righe `[OK]`**. La nuova è "Combattimento: 30 secondi di colpi, mostro dall'uovo, fame e cibo, 0 errori, traccia e salvataggio uguali al fork".
+3. Lanciare la configurazione **finestra** e, finita la scena di Devon:
+   - il puntatore è la **freccia blu** del gioco, che cambia con la direzione e la distanza;
+   - **C** (o doppio clic destro sull'Avatar): l'Avatar estrae l'arma, la freccia diventa **rossa**, la paperdoll se aperta si chiude;
+   - in guardia: **doppio clic sinistro** o **F** colpisce, **sinistro tenuto** o **Ctrl** para, **doppio clic destro** lontano dall'Avatar o **G** calcia; un clic dall'altra parte lo fa girare;
+   - con un'arma in mano (una spada o una mazza, se se ne trova una) l'arma **si vede** in mano all'Avatar in guardia;
+   - colpire una persona (attenzione: risponde, e chiama aiuto); chi muore cade e lascia il corpo, che si fruga con un doppio clic;
+   - **C** di nuovo: ripone l'arma, la freccia torna blu;
+   - **F1**, scheda **Tasti**: ci sono C e la parte "In guardia".
+4. Dire all'assistente cosa non va come nel gioco.
+
+Dopo: sessione 15 (morte e resurrezione dell'Avatar, magie del motore, esplosioni, bersaglio delle magie, filmato finale, salvataggio rapido, tasti che mancano).
+

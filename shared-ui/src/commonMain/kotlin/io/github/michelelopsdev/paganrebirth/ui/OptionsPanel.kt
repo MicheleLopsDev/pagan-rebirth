@@ -216,6 +216,7 @@ class OptionsPanel(private val fonts: (Int) -> GameFont?) {
             "" to "Tastiera",
             "Frecce o WASD" to "cammina (Maiuscolo corre)",
             "Spazio" to "salta",
+            "C" to "estrae o ripone l'arma",
             "1-9" to "sceglie una risposta",
             "Esc" to "il menu del gioco",
             "J" to "il diario: salvare e caricare",
@@ -229,8 +230,13 @@ class OptionsPanel(private val fonts: (Int) -> GameFont?) {
             "Destro tenuto" to "cammina verso il puntatore",
             "Due tasti" to "salta",
             "Clic, doppio clic" to "guarda, usa",
+            "Doppio destro" to "sull'Avatar: l'arma",
             "Trascinare" to "sposta una cosa o la vista",
             "Rotella" to "zoom",
+            "" to "In guardia",
+            "Doppio sinistro, F" to "colpisce",
+            "Sinistro o Ctrl" to "para, finché è tenuto",
+            "Doppio destro, G" to "calcia",
         )
 
         private const val TITLE = "Opzioni"

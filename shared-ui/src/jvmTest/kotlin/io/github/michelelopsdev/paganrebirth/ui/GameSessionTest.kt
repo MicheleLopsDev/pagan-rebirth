@@ -1,5 +1,6 @@
 package io.github.michelelopsdev.paganrebirth.ui
 
+import io.github.michelelopsdev.paganrebirth.engine.data.ActorAction
 import io.github.michelelopsdev.paganrebirth.content.ExtractedGame
 import io.github.michelelopsdev.paganrebirth.content.Opening
 import java.io.File
@@ -182,5 +183,36 @@ class GameSessionTest {
         private const val DEVON = 2
         private const val PLAQUE = 599
         private const val LOGBOOK = 378
+    }
+
+    @Test
+    fun `finita la scena C mette l Avatar in guardia col puntatore rosso e un doppio clic colpisce`() {
+        val view = view() ?: return
+        view.playOpening()
+        val frame = view.render(WIDTH, HEIGHT)
+        view.hover(WIDTH - 4f, HEIGHT / 2f + 14 * frame.zoom)
+        assertEquals(2 * 8 + 2, view.pointerFrame(), "la freccia blu lunga a destra")
+        assertTrue(view.combatKey('C'))
+        view.run(1f)
+        assertTrue(view.fighting, "in guardia")
+        assertEquals(25 + 2, view.pointerFrame(), "la freccia rossa")
+        val x = WIDTH - 4f
+        val y = HEIGHT / 2f + 14 * frame.zoom
+        // (Il primo doppio clic lo gira verso il puntatore, se guardava altrove; il secondo colpisce.)
+        var swung = false
+        for (t in listOf(1000L, 3000L)) {
+            assertTrue(view.combatPress(x, y, t))
+            view.leftRelease()
+            assertTrue(view.combatPress(x, y, t + 100))
+            view.leftRelease()
+            repeat(30) {
+                view.update(GameSession.TICK)
+                swung = swung || view.session.game!!.avatar!!.action() == ActorAction.ATTACK
+            }
+        }
+        assertTrue(swung, "ha colpito")
+        assertTrue(view.combatKey('C'))
+        view.run(2f)
+        assertFalse(view.fighting, "arma riposta")
     }
 }

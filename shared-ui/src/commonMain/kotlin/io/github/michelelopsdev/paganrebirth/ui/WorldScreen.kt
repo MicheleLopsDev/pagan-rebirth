@@ -34,7 +34,9 @@ import androidx.compose.ui.input.key.onKeyEvent
 import androidx.compose.ui.input.key.type
 import androidx.compose.ui.input.key.utf16CodePoint
 import androidx.compose.ui.input.pointer.PointerEventType
+import androidx.compose.ui.input.pointer.PointerIcon
 import androidx.compose.ui.input.pointer.isPrimaryPressed
+import androidx.compose.ui.input.pointer.pointerHoverIcon
 import androidx.compose.ui.input.pointer.isSecondaryPressed
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.onSizeChanged
@@ -121,8 +123,14 @@ fun WorldScreen(view: WorldView) {
             modifier = Modifier.fillMaxWidth().padding(horizontal = 8.dp, vertical = 4.dp),
             style = TextStyle(color = Color.White, fontSize = 13.sp),
         )
+        // Il puntatore del gioco mentre si guida l'Avatar (rosso in guardia), grande come i pixel del gioco.
+        val frameNow = remember(version) { view.pointerFrame() }
+        val scale = remember(version, size) { view.lastZoom().roundToInt().coerceAtLeast(1) }
+        val icons = remember(view) { HashMap<Pair<Int, Int>, PointerIcon?>() }
+        val icon = frameNow?.let { f -> icons.getOrPut(f to scale) { view.pointers?.let { gamePointerIcon(it, f, scale) } } }
         Box(
             Modifier.fillMaxSize()
+                .pointerHoverIcon(icon ?: PointerIcon.Default)
                 .onSizeChanged { size = it }
                 .focusRequester(focus)
                 .focusable()
@@ -153,7 +161,14 @@ fun WorldScreen(view: WorldView) {
                     view.panel?.let { panel ->
                         // Con le Opzioni aperte i tasti vanno solo a loro.
                         if (event.type == KeyEventType.KeyDown) {
-                            val number = NUMBER_KEYS.indexOf(event.key)
+                            val combatKey = when (event.key) {
+                        Key.C -> 'C'
+                        Key.F -> 'F'
+                        Key.G -> 'G'
+                        else -> null
+                    }
+                    if (combatKey != null && view.combatKey(combatKey)) return@onKeyEvent true
+                    val number = NUMBER_KEYS.indexOf(event.key)
                             when {
                                 event.key == Key.DirectionUp || event.key == Key.W -> panel.step(-1)
                                 event.key == Key.DirectionDown || event.key == Key.S -> panel.step(1)
@@ -203,6 +218,11 @@ fun WorldScreen(view: WorldView) {
                             }
                             changed()
                         }
+                        return@onKeyEvent true
+                    }
+                    // Ctrl tenuto para (in guardia).
+                    if ((event.key == Key.CtrlLeft || event.key == Key.CtrlRight) && view.guiding) {
+                        view.controls.blockKey = event.type == KeyEventType.KeyDown
                         return@onKeyEvent true
                     }
                     val move = MOVE_KEYS[event.key]
@@ -278,7 +298,10 @@ fun WorldScreen(view: WorldView) {
                                         view.controls.jump()
                                     } else if (rightDown) {
                                         if (view.hover(pointer.position.x, pointer.position.y)) changed()
-                                        view.moveButton(true)
+                                        view.rightPress(pointer.uptimeMillis)
+                                        changed()
+                                    } else if (view.combatPress(pointer.position.x, pointer.position.y, pointer.uptimeMillis)) {
+                                        pressed = null // (in guardia: para o colpisce, non è un clic)
                                         changed()
                                     } else if (view.press(pointer.position.x, pointer.position.y)) {
                                         pressed = null // (la barra della quantità: non è un clic)
@@ -289,6 +312,7 @@ fun WorldScreen(view: WorldView) {
                                 }
                                 PointerEventType.Release -> {
                                     if (!rightDown) view.moveButton(false)
+                                    if (!leftDown) view.leftRelease()
                                     if (view.slider != null) {
                                         view.release() // (il bottone della barra torna su, il cursore si lascia)
                                         changed()

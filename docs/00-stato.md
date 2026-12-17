@@ -36,6 +36,7 @@
 | 2026-12-13 | Sessione 5, blocco 1e-3: `AudioExtractor`, `--extract-only audio`, configurazione **estrai audio**, prova completa con l'audio (sette righe). Fine della sessione 5 | [Sessione 5](15-sessione-5-suoni-parlato-musica.md#blocco-1e-3-fatto-da-provare-con-prova-completa) |
 | 2026-12-15 | Documento della sessione 6 (filmati, armi, catalogo, `--extract`): 294 + 410 immagini dei filmati, 15 armi in `U8.EXE`; `--compare` tolto, prova sul telefono spostata alla fase 4 | [Sessione 6](16-sessione-6-filmati-armi-catalogo.md) |
 | 2026-12-15 | Sessione 6, blocco 1f-1: `Skf`, `FilmScreen`, `WeaponTable`; i due filmati e le 15 armi si leggono | [Sessione 6](16-sessione-6-filmati-armi-catalogo.md#blocco-1f-1-fatto) |
+| 2026-12-17 | Sessione 14, blocco 2h-5b: i comandi del combattimento nella finestra (scelta B: mouse dell'originale più F, G, Ctrl; C per l'arma), puntatore del gioco con la freccia rossa in guardia, scheda Tasti; 385 test. **Fine della sessione 14**: manca la prova del maintainer | [Sessione 14](24-sessione-14-combattimento.md#fine-della-sessione-14) |
 | 2026-12-17 | Sessione 14, blocco 2h-5a: in guardia l'arma impugnata si vede in mano all'Avatar, disegnata dove la mette WPNOVLAY.DAT come nell'originale; 378 test, prova completa 18 `[OK]` | [Sessione 14](24-sessione-14-combattimento.md#blocco-2h-5a-arma-disegnata-fatto) |
 | 2026-12-16 | Sessione 14, blocco 2h-4: il confronto col fork ha anche combattimento e mostri, le impronte di Avatar e salvataggi tornano uguali; `--run-combat` e **prova combattimento** (21 configurazioni): colpi, mostro dall'uovo, fame e cibo uguali al fork; prova completa con 11 passi e 18 righe; 376 test | [Sessione 14](24-sessione-14-combattimento.md#blocco-2h-4-fatto) |
 | 2026-12-16 | Sessione 14, blocco 2h-3: i mostri escono dalle uova in un posto libero, vengono messi via, lasciano il bottino; gli scheletri si rialzano; i corpi si frugano. Il confronto col fork torna uguale con il 2h-4 | [Sessione 14](24-sessione-14-combattimento.md#blocco-2h-3-fatto) |
@@ -106,7 +107,7 @@
 
 ## Prossimi passi
 
-1. Sessione 14 (combattimento), poi sessione 15 (morte e resurrezione, magie native, filmato finale, salvataggio rapido, tasti mancanti) e una prova lunga di una partita intera; poi fase 3 (italiano nel gioco), fase 4 (Android).
+1. Prova del maintainer della sessione 14 (passi in [Sessione 14](24-sessione-14-combattimento.md#fine-della-sessione-14)); poi sessione 15 (morte e resurrezione, magie native, esplosioni, bersaglio delle magie, filmato finale, salvataggio rapido, tasti mancanti) e una prova lunga di una partita intera; poi fase 3 (italiano nel gioco), fase 4 (Android).
 
 ## Decisioni aperte
 

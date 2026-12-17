@@ -12,6 +12,7 @@ import io.github.michelelopsdev.paganrebirth.engine.render.ScreenRect
 import io.github.michelelopsdev.paganrebirth.engine.render.SpriteSheet
 import io.github.michelelopsdev.paganrebirth.engine.render.WorldPainter
 import io.github.michelelopsdev.paganrebirth.engine.world.World.Companion.AVATAR
+import io.github.michelelopsdev.paganrebirth.engine.world.inCombat
 import io.github.michelelopsdev.paganrebirth.engine.world.overlay
 import io.github.michelelopsdev.paganrebirth.engine.world.container
 import io.github.michelelopsdev.paganrebirth.engine.world.isVoid
@@ -412,7 +413,11 @@ class WorldView(
         if (panel != null) return false // (con le Opzioni aperte il gioco è fermo)
         val live = liveSession() ?: return false
         if (menu.isOpen || peeking) return false // (con il menu aperto, o guardando un'altra mappa, il gioco è fermo)
-        val changed = live.update(seconds, controls::input)
+        val changed = live.update(seconds) { live.game?.avatar.let { a -> controls.input(a?.dir, a?.blocking() == true) } }
+        // Entrando in guardia la paperdoll si chiude (il DOS la chiude al primo colpo).
+        val fighting = fighting
+        if (fighting && !wasFighting) live.closeWindow(AVATAR)
+        wasFighting = fighting
         if (live.takeMapChange()) refreshView() // l'Avatar è su un'altra mappa: la vista va con lui
         // La vista va dove la porta il gioco quando la sua telecamera si sposta (l'Avatar, una scena); in mezzo si
         // può guardare in giro con i tasti.
@@ -496,6 +501,7 @@ class WorldView(
         grabbed = null
         carried = null
         if (slider != null || showing || panel != null) return true // (si trascina il cursore della barra, non la vista)
+        if (combatPressed) return true // (in guardia il sinistro para: non prende niente e non sposta la vista)
         if (controls.moveButton) return false // (il tasto che guida l'Avatar non prende le cose)
         val live = liveSession()?.takeIf { !menu.isOpen && !peeking && !it.overlay.blocking } ?: return false
         val (bx, by) = bufferPoint(x, y) ?: return false
@@ -512,6 +518,7 @@ class WorldView(
 
     /** Il mouse trascina di ([dx], [dy]) pixel della finestra: la finestra presa, o la cosa portata, lo segue. True se era loro. */
     fun dragBy(dx: Float, dy: Float): Boolean {
+        if (combatPressed) return true
         val zoom = lastFrame?.zoom ?: return grabbed != null || carried != null || slider != null
         slider?.let {
             sliderX += dx / zoom
@@ -554,6 +561,78 @@ class WorldView(
 
     /** Il pezzo di mondo dell'ultima immagine, con lo spaccato e gli atlanti (null prima della prima immagine). */
     private fun where(): ItemDrag.Where? = lastView?.let { ItemDrag.Where(it, cutaway, ::sheet) }
+
+    /** L'Avatar era in guardia all'ultimo aggiornamento. */
+    private var wasFighting = false
+
+    /** L'Avatar della partita che si guida è in guardia. */
+    val fighting: Boolean get() = guiding && liveSession()?.world?.inCombat(AVATAR) == true
+
+    /** Il sinistro è stato premuto in guardia: non è un clic né un trascinamento, fino a quando si lascia. */
+    private var combatPressed = false
+
+    /** Niente davanti al mondo: menu, Opzioni, filmato, barra, domanda o pagina aperta. */
+    private val worldFree: Boolean
+        get() = !menu.isOpen && panel == null && !showing && slider == null && liveSession()?.overlay?.blocking != true
+
+    /**
+     * Il sinistro premuto nel punto ([x], [y]) della finestra al tempo [now] (millisecondi): in guardia, fuori dalle
+     * finestre, para o colpisce (doppio clic) invece di guardare o prendere (WORLD.C). True se era suo.
+     */
+    fun combatPress(x: Float, y: Float, now: Long): Boolean {
+        val live = liveSession() ?: return false
+        if (!fighting || !worldFree) return false
+        val (bx, by) = bufferPoint(x, y) ?: return false
+        if (live.windowHit(bx, by) != null) return false
+        lastView?.let { controls.pointAt(bx, by, it.width, it.height) }
+        val a = live.game?.avatar
+        controls.combatLeftPress(now, a?.dir, a?.blocking() == true)
+        combatPressed = true
+        return true
+    }
+
+    /** Il sinistro lasciato: smette di parare. */
+    fun leftRelease() {
+        controls.leftRelease()
+        combatPressed = false
+    }
+
+    /**
+     * Il destro premuto al tempo [now]: un doppio clic sull'Avatar estrae o ripone l'arma, altrove in guardia calcia
+     * (allora non cammina); altrimenti tenuto fa camminare, come [moveButton].
+     */
+    fun rightPress(now: Long) {
+        if (guiding && worldFree && controls.rightPress(now, fighting)) return
+        moveButton(true)
+    }
+
+    /** C, F, G: arma, colpo, calcio (solo guidando l'Avatar, con il mondo libero). True se valeva. */
+    fun combatKey(what: Char): Boolean {
+        if (!guiding || !worldFree) return false
+        when (what) {
+            'C' -> controls.toggleCombat()
+            'F' -> controls.attack()
+            'G' -> controls.kick()
+            else -> return false
+        }
+        return true
+    }
+
+    /**
+     * Il fotogramma del puntatore del gioco (U8MOUSE.SHP) mentre si guida l'Avatar: la freccia blu verso dove andrebbe,
+     * rossa in guardia; null altrimenti (il puntatore del sistema).
+     */
+    fun pointerFrame(): Int? {
+        if (!guiding || !worldFree) return null
+        val (sector, reach) = controls.aimNow() ?: return null
+        return Controls.pointerFrame(sector, reach, fighting)
+    }
+
+    /** Quanti pixel della finestra fa un pixel del gioco nell'ultima immagine (1 prima della prima). */
+    fun lastZoom(): Float = lastFrame?.zoom ?: 1f
+
+    /** Gli atlanti dei puntatori del gioco (null se non sono stati estratti). */
+    val pointers: SpriteSheet? get() = cursors
 
     /** Il tasto destro del mouse premuto o lasciato: tenuto, l'Avatar va verso il puntatore; nel menu torna indietro. */
     fun moveButton(pressed: Boolean) {
@@ -694,7 +773,8 @@ class WorldView(
         val empty = if (isEmpty) " · niente da mostrare" else ""
         val live = when {
             peeking -> " · guardi la mappa com'è adesso, gioco fermo (Avatar nella mappa ${session.playMap}) · PagSu e PagGiù: altre mappe · Home o Esc: torna all'Avatar"
-            guiding -> " · tasto destro o frecce: cammina (Maiuscolo: corre) · Spazio o due tasti: salta · clic: guarda, doppio clic: usa · Esc: menu · J: diario"
+            fighting -> " · in guardia: doppio clic o F colpisce, sinistro o Ctrl para, doppio destro o G calcia · C o doppio destro sull'Avatar: riponi l'arma"
+            guiding -> " · C: arma · tasto destro o frecce: cammina (Maiuscolo: corre) · Spazio o due tasti: salta · clic: guarda, doppio clic: usa · Esc: menu · J: diario"
             liveSession() != null -> " · clic: guarda, doppio clic: usa · Esc: menu"
             else -> ""
         }

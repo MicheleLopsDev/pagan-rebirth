@@ -10,6 +10,11 @@ enum class Reach { SHORT, MEDIUM, LONG }
  * fork: con il tasto destro tenuto l'Avatar va verso il puntatore (vicino passi cauti, lontano corre); con le frecce o
  * WASD cammina, con Maiuscolo tenuto corre; Spazio o tutti e due i tasti del mouse saltano (fermo, camminando verso
  * dove va, correndo un salto in corsa). I tasti valgono più del mouse. Senza Compose, così si prova nei test.
+ *
+ * Il combattimento (docs/24, scelta 3.3.1 B), come `controls.rs` e `frame.rs` del fork: un doppio clic destro
+ * sull'Avatar (o C) estrae o ripone l'arma; in guardia un doppio clic sinistro colpisce, il sinistro tenuto para, un
+ * doppio clic destro lontano dall'Avatar calcia. Con il puntatore da un'altra parte rispetto a dove guarda l'Avatar,
+ * una pressione lo gira invece di parare o calciare. In più F colpisce, G calcia e Ctrl tenuto para, verso dove guarda.
  */
 class Controls {
     private var up = false
@@ -23,6 +28,29 @@ class Controls {
 
     /** Un salto chiesto e non ancora preso da un tick. */
     private var jumpAsked = false
+
+    /** Estrarre o riporre l'arma, colpire, calciare: chiesti e non ancora presi da un tick (col mouse: [byMouse]). */
+    private var combatAsked = false
+    private var attackAsked = false
+    private var kickAsked = false
+    private var byMouse = false
+
+    /** Girarsi verso il puntatore, chiesto da una pressione in guardia. */
+    private var faceAsked: Int? = null
+
+    /** Ctrl tenuto: para. */
+    var blockKey = false
+
+    /** Il sinistro tenuto in guardia: para. */
+    var blockButton = false
+        private set
+
+    /** Quando sono stati premuti l'ultimo sinistro in guardia e l'ultimo destro che può fare un doppio clic (-1: mai). */
+    private var lastLeft = -1L
+    private var lastRight = -1L
+
+    /** Tick in cui il destro tenuto non fa ancora camminare (si aspetta il secondo clic di un doppio). */
+    private var walkWait = 0
 
     /** Il puntatore in pixel del gioco dentro la vista, e le misure della vista; null se è fuori. */
     private var pointer: Pair<Int, Int>? = null
@@ -51,6 +79,77 @@ class Controls {
         jumpAsked = true
     }
 
+    /** C: estrae o ripone l'arma. */
+    fun toggleCombat() {
+        combatAsked = true
+    }
+
+    /** F: colpisce verso dove guarda (solo in guardia). */
+    fun attack() {
+        attackAsked = true
+        byMouse = false
+    }
+
+    /** G: calcia verso dove guarda (solo in guardia). */
+    fun kick() {
+        kickAsked = true
+        byMouse = false
+    }
+
+    /**
+     * Il sinistro premuto in guardia al tempo [now] (millisecondi): il secondo entro [DOUBLE_CLICK_MS] colpisce; il
+     * primo para finché è tenuto, o gira l'Avatar se il puntatore è da un'altra parte ([avatarDir], [blocking]).
+     */
+    fun combatLeftPress(now: Long, avatarDir: Int?, blocking: Boolean) {
+        val double = lastLeft >= 0 && now - lastLeft < DOUBLE_CLICK_MS
+        lastLeft = if (double) -1L else now
+        if (double) {
+            attackAsked = true
+            byMouse = true
+            return
+        }
+        val away = away(avatarDir, blocking)
+        if (away != null) faceAsked = away else blockButton = true
+    }
+
+    /** Il sinistro lasciato: non para più. */
+    fun leftRelease() {
+        blockButton = false
+    }
+
+    /**
+     * Il destro premuto al tempo [now]: il secondo entro [DOUBLE_CLICK_MS] sull'Avatar estrae o ripone l'arma, altrove
+     * in guardia ([inCombat]) calcia. True se era un doppio clic (allora non cammina). Sull'Avatar o in guardia il
+     * primo aspetta un poco prima di far camminare, così il secondo clic non diventa un passo.
+     */
+    fun rightPress(now: Long, inCombat: Boolean): Boolean {
+        val onAvatar = aimNow()?.second == Reach.SHORT
+        if (lastRight >= 0 && now - lastRight < DOUBLE_CLICK_MS) {
+            lastRight = -1L
+            walkWait = 0
+            if (onAvatar) {
+                combatAsked = true
+            } else if (inCombat) {
+                kickAsked = true
+                byMouse = true
+            }
+            return true
+        }
+        lastRight = if (onAvatar || inCombat) now else -1L
+        walkWait = if (onAvatar || inCombat) WALK_WAIT_TICKS else 0
+        return false
+    }
+
+    /** Dove punta il mouse adesso: (settore dello schermo, quanto è lontano); null se è fuori dalla vista. */
+    fun aimNow(): Pair<Int, Reach>? = pointer?.let { (x, y) -> aim(x, y, view.first, view.second) }
+
+    /** In guardia, la direzione del puntatore quando l'Avatar non guarda lì (non vicino a lui, non mentre para). */
+    private fun away(avatarDir: Int?, blocking: Boolean): Int? {
+        val (sector, reach) = aimNow() ?: return null
+        val d = facing(sector)
+        return d.takeIf { reach != Reach.SHORT && avatarDir != null && avatarDir != d && !blocking }
+    }
+
     /** Lascia tutto (la finestra ha perso il fuoco, si è cambiata mappa): l'Avatar si ferma. */
     fun release() {
         up = false
@@ -60,23 +159,67 @@ class Controls {
         shift = false
         moveButton = false
         jumpAsked = false
+        combatAsked = false
+        attackAsked = false
+        kickAsked = false
+        faceAsked = null
+        blockKey = false
+        blockButton = false
+        walkWait = 0
     }
 
-    /** Quello che vuole il giocatore adesso (chiesto una volta per tick: il salto si consuma qui). */
-    fun input(): AvatarInput {
+    /**
+     * Quello che vuole il giocatore adesso (chiesto una volta per tick: salto, arma, colpo e calcio si consumano qui).
+     * [avatarDir] e [blocking] dicono dove guarda l'Avatar e se para: un colpo o un calcio col mouse verso un'altra
+     * parte prima lo girano (frame.rs del fork).
+     */
+    fun input(avatarDir: Int? = null, blocking: Boolean = false): AvatarInput {
         val jump = jumpAsked
         jumpAsked = false
-        val keys = facingOf((if (right) 1 else 0) - (if (left) 1 else 0), (if (down) 1 else 0) - (if (up) 1 else 0))
-        if (keys != null) return AvatarInput(dir = keys, run = shift, jump = jump)
-        val p = pointer
-        if (moveButton && p != null) {
-            val (sector, reach) = aim(p.first, p.second, view.first, view.second)
-            return AvatarInput(dir = facing(sector), run = reach == Reach.LONG, careful = reach == Reach.SHORT, jump = jump)
+        val base = walking()
+        var attack = attackAsked
+        var kick = kickAsked
+        val block = blockKey || blockButton
+        var face = faceAsked
+        val mouse = byMouse
+        val combat = combatAsked
+        combatAsked = false
+        attackAsked = false
+        kickAsked = false
+        faceAsked = null
+        if (mouse && (attack || kick) && base.dir == null) {
+            away(avatarDir, blocking)?.let { d ->
+                face = d
+                kick = false
+            }
         }
-        return AvatarInput(run = shift, jump = jump)
+        return base.copy(jump = jump, combat = combat, attack = attack, kick = kick, block = block, face = face)
+    }
+
+    /** Il movimento: i tasti, altrimenti il destro tenuto verso il puntatore (dopo l'attesa di un doppio clic). */
+    private fun walking(): AvatarInput {
+        val keys = facingOf((if (right) 1 else 0) - (if (left) 1 else 0), (if (down) 1 else 0) - (if (up) 1 else 0))
+        if (keys != null) return AvatarInput(dir = keys, run = shift)
+        val p = pointer
+        if (walkWait > 0) walkWait--
+        if (moveButton && p != null && walkWait == 0) {
+            val (sector, reach) = aim(p.first, p.second, view.first, view.second)
+            return AvatarInput(dir = facing(sector), run = reach == Reach.LONG, careful = reach == Reach.SHORT)
+        }
+        return AvatarInput(run = shift)
     }
 
     companion object {
+        /** Un doppio clic: il secondo entro questo tempo (millisecondi), come DOUBLE_CLICK del fork. */
+        const val DOUBLE_CLICK_MS = 450L
+
+        /** I tick (1/30 di secondo) di un doppio clic: tanto aspetta il destro prima di far camminare. */
+        const val WALK_WAIT_TICKS = 14
+
+        /** Il fotogramma del puntatore (U8MOUSE.SHP): le frecce blu per settore e distanza, quelle rosse in guardia. */
+        fun pointerFrame(sector: Int, reach: Reach, combat: Boolean): Int =
+            if (combat) 25 + sector else reach.ordinal * 8 + sector
+
         /** Dove comincia la corsa (di lato, in su, in giù dal punto del puntatore), come nei 320 x 200 del DOS. */
         private val RUN_AT = Triple(151, 105, 77)
 
