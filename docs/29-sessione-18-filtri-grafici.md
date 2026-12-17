@@ -69,3 +69,23 @@ Fade e luminosità sono già nell'immagine del gioco (`FadePainter`, `brighten`)
 - `XbrTest` (3 test): zona piatta e scalini (la prova del Rust); **uguale al Rust** sul disegno di prova di 97x61 pixel con cerchi e diagonali (impronte dell'ingresso e dell'uscita scritte nel test); tempo su 700x450.
 - Controllo fatto una volta sola nel container, fuori dai test: un pezzo di 400x300 della mappa 3 vera dà la stessa impronta del Rust (`dd2532f5...`).
 - Tempo: circa **40 ms** per un'immagine di 700x450 (finestra di 1400x900 con zoom 2) su un solo core. A 30 immagini al secondo è troppo: nel blocco 18-2 l'ultima passata (la più cara) si divide a bande sui core del PC, come nel Rust.
+
+## Blocco 18-2 (fatto)
+
+- `Xbr` divide le ultime tre passate a bande; sul PC (`platformXbr`) le bande vanno insieme su tutti i core: **circa 13 ms** invece di 40 per 700x450 su 4 core, stesso risultato (provato in `XbrTest`).
+- `GameFilter.kt`: `PIXEL`, `XBR`, `CRT` (chiave `filtro`), `next()` per F2; `expect` di `platformXbr` e `drawCrt`.
+- `Crt.jvm.kt`: lo shader CRT in SkSL (porting di quello di `gpuscale.rs`), disegnato con un `Paint` di Skia nel rettangolo dell'immagine; se non si compila si disegna come Pixel.
+- `WorldView.render`: con xBR e zoom almeno 2 l'immagine passa da xBR; `ViewFrame` ha `picture` (quello che si mostra) e `filter`, mentre `buffer` e `zoom` restano quelli del gioco, così i clic cadono dove cadevano.
+- `WorldScreen`: F2 cambia filtro; il Canvas disegna con il filtro. Opzioni, scheda Grafica: riga **Filtro**; scheda Tasti: F2.
+- Test: `CrtTest` (lo shader si compila con Skia e scurisce tra le righe; per questo i test di `shared-ui` hanno Skia con il file nativo del sistema), `GameOptionsTest` con il filtro; **425 test**.
+- Schermate nei file del progetto: `immagini/filtri-pixel-xbr-crt.png` (lo stesso pezzo del filmato iniziale con Pixel, xBR e CRT) e `immagini/filtro-crt-finestra.png`.
+
+## Fine della sessione 18
+
+**La prova del maintainer** (quando torna dal gioco; vale con il programma dal codice, la versione di prova non ha ancora i filtri):
+
+1. Avvia la configurazione **finestra**.
+2. Premi **F2** più volte: il filtro passa da Pixel a xBR a CRT e di nuovo a Pixel. Con xBR i contorni diventano lisci, con CRT si vedono le righe e le strisce colorate del monitor.
+3. Apri le Opzioni (F1), scheda **Grafica**: la riga **Filtro** mostra quello scelto. Chiudi e riapri il gioco: il filtro resta.
+
+Se con CRT lo schermo resta come Pixel, lo shader non si è compilato sulla scheda video: basta dirlo.

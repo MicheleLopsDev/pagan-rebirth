@@ -36,17 +36,23 @@ class XbrTest {
         xbr.scale2x(src, W, H, out)
         assertEquals(OUTPUT_SHA256, sha(out))
         assertTrue(out.all { it ushr 24 == 0xFF }, "l'alfa resta pieno")
+        // A bande, su più core insieme: lo stesso risultato.
+        out.fill(0)
+        parallel(7).scale2x(src, W, H, out)
+        assertEquals(OUTPUT_SHA256, sha(out))
     }
+
+    private fun parallel(parts: Int) = Xbr(parts) { n, job -> java.util.stream.IntStream.range(0, n).parallel().forEach { job(it) } }
 
     @Test
     fun `una schermata grande si leviga in fretta`() {
         val (w, h) = 700 to 450
         val src = IntArray(w * h) { OPAQUE or ((it * 2654435761L).toInt() and 0x0F0F0F) }
         val out = IntArray(4 * w * h)
-        val xbr = Xbr()
+        val xbr = parallel(Runtime.getRuntime().availableProcessors())
         repeat(3) { xbr.scale2x(src, w, h, out) }
         val time = measureTime { xbr.scale2x(src, w, h, out) }
-        println("xBR 700x450: $time")
+        println("xBR 700x450 a bande: $time")
         assertTrue(time.inWholeMilliseconds < 500, "troppo lento: $time")
     }
 

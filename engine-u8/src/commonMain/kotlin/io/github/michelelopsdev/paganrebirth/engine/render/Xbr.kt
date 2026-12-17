@@ -14,8 +14,14 @@ import kotlin.math.abs
  * Per velocità, quello che serve a più pixel si calcola una volta per immagine: le differenze di colore tra vicini e,
  * per ogni quadrato di 2x2 pixel, quanto cambiano i colori lungo le sue due diagonali. I buffer restano da
  * un'immagine all'altra (un oggetto per chi disegna, non da usare da due thread insieme).
+ *
+ * [parts] e [inBands] dividono il lavoro a bande: `inBands(n, job)` chiama `job(0)`..`job(n-1)`, anche insieme su più
+ * core (sul PC, `jvmBands`); normalmente una banda dopo l'altra.
  */
-class Xbr {
+class Xbr(
+    private val parts: Int = 1,
+    private val inBands: (Int, (Int) -> Unit) -> Unit = { n, job -> for (k in 0 until n) job(k) },
+) {
     private var size = -1
     private var cols = IntArray(0)
     private var ys = IntArray(0)
@@ -61,14 +67,15 @@ class Xbr {
             ys[k] = ly; us[k] = lu; vs[k] = lv
         }
         // 2. le differenze tra vicini (fuori dalla griglia: 0)
-        for (k in 0 until n) {
+        val chunk = (n + parts - 1) / parts
+        inBands(parts) { part -> for (k in part * chunk until minOf(n, (part + 1) * chunk)) {
             right[k] = if (k + 1 < n) df(k, k + 1) else 0
             down[k] = if (k + pw < n) df(k, k + pw) else 0
             downRight[k] = if (k + pw + 1 < n) df(k, k + pw + 1) else 0
             downLeft[k] = if (k + pw - 1 < n) df(k, k + pw - 1) else 0
-        }
+        } }
         // 3. per quadrato di 2x2 (E F H I, per E): il cambio lungo le sue due diagonali, con i vicini paralleli
-        for (e in 0 until n) {
+        inBands(parts) { part -> for (e in part * chunk until minOf(n, (part + 1) * chunk)) {
             if (e < 2 * pw + 1 || e + 2 * pw + 2 >= n) continue
             val f = e + 1; val hh = e + pw
             val i = hh + 1; val b = e - pw; val d = e - 1
@@ -76,17 +83,20 @@ class Xbr {
             val h5 = hh + pw; val f4 = f + 1; val i4 = i + 1; val i5 = i + pw
             slash[e] = d(e, c) + d(e, g) + d(i, h5) + d(i, f4) + (d(hh, f) shl 2)
             backslash[e] = d(hh, d) + d(hh, i5) + d(f, i4) + d(f, b) + (d(e, i) shl 2)
-        }
+        } }
         // 4. i pixel nuovi
-        val out = IntArray(4)
         val row = 2 * w
-        for (y in 0 until h) for (x in 0 until w) {
-            fourPixels((y + 2) * pw + x + 2, out)
-            val o = 2 * y * row + 2 * x
-            dst[o] = out[0]
-            dst[o + 1] = out[1]
-            dst[o + row] = out[2]
-            dst[o + row + 1] = out[3]
+        val band = (h + parts - 1) / parts
+        inBands(parts) { part ->
+            val out = IntArray(4)
+            for (y in part * band until minOf(h, (part + 1) * band)) for (x in 0 until w) {
+                fourPixels((y + 2) * pw + x + 2, out)
+                val o = 2 * y * row + 2 * x
+                dst[o] = out[0]
+                dst[o + 1] = out[1]
+                dst[o + row] = out[2]
+                dst[o + row + 1] = out[3]
+            }
         }
     }
 

@@ -175,6 +175,11 @@ fun WorldScreen(view: WorldView) {
                         changed()
                         return@onKeyEvent true
                     }
+                    if (event.type == KeyEventType.KeyDown && event.key == Key.F2) {
+                        view.nextFilter()
+                        changed()
+                        return@onKeyEvent true
+                    }
                     if (event.type == KeyEventType.KeyDown && (event.key == Key.F7 || event.key == Key.F8)) {
                         // Salvataggio rapido e ricarica (F8 anche dopo la morte, con il menu aperto).
                         if (event.key == Key.F7) view.quickSave() else view.quickLoad()
@@ -382,15 +387,15 @@ fun WorldScreen(view: WorldView) {
                 },
         ) {
             val frame = remember(version, size) { if (size.width > 0 && size.height > 0) view.render(size.width, size.height) else null }
-            val image = remember(frame) { frame?.buffer?.toImageBitmap() }
+            val image = remember(frame) { frame?.picture?.toImageBitmap() }
             Canvas(Modifier.fillMaxSize()) {
                 if (frame == null || image == null) return@Canvas
-                drawImage(
-                    image,
-                    dstOffset = IntOffset(frame.offsetX.roundToInt(), frame.offsetY.roundToInt()),
-                    dstSize = IntSize((image.width * frame.zoom).roundToInt(), (image.height * frame.zoom).roundToInt()),
-                    filterQuality = FilterQuality.None,
-                )
+                val offset = IntOffset(frame.offsetX.roundToInt(), frame.offsetY.roundToInt())
+                // (Con xBR l'immagine è grande il doppio ma va nello stesso rettangolo.)
+                val dst = IntSize((frame.buffer.width * frame.zoom).roundToInt(), (frame.buffer.height * frame.zoom).roundToInt())
+                if (frame.filter != GameFilter.CRT || !drawCrt(image, offset, dst)) {
+                    drawImage(image, dstOffset = offset, dstSize = dst, filterQuality = FilterQuality.None)
+                }
             }
         }
     }

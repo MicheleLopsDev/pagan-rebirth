@@ -35,8 +35,11 @@ class GameOptionsTest {
 
     @Test
     fun `il file si rilegge uguale e i valori strani restano nei limiti`() {
-        val o = GameOptions(zoom = 3.5f, fullscreen = true, gamma = 1.4f, music = false, footsteps = false, volume = 0.55f, ambience = 0.3f, leftHanded = true, classicClimbing = false)
+        val o = GameOptions(zoom = 3.5f, fullscreen = true, gamma = 1.4f, music = false, footsteps = false, volume = 0.55f, ambience = 0.3f, leftHanded = true, classicClimbing = false, filter = GameFilter.CRT)
         assertEquals(o, GameOptions.parse(o.toText()))
+        assertEquals(GameFilter.XBR, GameOptions.parse("filtro = xbr").filter)
+        assertEquals(GameFilter.PIXEL, GameOptions.parse("filtro = boh").filter)
+        assertEquals(GameFilter.PIXEL, GameFilter.CRT.next(), "F2 ricomincia dal primo")
         val odd = GameOptions.parse("volume = 9\ngamma = 0\nzoom = -2\nnonsense\nwho = me\nclimbing = boh\n")
         assertEquals(GameOptions(volume = 1f, gamma = 0.3f, zoom = 0f), odd)
         assertNull(GameOptions().gammaTable(), "con gamma 1 niente da fare")

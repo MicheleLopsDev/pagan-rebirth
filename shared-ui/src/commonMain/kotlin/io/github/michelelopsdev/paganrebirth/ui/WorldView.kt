@@ -27,7 +27,15 @@ import io.github.michelelopsdev.paganrebirth.engine.world.root
 import kotlin.math.floor
 
 /** Un'immagine della vista: il buffer, dove va nella finestra (in pixel della finestra, anche negativo) e lo zoom. */
-class ViewFrame(val buffer: FrameBuffer, val offsetX: Float, val offsetY: Float, val zoom: Float)
+class ViewFrame(
+    val buffer: FrameBuffer,
+    val offsetX: Float,
+    val offsetY: Float,
+    val zoom: Float,
+    /** Quello che si mostra: [buffer], o la sua copia levigata grande il doppio (xBR); stesso rettangolo. */
+    val picture: FrameBuffer = buffer,
+    val filter: GameFilter = GameFilter.PIXEL,
+)
 
 /**
  * Lo stato della vista del mondo, senza Compose (docs/17-sessione-7-mondo-nella-finestra.md): mappa, telecamera,
@@ -178,6 +186,7 @@ class WorldView(
             OptionsPanel.Setting.ZOOM -> "x${Camera.ZOOMS[camera.zoomStep]}" + if (o.zoom == 0f) " (auto)" else ""
             OptionsPanel.Setting.FULLSCREEN -> on(o.fullscreen)
             OptionsPanel.Setting.BRIGHTNESS -> (kotlin.math.round(o.gamma * 10) / 10f).toString()
+            OptionsPanel.Setting.FILTER -> o.filter.label
             OptionsPanel.Setting.MUSIC -> on(o.music)
             OptionsPanel.Setting.VOLUME -> percent(o.volume)
             OptionsPanel.Setting.EFFECTS -> on(o.effects)
@@ -211,6 +220,7 @@ class WorldView(
             }
             OptionsPanel.Setting.FULLSCREEN -> o.copy(fullscreen = !o.fullscreen)
             OptionsPanel.Setting.BRIGHTNESS -> o.copy(gamma = by(o.gamma, 0.1f, 0.3f, 3f))
+            OptionsPanel.Setting.FILTER -> o.copy(filter = o.filter.next(if (d < 0) -1 else 1))
             OptionsPanel.Setting.MUSIC -> o.copy(music = !o.music)
             OptionsPanel.Setting.VOLUME -> o.copy(volume = by(o.volume, 0.05f, 0f, 1f))
             OptionsPanel.Setting.EFFECTS -> o.copy(effects = !o.effects)
@@ -305,14 +315,31 @@ class WorldView(
         panel?.draw(target, ::panelValue)
         drawPadPointer(target)
         gammaTable?.let { brighten(target, it) }
+        val picture = if (options.filter == GameFilter.XBR && zoom >= 2f) smooth(target) else target
         // Il rettangolo comincia a un pixel intero: lo spostamento rimette il centro nel mezzo della finestra.
         val exactLeft = camera.centreX - width / zoom / 2
         val exactTop = camera.centreY - height / zoom / 2
-        return ViewFrame(target, (view.x - exactLeft) * zoom, (view.y - exactTop) * zoom, zoom).also {
+        return ViewFrame(target, (view.x - exactLeft) * zoom, (view.y - exactTop) * zoom, zoom, picture, options.filter).also {
             lastFrame = it
             lastView = view
         }
     }
+
+    /** Il filtro xBR e l'immagine grande il doppio dove leviga (si creano la prima volta che servono). */
+    private val xbr by lazy { platformXbr() }
+    private var smoothed: FrameBuffer? = null
+
+    /** [target] levigata con xBR, grande il doppio. */
+    private fun smooth(target: FrameBuffer): FrameBuffer {
+        val big = smoothed?.takeIf { it.width == 2 * target.width && it.height == 2 * target.height }
+            ?: FrameBuffer(2 * target.width, 2 * target.height)
+        smoothed = big
+        xbr.scale2x(target.argb, target.width, target.height, big.argb)
+        return big
+    }
+
+    /** F2: il filtro dopo (e si scrive nelle opzioni). */
+    fun nextFilter() = changeOptions(options.copy(filter = options.filter.next()))
 
     /** Il mondo con finestre, frasi, domande e la cosa portata, nei colori del gioco. */
     private fun drawWorld(view: ScreenRect, target: FrameBuffer, live: GameSession?) {

@@ -37,6 +37,8 @@ data class GameOptions(
     val padSpeed: Float = 0.5f,
     val padDeadzone: Float = 0.2f,
     val padSwap: Boolean = false,
+    /** Il filtro grafico (docs/29): pixel, xBR o CRT. */
+    val filter: GameFilter = GameFilter.PIXEL,
 ) {
     /** Le righe del file, nell'ordine del fork. */
     fun toText(): String = buildString {
@@ -48,6 +50,7 @@ data class GameOptions(
         append("climbing = ${if (classicClimbing) "classic" else "enhanced"}\n")
         append("lingua = $language\n")
         append("pad = $pad\npad_velocita = ${fmt(padSpeed, 1)}\npad_zona_morta = ${fmt(padDeadzone, 2)}\npad_scambia = $padSwap\n")
+        append("filtro = ${filter.key}\n")
     }
 
     /** I 256 valori di ogni canale con la luminosità scelta (null con gamma 1: niente da fare). */
@@ -86,6 +89,7 @@ data class GameOptions(
                     "pad_velocita" -> o.copy(padSpeed = v.toFloatOrNull()?.coerceIn(0.1f, 1f) ?: o.padSpeed)
                     "pad_zona_morta" -> o.copy(padDeadzone = v.toFloatOrNull()?.coerceIn(0.05f, 0.5f) ?: o.padDeadzone)
                     "pad_scambia" -> o.copy(padSwap = on)
+                    "filtro" -> o.copy(filter = GameFilter.of(v))
                     else -> o
                 }
             }

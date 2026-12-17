@@ -31,5 +31,9 @@ kotlin {
         commonTest.dependencies {
             implementation(libs.kotlin.test)
         }
+        jvmTest.dependencies {
+            // Skia con il file nativo del sistema dove girano i test (CrtTest, docs/29).
+            implementation(compose.desktop.currentOs)
+        }
     }
 }
