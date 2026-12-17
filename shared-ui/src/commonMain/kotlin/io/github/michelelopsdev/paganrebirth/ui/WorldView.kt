@@ -303,6 +303,7 @@ class WorldView(
         film?.draw(target, ::font) ?: roll?.draw(target) ?: drawWorld(view, target, live)
         menu.draw(target)
         panel?.draw(target, ::panelValue)
+        drawPadPointer(target)
         gammaTable?.let { brighten(target, it) }
         // Il rettangolo comincia a un pixel intero: lo spostamento rimette il centro nel mezzo della finestra.
         val exactLeft = camera.centreX - width / zoom / 2
@@ -929,6 +930,32 @@ class WorldView(
     private fun liveSession(): GameSession? = session.takeIf { it.scripted }
 
     /** Il punto della finestra nel buffer dell'ultima immagine (pixel del gioco); null se non c'è ancora un'immagine. */
+    /** Il puntatore del pad (docs/27): disegnato da noi dove quello del sistema non si può mettere (che è nascosto). */
+    private fun drawPadPointer(target: FrameBuffer) {
+        if (!padInput.ownsPointer) return
+        val (x, y) = padInput.pointer
+        val (bx, by) = bufferPoint(x.toFloat(), y.toFloat()) ?: return
+        cursors?.draw(pointerFrame() ?: PAD_DOT, bx, by, false, target)
+    }
+
+    /** Il punto della finestra al centro del pixel ([bx], [by]) del buffer dell'ultima immagine. */
+    private fun windowPoint(bx: Int, by: Int): Pair<Float, Float>? {
+        val frame = lastFrame ?: return null
+        return (bx + 0.5f) * frame.zoom + frame.offsetX to (by + 0.5f) * frame.zoom + frame.offsetY
+    }
+
+    /** Il punto della finestra sull'Avatar (null se non si vede): R3 ci porta il puntatore del pad. */
+    fun avatarPoint(): Pair<Float, Float>? {
+        val s = liveSession()?.takeIf { guiding } ?: return null
+        val view = lastView ?: return null
+        val r = s.rectOf(AVATAR) ?: return null
+        return windowPoint(r.x + r.width / 2 - view.x, r.y + r.height / 2 - view.y)
+    }
+
+    /** La risposta [step] più in là di quella illuminata (la croce del pad): il punto della finestra su di lei. */
+    fun answerStep(step: Int): Pair<Float, Float>? =
+        liveSession()?.overlay?.answerStep(step)?.let { (bx, by) -> windowPoint(bx, by) }
+
     private fun bufferPoint(x: Float, y: Float): Pair<Int, Int>? {
         val frame = lastFrame ?: return null
         return floor((x - frame.offsetX) / frame.zoom).toInt() to floor((y - frame.offsetY) / frame.zoom).toInt()
@@ -995,6 +1022,9 @@ class WorldView(
     private fun sheet(shape: Int): SpriteSheet? = sheets.getOrPut(shape) { game.spriteSheet(shape, decode) }
 
     companion object {
+        /** Il puntatore del pad fuori dal gioco (menu, Opzioni): il puntino di U8MOUSE.SHP, come mouse::DOT del fork. */
+        const val PAD_DOT = 24
+
         /** Quanto si può andare oltre i bordi della mappa, in pixel del gioco. */
         const val MARGIN = 200
 

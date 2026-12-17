@@ -52,6 +52,14 @@ class DiaryBook(private val gumps: (Int) -> SpriteSheet?, private val fonts: (In
     }
 
     /** Esc mentre si scrive: si smette di scrivere. False se non si stava scrivendo. */
+    /** Scrivendo un nome vuoto, mette quello pronto per lo spazio che si scrive ([name]). True se l'ha messo. */
+    fun suggest(name: (Int) -> String): Boolean {
+        val (slot, text) = editing ?: return false
+        if (text.isNotBlank()) return false
+        editing = slot to name(slot)
+        return true
+    }
+
     fun stopTyping(): Boolean = (editing != null).also { editing = null }
 
     fun hover(x: Int, y: Int): Boolean {

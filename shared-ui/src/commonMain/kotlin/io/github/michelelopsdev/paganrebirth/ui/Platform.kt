@@ -19,3 +19,6 @@ expect fun gamePointerIcon(sheet: SpriteSheet, frame: Int, scale: Int): PointerI
 
 /** La lettura dei pad della piattaforma (sul PC GLFW di LWJGL); null se non c'è. Si chiama dal thread della finestra. */
 expect fun platformPads(): PadReader?
+
+/** Un puntatore del sistema invisibile (quando il puntatore è del pad, che si disegna da sé); null se non si può. */
+expect fun hiddenPointerIcon(): PointerIcon?

@@ -36,6 +36,7 @@
 | 2026-12-13 | Sessione 5, blocco 1e-3: `AudioExtractor`, `--extract-only audio`, configurazione **estrai audio**, prova completa con l'audio (sette righe). Fine della sessione 5 | [Sessione 5](15-sessione-5-suoni-parlato-musica.md#blocco-1e-3-fatto-da-provare-con-prova-completa) |
 | 2026-12-15 | Documento della sessione 6 (filmati, armi, catalogo, `--extract`): 294 + 410 immagini dei filmati, 15 armi in `U8.EXE`; `--compare` tolto, prova sul telefono spostata alla fase 4 | [Sessione 6](16-sessione-6-filmati-armi-catalogo.md) |
 | 2026-12-15 | Sessione 6, blocco 1f-1: `Skf`, `FilmScreen`, `WeaponTable`; i due filmati e le 15 armi si leggono | [Sessione 6](16-sessione-6-filmati-armi-catalogo.md#blocco-1f-1-fatto) |
+| 2026-12-17 | Sessione 17, blocco 17-3: il puntatore del pad disegnato dal gioco, A, X, RT, LT e R3 come il mouse, la croce sulle risposte, A nei menu, nome pronto nel diario; 421 test, prova completa 18 `[OK]`. **Sessione 17 finita nel codice** | [Sessione 17](27-sessione-17-il-pad.md#fine-della-sessione-17) |
 | 2026-12-17 | Sessione 17, blocco 17-2: i pad letti con LWJGL (GLFW); con il pad si cammina (stick e croce), si aprono zaino, paperdoll, menu e diario, si usano Opzioni e barra della quantità; quattro voci del pad nelle Opzioni; 418 test | [Sessione 17](27-sessione-17-il-pad.md#blocco-17-2-fatto) |
 | 2026-12-17 | Sessione 17, blocco 17-1: la logica del pad del fork in Kotlin (`Pad.kt`: tasti, legami, zona morta, camminata dallo stick, puntatore, un pad alla volta) con i suoi test; 413 test | [Sessione 17](27-sessione-17-il-pad.md#blocco-17-1-fatto) |
 | 2026-12-17 | Documento della sessione 17 (il pad sul PC, scelto dal maintainer prima della partita lunga, che diventa la sessione 18): logica del fork in Kotlin, lettura con LWJGL GLFW, blocchi 17-1..17-3, nessuna scelta per il maintainer | [Sessione 17](27-sessione-17-il-pad.md) |
@@ -123,7 +124,7 @@
 
 ## Prossimi passi
 
-1. Prova del maintainer delle sessioni 14 e 15 insieme (passi in [Sessione 15](25-sessione-15-magie-morte-e-fine.md#fine-della-sessione-15)); prova della sessione 16, l'italiano nel gioco (passi in [Sessione 16](26-sessione-16-italiano-nel-gioco.md#fine-della-sessione-16)); sessione 17 = il pad sul PC ([documento](27-sessione-17-il-pad.md)); poi sessione 18, una prova lunga di una partita intera; poi fase 4 (Android).
+1. Prova del maintainer delle sessioni 14 e 15 insieme (passi in [Sessione 15](25-sessione-15-magie-morte-e-fine.md#fine-della-sessione-15)); prova della sessione 16, l'italiano nel gioco (passi in [Sessione 16](26-sessione-16-italiano-nel-gioco.md#fine-della-sessione-16)); prova della sessione 17, il pad (passi in [Sessione 17](27-sessione-17-il-pad.md#fine-della-sessione-17)); poi sessione 18, una prova lunga di una partita intera; poi fase 4 (Android).
 
 ## Decisioni aperte
 

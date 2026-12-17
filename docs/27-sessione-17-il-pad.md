@@ -122,3 +122,27 @@ Se un blocco viene grosso si divide in due pezzi (a e b).
 - Opzioni, scheda Comandi: **Pad**, **Velocità del puntatore**, **Zona morta degli stick**, **Cammina con**; chiavi `pad`, `pad_velocita`, `pad_zona_morta`, `pad_scambia`. Scheda Tasti: la parte Pad.
 - Filmati e titoli: un tasto qualsiasi del pad li salta, come la tastiera (più semplice della regola del fork, che per i titoli vuole B, Start o Back).
 - **Test**: `PadPlayTest` con un pad finto sul gioco vero (lo stick e la croce fanno camminare; Y, LB, B, Start, Back; le Opzioni con la croce e le spalle; le chiavi nel file; senza pad niente cambia e il lettore vero non si rompe). Nel container GLFW parte con lo schermo finto e non trova pad. 418 test.
+
+## Blocco 17-3: fatto
+
+- **Il puntatore del pad**: lo stick destro (o il sinistro con *Cammina con: Stick destro*) lo muove, più veloce più si inclina; quando è del pad la freccia di sistema si nasconde e il gioco disegna il suo puntatore nell'immagine (la freccia verso dove andrebbe l'Avatar, rossa in guardia, il mirino; nei menu il puntino, fotogramma 24). Basta muovere il mouse per riprendersi la freccia.
+- **A** fa quello che fa il sinistro del mouse: clic guarda, due clic usano, tenuto e mosso trascina (cose e finestre), in guardia para e colpisce. **X** usa in una pressione (col mirino sceglie). **RT** è il destro (l'Avatar va verso il puntatore; in guardia calcia; sull'Avatar due volte l'arma). **LT** salta. **R3** porta il puntatore sull'Avatar.
+- **Risposte**: con una domanda la croce porta il puntatore da una risposta all'altra, A sceglie.
+- **Menu**: A prende la voce sotto il puntatore, la croce volta le pagine del diario, B, Start e Back tornano indietro. **Diario e nome**: il pad non scrive, quindi su un nome vuoto A mette un nome pronto (`Salvataggio N`, o `Avatar` per il nome) e un secondo A conferma.
+- Nuove funzioni piccole: `WorldView.avatarPoint`, `answerStep`, il disegno del puntatore del pad; `ScriptOverlay.answerStep`; `MenuBook.suggest` e `DiaryBook.suggest`; `hiddenPointerIcon()` in `Platform.kt`.
+- **Test**: `PadPlayTest` ora ha 8 test (in più: la croce sulle risposte e A; stick destro, R3, X sull'Avatar apre la paperdoll, RT tenuto, il mouse si riprende il puntatore; il diario con il nome pronto salva). 421 test, prova completa 18 `[OK]`. Schermata del puntatore del pad nei file del progetto (`immagini/puntatore-del-pad.png`).
+
+## Fine della sessione 17
+
+La sessione 17 è finita nel codice. La prova del maintainer, con un pad collegato al PC (Xbox, PlayStation o un altro che Windows riconosce):
+
+1. Allineare il repository (`git fetch` e `git reset --hard origin/main`) e lanciare **prova completa**: 421 test e 18 `[OK]`. Gradle scarica LWJGL la prima volta.
+2. Lanciare **finestra**: con il pad si salta il filmato, A sul libro sceglie la voce sotto il puntatore (che si muove con lo stick destro).
+3. Nella scena di Devon: la croce va sulle risposte, A sceglie.
+4. Dopo la scena: stick sinistro per camminare (poco, a metà, tutto), croce per camminare, LT per saltare, RT tenuto per andare verso il puntatore.
+5. Y zaino, LB paperdoll, B chiude, X su una cosa la usa, A tenuto su una cosa e stick destro per trascinarla, R3 puntatore sull'Avatar, L3 vista sull'Avatar.
+6. RB per l'arma, A colpisce e para, RT due volte calcia.
+7. Start menu, Back diario: A su uno spazio, A mette "Salvataggio N", A salva. Opzioni (F1 o dal menu): la croce, LB e RB, le quattro voci del pad nella scheda Comandi.
+8. Muovere il mouse: torna la freccia di sistema; mouse e tastiera funzionano come prima.
+
+Se il pad non fa niente: controllare la voce **Pad** nelle Opzioni; se ancora niente, dirlo all'assistente con il nome del pad.

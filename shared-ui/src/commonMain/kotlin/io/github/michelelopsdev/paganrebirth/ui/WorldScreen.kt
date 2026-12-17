@@ -116,7 +116,7 @@ fun WorldScreen(view: WorldView) {
         while (true) {
             val now = withFrameNanos { it }
             // Il pad (docs/27): letto a ogni immagine, prima del tick.
-            val padChanged = view.padInput.poll(now / 1_000_000, window.isWindowFocused)
+            val padChanged = view.padInput.poll(now / 1_000_000, window.isWindowFocused, size.width, size.height)
             if (view.update((now - last) / 1e9f) || padChanged) changed()
             last = now
         }
@@ -131,7 +131,10 @@ fun WorldScreen(view: WorldView) {
         val frameNow = remember(version) { view.pointerFrame() }
         val scale = remember(version, size) { view.lastZoom().roundToInt().coerceAtLeast(1) }
         val icons = remember(view) { HashMap<Pair<Int, Int>, PointerIcon?>() }
-        val icon = frameNow?.let { f -> icons.getOrPut(f to scale) { view.pointers?.let { gamePointerIcon(it, f, scale) } } }
+        // (Quando il puntatore è del pad, quello del sistema si nasconde: il gioco disegna il suo.)
+        val hidden = remember { hiddenPointerIcon() }
+        val icon = if (view.padInput.ownsPointer) hidden
+        else frameNow?.let { f -> icons.getOrPut(f to scale) { view.pointers?.let { gamePointerIcon(it, f, scale) } } }
         Box(
             Modifier.fillMaxSize()
                 .pointerHoverIcon(icon ?: PointerIcon.Default)
@@ -358,7 +361,13 @@ fun WorldScreen(view: WorldView) {
                                     lastClickTime = pointer.uptimeMillis
                                     if (view.click(pointer.position.x, pointer.position.y, double)) changed()
                                 }
-                                PointerEventType.Move -> if (view.hover(pointer.position.x, pointer.position.y)) changed()
+                                PointerEventType.Move -> {
+                                    // (Solo un movimento vero del mouse gli ridà il puntatore, non un evento rifatto da Compose.)
+                                    if (pointer.position != pointer.previousPosition || !view.padInput.ownsPointer) {
+                                        view.padInput.mouseMoved(pointer.position.x, pointer.position.y)
+                                    }
+                                    if (view.hover(pointer.position.x, pointer.position.y)) changed()
+                                }
                                 PointerEventType.Scroll -> {
                                     val delta = pointer.scrollDelta.y
                                     if (delta < 0) view.camera.zoomIn() else if (delta > 0) view.camera.zoomOut()

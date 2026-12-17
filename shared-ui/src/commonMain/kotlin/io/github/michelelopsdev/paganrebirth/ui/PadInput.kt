@@ -1,9 +1,11 @@
 package io.github.michelelopsdev.paganrebirth.ui
 
+import kotlin.math.hypot
+
 /**
  * Il pad nel gioco (docs/27), come `pad/app.rs` del fork: i suoi tasti e stick arrivano negli stessi posti di mouse e
- * tastiera (Opzioni, barra della quantità, menu, comandi, camminare), chiamando le funzioni di [view] che usano già
- * loro. La lettura del pad vero ([reader]) si apre alla prima immagine, dal thread della finestra.
+ * tastiera (Opzioni, barra della quantità, menu, risposte, comandi, camminare, puntatore), chiamando le funzioni di
+ * [view] che usano già loro. La lettura del pad vero ([reader]) si apre alla prima immagine, dal thread della finestra.
  */
 class PadInput(private val view: WorldView, private val reader: () -> PadReader?) {
     /** Lo stato del pad e le sue impostazioni (Opzioni). */
@@ -11,6 +13,26 @@ class PadInput(private val view: WorldView, private val reader: () -> PadReader?
 
     private var opened = false
     private var source: PadReader? = null
+
+    /** Il puntatore, in pixel della finestra: è del pad ([ownsPointer]) o del mouse, di chi l'ha mosso per ultimo. */
+    var pointer: Pair<Double, Double> = 0.0 to 0.0
+        private set
+    var ownsPointer = false
+        private set
+
+    /** Le misure della finestra all'ultima lettura, e quando è stata. */
+    private var width = 0
+    private var height = 0
+    private var lastPoll: Long? = null
+
+    /** A tenuto come il sinistro del mouse: dove è stato premuto, se è un clic (o un colpo in guardia), se trascina. */
+    private var leftAt: Pair<Double, Double>? = null
+    private var leftClick = false
+    private var dragging = false
+
+    /** L'ultimo clic di A (per il doppio clic): quando e dove. */
+    private var lastClick: Pair<Double, Double>? = null
+    private var lastClickTime = 0L
 
     /** Le impostazioni del pad dalle Opzioni. */
     fun apply(o: GameOptions) {
@@ -20,36 +42,51 @@ class PadInput(private val view: WorldView, private val reader: () -> PadReader?
         pad.swap = o.padSwap
     }
 
+    /** Il mouse si è mosso nel punto ([x], [y]) della finestra: il puntatore torna suo. */
+    fun mouseMoved(x: Float, y: Float) {
+        ownsPointer = false
+        pointer = x.toDouble() to y.toDouble()
+    }
+
     /**
-     * Quello che ha fatto il pad dall'ultima immagine, al tempo [now] (millisecondi), con la finestra che ha o no il
-     * fuoco ([focused]). True se c'è da ridisegnare.
+     * Quello che ha fatto il pad dall'ultima immagine, al tempo [now] (millisecondi), con la finestra di [w]×[h] pixel
+     * che ha o no il fuoco ([focused]). True se c'è da ridisegnare.
      */
-    fun poll(now: Long, focused: Boolean): Boolean {
+    fun poll(now: Long, focused: Boolean, w: Int = width, h: Int = height): Boolean {
+        width = w
+        height = h
         if (!opened) {
             opened = true
             source = reader()
         }
         val r = source ?: return false
+        val dt = lastPoll?.let { ((now - it) / 1000f).coerceIn(0f, 0.1f) } ?: 0f
+        lastPoll = now
         val (raw, sticks) = r.poll(pad.follow.pad)
         // Spento nelle Opzioni il pad non preme e non muove niente; i tasti tenuti si lasciano lo stesso.
         val passed = if (pad.on) raw else raw.filter { (_, e) -> e is Raw.Release || e == Raw.Gone }
-        return handle(pad.input(passed, sticks.takeIf { pad.on }, focused, now))
+        return handle(pad.input(passed, sticks.takeIf { pad.on }, focused, now), now, dt)
     }
 
-    /** Gli eventi del pad, con le regole del gioco. True se c'è da ridisegnare. */
-    fun handle(events: List<PadEvent>): Boolean {
+    /** Gli eventi del pad, con le regole del gioco, al tempo [now], [dt] secondi dopo l'ultima volta. */
+    fun handle(events: List<PadEvent>, now: Long = 0L, dt: Float = 0f): Boolean {
         var changed = false
         for (e in events) {
             when (e) {
                 is PadEvent.Press -> {
-                    press(e.btn)
+                    press(e.btn, now)
                     changed = true
                 }
-                is PadEvent.Release -> if (pad.held.remove(e.btn)) letGo(e.btn)
+                is PadEvent.Release -> if (pad.held.remove(e.btn)) {
+                    letGo(e.btn, now)
+                    changed = true
+                }
                 PadEvent.Gone -> {
-                    pad.held.toList().forEach(::letGo)
+                    pad.held.toList().forEach { letGo(it, now) }
                     pad.held.clear()
                     pad.stop()
+                    ownsPointer = false // (torna la freccia del sistema)
+                    changed = true
                 }
             }
         }
@@ -60,20 +97,71 @@ class PadInput(private val view: WorldView, private val reader: () -> PadReader?
             view.controls.padWalk = walk
             changed = true
         }
+        // Lo stick del puntatore: più si inclina più va veloce.
+        val s = pad.pointerStick()
+        if (s != Stick.STILL && width > 0 && height > 0) {
+            val (x, y) = pointer
+            point(movePointer(x, y, s, dt, pad.speed, width.toDouble(), height.toDouble()))
+            changed = true
+        }
         return changed || walk != null
     }
 
+    /** Il pad mette il puntatore nel punto [p] della finestra (A tenuto trascina quello che ha preso). */
+    private fun point(p: Pair<Double, Double>) {
+        val before = pointer
+        ownsPointer = true
+        pointer = p
+        view.hover(p.first.toFloat(), p.second.toFloat())
+        val start = leftAt?.takeIf { leftClick } ?: return
+        if (!dragging && hypot(p.first - start.first, p.second - start.second) > CLICK_SLOP) {
+            dragging = view.grab(start.first.toFloat(), start.second.toFloat())
+            if (dragging) view.dragBy((p.first - start.first).toFloat(), (p.second - start.second).toFloat())
+            else leftAt = null // (niente da prendere: non è più un clic)
+        } else if (dragging) {
+            view.dragBy((p.first - before.first).toFloat(), (p.second - before.second).toFloat())
+        }
+    }
+
+    private fun pointAt(p: Pair<Float, Float>?) {
+        if (p != null) point(p.first.toDouble() to p.second.toDouble())
+    }
+
     /** Un tasto lasciato la cui pressione era andata al gioco. */
-    private fun letGo(b: Btn) {
+    private fun letGo(b: Btn, now: Long) {
+        val x = pointer.first.toFloat()
+        val y = pointer.second.toFloat()
         when (val act = bind(b).act) {
             is Act.Walk -> pad.dpad(act.x, act.y, false)
+            Act.MouseLeft -> {
+                view.leftRelease()
+                val start = leftAt
+                leftAt = null
+                if (dragging) {
+                    dragging = false
+                    view.release()
+                } else if (start != null && leftClick) {
+                    val previous = lastClick
+                    val double = previous != null && now - lastClickTime <= Controls.DOUBLE_CLICK_MS &&
+                        hypot(pointer.first - previous.first, pointer.second - previous.second) <= CLICK_SLOP
+                    lastClick = if (double) null else pointer
+                    lastClickTime = now
+                    view.click(x, y, double)
+                }
+            }
+            Act.MouseRight, Act.MouseBoth -> view.moveButton(false)
             else -> Unit
         }
     }
 
-    private fun press(b: Btn) {
+    private fun press(b: Btn, now: Long) {
         val (_, act, nav) = bind(b)
-        if (view.tombstone) return view.closeTombstone().let {}
+        val x = pointer.first.toFloat()
+        val y = pointer.second.toFloat()
+        if (view.tombstone) {
+            view.closeTombstone()
+            return
+        }
         if (view.showing) return view.skipShow() // (un filmato o i titoli: un tasto li salta, come la tastiera)
         view.slider?.let { s ->
             when (nav) {
@@ -101,12 +189,47 @@ class PadInput(private val view: WorldView, private val reader: () -> PadReader?
             return
         }
         if (view.menu.isOpen) {
-            if (nav == Nav.Back) view.escape()
+            // Il libro: A prende la voce sotto il puntatore (o conferma il nome, pronto se vuoto), la croce volta le
+            // pagine del diario, B, Start e Back tornano indietro.
+            when (nav) {
+                Nav.Back -> view.escape()
+                Nav.Accept -> if (view.menu.typing) {
+                    if (!view.menu.suggest()) view.menuYes()
+                } else {
+                    view.click(x, y, false)
+                    view.menu.suggest()
+                }
+                is Nav.Step -> view.menuTurn(nav.by)
+                null -> Unit
+            }
             return
         }
-        if (act is Act.Walk) pad.dpad(act.x, act.y, true)
+        if (act is Act.Walk) {
+            // Con una domanda la croce porta il puntatore sulle risposte; altrimenti cammina.
+            if (view.asking) return pointAt(view.answerStep(act.x + act.y))
+            pad.dpad(act.x, act.y, true)
+        }
         pad.held += b
-        if (act is Act.Key) command(act.command)
+        when (act) {
+            is Act.Key -> command(act.command)
+            Act.MouseLeft -> {
+                leftAt = pointer
+                dragging = false
+                // (In guardia A para e, due volte, colpisce: non è un clic né un trascinamento.)
+                leftClick = !view.combatPress(x, y, now)
+            }
+            Act.MouseRight -> {
+                view.hover(x, y)
+                view.rightPress(now)
+            }
+            Act.MouseBoth -> if (view.guiding && !view.asking) {
+                view.moveButton(true)
+                view.controls.jump()
+            }
+            Act.Use -> view.click(x, y, true) // (col mirino sceglie)
+            Act.Home -> pointAt(view.avatarPoint())
+            is Act.Walk -> Unit
+        }
     }
 
     /** Un comando della tastiera dato dal pad. */
@@ -120,5 +243,10 @@ class PadInput(private val view: WorldView, private val reader: () -> PadReader?
             PadCommand.DIARY -> view.diary()
             PadCommand.RECENTRE -> view.backToAvatar()
         }
+    }
+
+    private companion object {
+        /** Di quanto (pixel della finestra) si può muovere il puntatore in un clic: di più è un trascinamento. */
+        const val CLICK_SLOP = 8.0
     }
 }

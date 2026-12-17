@@ -41,3 +41,8 @@ actual fun gamePointerIcon(sheet: SpriteSheet, frame: Int, scale: Int): PointerI
 }
 
 actual fun platformPads(): PadReader? = GlfwPads.open()
+
+actual fun hiddenPointerIcon(): PointerIcon? = runCatching {
+    val image = BufferedImage(1, 1, BufferedImage.TYPE_INT_ARGB)
+    PointerIcon(Toolkit.getDefaultToolkit().createCustomCursor(image, Point(0, 0), "u8-hidden"))
+}.getOrNull()

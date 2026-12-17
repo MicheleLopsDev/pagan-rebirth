@@ -17,6 +17,11 @@ import kotlin.test.assertTrue
  * niente).
  */
 class PadPlayTest {
+    private companion object {
+        const val WIDTH = 640
+        const val HEIGHT = 400
+    }
+
     private val folder = File("../games/u8/estratto")
 
     /** Un pad finto: i tasti da premere e lasciare alla prossima lettura, e i suoi stick. */
@@ -31,10 +36,20 @@ class PadPlayTest {
         }
     }
 
-    private fun view(pad: FakePad): WorldView? {
+    /** Una cartella dei salvataggi in memoria. */
+    private class Memory : SaveFolder {
+        val files = HashMap<String, ByteArray>()
+        override fun exists(name: String) = name in files
+        override fun read(name: String) = files[name]
+        override fun write(name: String, bytes: ByteArray) {
+            files[name] = bytes
+        }
+    }
+
+    private fun view(pad: FakePad, saves: SaveFolder? = null): WorldView? {
         if (!folder.resolve("catalog.json").isFile) return null
         val opening = ExtractedGame.open { folder.resolve(it).takeIf(File::isFile)?.readBytes() }
-        return WorldView((opening as Opening.Ready).game, pads = { pad })
+        return WorldView((opening as Opening.Ready).game, saves = saves, pads = { pad }).also { it.render(WIDTH, HEIGHT) }
     }
 
     private var now = 0L
@@ -42,8 +57,9 @@ class PadPlayTest {
     /** Un'immagine: il pad letto, poi un tick. */
     private fun WorldView.frame() {
         now += 33
-        padInput.poll(now, focused = true)
+        padInput.poll(now, focused = true, WIDTH, HEIGHT)
         update(GameSession.TICK)
+        render(WIDTH, HEIGHT)
     }
 
     private fun WorldView.run(seconds: Float) = repeat((seconds * 30).toInt()) { frame() }
@@ -149,6 +165,65 @@ class PadPlayTest {
         assertEquals(1, panel.tab)
         view.tap(pad, Btn.B)
         assertNull(view.panel, "B chiude le Opzioni")
+    }
+
+    @Test
+    fun `la croce porta il puntatore sulle risposte e A sceglie`() {
+        val pad = FakePad()
+        val view = view(pad) ?: return
+        assertTrue(view.until(60) { view.asking }, "Devon fa la sua domanda")
+        view.tap(pad, Btn.D_DOWN)
+        assertTrue(view.padInput.ownsPointer, "il puntatore è del pad")
+        view.tap(pad, Btn.D_DOWN)
+        view.tap(pad, Btn.A)
+        assertTrue(!view.asking, "A sulla seconda risposta (Goodbye.) chiude la domanda")
+        assertTrue(view.until(120) { view.session.game?.inStasis() == false && view.session.overlay.isEmpty }, "la scena finisce")
+    }
+
+    @Test
+    fun `lo stick destro muove il puntatore, R3 lo porta sull'Avatar, X lo usa, il mouse se lo riprende`() {
+        val pad = FakePad()
+        val view = view(pad) ?: return
+        view.free()
+        view.tap(pad, Btn.A) // (si segue questo pad; un clic nel vuoto)
+        val start = view.padInput.pointer
+        pad.right = Stick(1f, 0f)
+        view.run(0.3f)
+        pad.right = Stick.STILL
+        view.frame()
+        assertTrue(view.padInput.ownsPointer)
+        assertTrue(view.padInput.pointer.first > start.first + 50, "a destra: ${view.padInput.pointer}")
+        view.tap(pad, Btn.R3)
+        val (ax, ay) = assertNotNull(view.avatarPoint())
+        assertEquals(ax.toDouble() to ay.toDouble(), view.padInput.pointer, "R3: sull'Avatar")
+        view.tap(pad, Btn.X)
+        view.run(0.5f)
+        assertTrue(AVATAR in view.session.windows!!.items(), "X sull'Avatar: la sua paperdoll")
+        pad.queued += Raw.Press(Btn.RT)
+        view.frame()
+        assertTrue(view.controls.moveButton, "RT tenuto: come il destro del mouse")
+        pad.queued += Raw.Release(Btn.RT)
+        view.frame()
+        assertTrue(!view.controls.moveButton)
+        view.padInput.mouseMoved(10f, 10f)
+        assertTrue(!view.padInput.ownsPointer, "il mouse se lo riprende")
+    }
+
+    @Test
+    fun `nel diario il pad mette un nome pronto e A salva`() {
+        val pad = FakePad()
+        val saves = Memory()
+        val view = view(pad, saves) ?: return
+        view.free()
+        view.tap(pad, Btn.BACK)
+        assertTrue(view.menu.isOpen, "il diario")
+        view.menuNumber(2) // (lo spazio 1, come se A l'avesse preso sotto il puntatore; lo 0 è "The Beginning")
+        assertTrue(view.menu.typing, "si scrive il nome")
+        view.tap(pad, Btn.A)
+        assertEquals("${MenuBook.SAVE_NAME} 1", view.menu.diary.editing?.second, "il nome pronto")
+        view.tap(pad, Btn.A)
+        assertTrue(!view.menu.isOpen, "salvato, il libro si chiude")
+        assertTrue(saves.files.isNotEmpty(), "c'è il salvataggio")
     }
 
     @Test

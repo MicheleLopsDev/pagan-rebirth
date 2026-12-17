@@ -160,6 +160,15 @@ class MenuBook(
         }
     }
 
+    /**
+     * Il pad non scrive: se il nome da scrivere (un salvataggio, l'Avatar) è vuoto, ne mette uno pronto, che A poi
+     * conferma, come il fork. True se l'ha messo.
+     */
+    fun suggest(): Boolean {
+        if (page == Page.NAME) return name.isBlank().also { if (it) name = AVATAR_NAME }
+        return inDiary && diary.suggest { slot -> "$SAVE_NAME $slot" }
+    }
+
     fun backspace() {
         when {
             page == Page.NAME -> name = name.dropLast(1)
@@ -280,6 +289,10 @@ class MenuBook(
     private fun size(gump: Int): Pair<Int, Int> = gumps(gump)?.frames?.getOrNull(0)?.let { it.width to it.height } ?: (0 to 0)
 
     companion object {
+        /** I nomi pronti del pad (vedi [suggest]). */
+        const val SAVE_NAME = "Salvataggio"
+        const val AVATAR_NAME = "Avatar"
+
         /** I gump di U8GUMPS.FLX: il libro, il logo, le voci (il fotogramma 2k è la voce k, 2k + 1 la stessa illuminata). */
         const val BOOK = 35
         const val LOGO = 32
