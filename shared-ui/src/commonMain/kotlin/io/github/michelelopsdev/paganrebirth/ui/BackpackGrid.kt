@@ -194,12 +194,12 @@ object BackpackGrid {
     /**
      * Disegna la finestra in ([x], [y]) alla pagina [page] di [pages]: lo zaino allargato, le caselle incavate, le cose
      * ([pictures]: il disegno della prima cosa di una casella), i posti fissi vuoti in trasparenza ([hints]), i numeri
-     * ([counts]: quante cose ci sono, scritte da [number]) e le frecce.
+     * ([counts]: quante cose ci sono, scritte da [number]) e le frecce con il numero di pagina (scritto da [words]).
      */
     fun draw(
         target: FrameBuffer, image: IntArray, x: Int, y: Int, page: Int, pages: Int,
         piles: List<Pile>, pictures: (Int) -> FramePixels?, counts: (Pile) -> Int,
-        hints: (Int, Int) -> FramePixels?, number: (String) -> FrameBuffer?,
+        hints: (Int, Int) -> FramePixels?, number: (String) -> FrameBuffer?, words: (String) -> FrameBuffer? = number,
     ) {
         for (py in 0 until HEIGHT) for (px in 0 until WIDTH) {
             val c = image[py * WIDTH + px]
@@ -252,7 +252,7 @@ object BackpackGrid {
         }
         arrow(x + WIDTH / 2 - ARROW_DX, -1, page > 0)
         arrow(x + WIDTH / 2 + ARROW_DX, 1, page + 1 < pages)
-        number("${page + 1} - $pages")?.let { put(target, it, x + (WIDTH - it.width) / 2, mid - it.height / 2) } // (i caratteri del gioco non hanno "/")
+        words("${page + 1} - $pages")?.let { put(target, it, x + (WIDTH - it.width) / 2, mid - it.height / 2) } // (i caratteri del gioco non hanno "/")
     }
 
     private fun potionSlot(s: Int) = s in POTION_SLOTS until POTION_SLOTS + QUICK_FRAMES.size

@@ -54,3 +54,22 @@ Prova completa 18 [OK].
 
 - `shared-ui/BackpackGrid.kt`: `slotOf`/`spotOf` (la casella nella posizione), `keptSlot`, `piles`, `freeSlot`, `pages`, `stretch` (lo zaino allargato), `hit`, `draw` (caselle, cose rimpicciolite, posti fissi in trasparenza, numeri, frecce).
 - `BackpackGridTest` (3).
+
+## Blocco 39-2 (fatto)
+
+- `GumpWindows`: `gridFor` (lo zaino dell'Avatar con l'opzione), misura, disegno, `hit`, `itemRect`/`itemAt`, `dropTarget` (`gridDrop`: in una borsa nella casella, nella casella libera, se no nella prima libera), `turnPage`; la pagina mostrata per finestra. Le pile mettono insieme le cose uguali (specie, figura che dice cos'è, qualità, segni che contano), non i contenitori né le cose a quantità.
+- `GameSession.windowClick`: le frecce girano pagina.
+- Opzione **Inventario migliore** (`inventario_migliore`, accesa) nella scheda Gioco. Tasti **1-5** (`WorldView.quickPotion`), scritti anche nella scheda Tasti; azione del pad **"Pozione di salute"** (gialla, se no rossa).
+- Il numero di pagina si scrive con i caratteri dei nomi della paperdoll (quelli dei numeri non hanno il trattino).
+- `InventoryGridTest`; schermata `immagini/inventario-migliore.png`. 511 test, prova completa 18 [OK].
+
+## Fine della sessione 39
+
+Per la prova del maintainer:
+
+1. **Prova completa**: deve dare 18 [OK].
+2. **I** apre lo zaino grande a caselle: le monete nella prima casella, le pozioni con il tasto nella riga in basso con il numero e il tasto.
+3. Due cose uguali stanno in una casella con il numero; trascinata su una casella libera, la pila ci va e ci resta anche dopo aver salvato e caricato.
+4. Quando le 18 caselle libere della prima pagina sono piene, le frecce sulla tasca girano pagina.
+5. **1-5** bevono le pozioni; sul pad metti "Pozione di salute" su un tasto nella scheda Comandi.
+6. Spenta l'opzione **Inventario migliore** (scheda Gioco), lo zaino torna quello originale, con le cose disposte a griglia.

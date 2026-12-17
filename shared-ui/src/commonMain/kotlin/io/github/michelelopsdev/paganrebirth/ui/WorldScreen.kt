@@ -303,6 +303,10 @@ fun WorldScreen(view: WorldView) {
                         if (view.answer(number)) changed()
                         return@onKeyEvent true
                     }
+                    if (number in 0 until 5 && view.quickPotion(number)) { // (docs/51: le pozioni con il tasto)
+                        changed()
+                        return@onKeyEvent true
+                    }
                     val step = STEP
                     when (event.key) {
                         Key.DirectionLeft, Key.A -> view.move(-step, 0)

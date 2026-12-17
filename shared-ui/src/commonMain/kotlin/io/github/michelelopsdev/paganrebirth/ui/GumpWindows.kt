@@ -73,6 +73,72 @@ class GumpWindows(
 
     private val wins = mutableListOf<Win>()
 
+    /** Il contenitore si mostra a caselle (docs/51: lo zaino dell'Avatar con l'inventario migliore). */
+    var gridFor: (Int) -> Boolean = { false }
+
+    /** La pagina mostrata da ogni finestra a caselle, e lo zaino allargato (fatto una volta per disegno dello zaino). */
+    private val pages = HashMap<Int, Int>()
+    private val stretched = HashMap<Int, IntArray?>()
+
+    /** Lo zaino allargato della finestra [w], se si mostra a caselle (null: come l'originale). */
+    private fun gridImage(w: Win): IntArray? {
+        if (!gridFor(w.item)) return null
+        return stretched.getOrPut(w.gump) { BackpackGrid.stretch(gumps(w.gump)?.framePixels(0)) }
+    }
+
+    /** Le cose della finestra a caselle per casella, e la pagina mostrata (tenuta fra quelle che ci sono). */
+    private fun gridPiles(world: World, w: Win): List<BackpackGrid.Pile> =
+        BackpackGrid.piles(contents(world, w).mapNotNull { id -> world.get(id)?.let { id to it } }, ::alike)
+
+    private fun pageOf(w: Win, piles: List<BackpackGrid.Pile>): Int =
+        (pages[w.item] ?: 0).coerceIn(0, BackpackGrid.pages(piles) - 1).also { pages[w.item] = it }
+
+    /** Due cose stanno sulla stessa pila: uguali in specie, figura (quella che dice cos'è), qualità e segni che contano. */
+    private fun alike(a: MapItem, b: MapItem): Boolean {
+        fun pileable(it: MapItem): Boolean {
+            val f = typeFlags[it.shape].family
+            return it.npc == 0 && f != ShapeFamily.CONTAINER && f != ShapeFamily.QUANTITY && f != ShapeFamily.REAGENT
+        }
+        return a.shape == b.shape && kindFrame(a) == kindFrame(b) && a.quality == b.quality &&
+            a.flags and KIND_FLAGS == b.flags and KIND_FLAGS && pileable(a) && pileable(b)
+    }
+
+    /** La parte della figura che dice cos'è: le cose animate nel mondo si fermano su una figura qualsiasi. */
+    private fun kindFrame(it: MapItem): Int {
+        val si = typeFlags[it.shape]
+        val data = si.animData
+        return when (si.animType) {
+            1, 3, 6 -> if (data > 1) it.frame / data else if (si.animType == 6) (if (it.frame != 0) 1 else 0) else 0
+            2, 4 -> 0
+            else -> it.frame
+        }
+    }
+
+    /** La finestra a caselle [index] nel punto ([x], [y]): con il clic su una freccia gira pagina. True se era su una freccia. */
+    fun turnPage(world: World, index: Int, x: Int, y: Int): Boolean {
+        val w = wins.getOrNull(index) ?: return false
+        val image = gridImage(w) ?: return false
+        val piles = gridPiles(world, w)
+        val page = pageOf(w, piles)
+        val by = when (BackpackGrid.hit(image, x - w.x, y - w.y, page)) {
+            BackpackGrid.Hit.Back -> -1
+            BackpackGrid.Hit.Next -> 1
+            else -> return false
+        }
+        pages[w.item] = (page + by).coerceIn(0, BackpackGrid.pages(piles) - 1)
+        return true
+    }
+
+    /** La pila (e la sua casella) di [id] nella finestra a caselle in cui sta, se è sulla pagina mostrata. */
+    private fun gridSpot(world: World, id: Int): Pair<Win, BackpackGrid.Pile>? {
+        val parent = world.container(id) ?: return null
+        val w = wins.lastOrNull { it.item == parent } ?: return null
+        if (gridImage(w) == null) return null
+        val piles = gridPiles(world, w)
+        val pile = piles.firstOrNull { id in it.ids } ?: return null
+        return (w to pile).takeIf { pile.slot / BackpackGrid.PER_PAGE == pageOf(w, piles) }
+    }
+
     /** Dov'era ogni finestra quando si è chiusa: si riapre lì (l'originale le riapriva sempre da capo). */
     private val spots = HashMap<Spot, Pair<Int, Int>>()
 
@@ -99,7 +165,7 @@ class GumpWindows(
             return
         }
         val spot = spotOf(world, item)
-        val (w, h) = size(gump)
+        val (w, h) = if (gridFor(item)) BackpackGrid.WIDTH to BackpackGrid.HEIGHT else size(gump)
         fun inView(x: Int, y: Int) = maxOf(minOf(x, vw - w), 0) to maxOf(minOf(y, vh - h), 0)
         fun free(at: Pair<Int, Int>) = wins.all { it.x to it.y != at }
         spots[spot]?.let { (x, y) -> inView(x, y) }?.takeIf(::free)?.let { (x, y) ->
@@ -112,9 +178,9 @@ class GumpWindows(
         val parent = parentId?.let { p -> wins.firstOrNull { it.item == p } }
         val top = parent ?: wins.lastOrNull()
         if (top != null) {
-            val (tw, th) = size(top.gump)
+            val (tw, th) = size(top)
             fun clear(x: Int, y: Int) = wins.all { o ->
-                val (ow, oh) = size(o.gump)
+                val (ow, oh) = size(o)
                 x + w <= o.x || o.x + ow <= x || y + h <= o.y || o.y + oh <= y
             }
             fun fits(p: Pair<Int, Int>) = p.first >= 0 && p.second >= 0 && p.first + w <= vw && p.second + h <= vh && clear(p.first, p.second)
@@ -168,6 +234,10 @@ class GumpWindows(
 
     /** Dove si disegna una cosa dentro una finestra aperta (pixel della vista): per le frasi sopra le cose in una borsa. */
     fun itemRect(world: World, id: Int): ScreenRect? {
+        gridSpot(world, id)?.let { (w, pile) ->
+            val (sx, sy) = BackpackGrid.slotCorner(pile.slot)
+            return ScreenRect(w.x + sx, w.y + sy, BackpackGrid.SLOT, BackpackGrid.SLOT)
+        }
         val it = world.get(id) ?: return null
         val look = lookOf(world, id) ?: return null
         val f = sheets(it.shape)?.frames?.getOrNull(look.frame)?.takeUnless { it.isEmpty } ?: return null
@@ -188,7 +258,13 @@ class GumpWindows(
     }
 
     /** Il punto di aggancio di una cosa dentro una finestra aperta (pixel della vista); null se non si vede in una finestra. */
-    fun itemAt(world: World, id: Int): Pair<Int, Int>? = lookOf(world, id)?.let { it.x to it.y }
+    fun itemAt(world: World, id: Int): Pair<Int, Int>? {
+        gridSpot(world, id)?.let { (w, pile) ->
+            val (sx, sy) = BackpackGrid.slotCorner(pile.slot)
+            return w.x + sx + BackpackGrid.SLOT / 2 to w.y + sy + BackpackGrid.SLOT / 2
+        }
+        return lookOf(world, id)?.let { it.x to it.y }
+    }
 
     /**
      * Cosa farebbe la cosa [dropped] lasciata con il puntatore in ([x], [y]): su una borsa in una finestra, dentro la
@@ -196,6 +272,7 @@ class GumpWindows(
      * presa; tenuto dentro l'area); sulla paperdoll, indossata. Null se il punto non è sopra una finestra (va sulla mappa).
      */
     fun dropTarget(world: World, x: Int, y: Int, at: Pair<Int, Int>, dropped: Int): Drop? {
+        gridDrop(world, x, y, dropped)?.let { return it }
         val w = when (val hit = hit(world, x, y) ?: return null) {
             is Hit.Item -> {
                 if (hit.id != dropped && world.holds(hit.id) && world.get(hit.id)?.npc == 0) return Drop.Into(hit.id, STOW_AT)
@@ -210,6 +287,35 @@ class GumpWindows(
         return Drop.Into(w.item, (at.first - w.x - a[0]).coerceIn(0, a[2]) to (at.second - w.y - a[1]).coerceIn(0, a[3]))
     }
 
+    /**
+     * Lasciata sulla finestra a caselle più in alto nel punto ([x], [y]): in una borsa che sta in una casella, nella
+     * casella se è libera (o è già la sua), se no nella prima libera; null se lì non c'è una finestra a caselle.
+     */
+    private fun gridDrop(world: World, x: Int, y: Int, dropped: Int): Drop? {
+        val i = topWindow(world, x, y) ?: return null
+        val w = wins[i]
+        val image = gridImage(w) ?: return null
+        val piles = gridPiles(world, w)
+        val slot = (BackpackGrid.hit(image, x - w.x, y - w.y, pageOf(w, piles)) as? BackpackGrid.Hit.Slot)?.slot
+        val pile = piles.firstOrNull { it.slot == slot }
+        val first = pile?.ids?.first()
+        if (first != null && first != dropped && world.holds(first) && world.get(first)?.npc == 0) return Drop.Into(first, STOW_AT)
+        val mine = world.container(dropped) == w.item
+        val spot = when {
+            slot != null && slot < BackpackGrid.PER_PAGE * BackpackGrid.MAX_PAGES && (pile == null || dropped in pile.ids) -> BackpackGrid.spotOf(slot)
+            slot == null && mine -> world.get(dropped)?.let { it.x to it.y } ?: STOW_AT // (accanto alle caselle: resta dov'è)
+            else -> STOW_AT // (nella prima casella libera)
+        }
+        return Drop.Into(w.item, spot)
+    }
+
+    /** La finestra più in alto (il suo posto nell'elenco) nel punto ([x], [y]), se c'è. */
+    private fun topWindow(world: World, x: Int, y: Int): Int? = when (val h = hit(world, x, y)) {
+        is Hit.Window -> h.index
+        is Hit.Item -> world.container(h.id)?.let { p -> wins.indexOfLast { it.item == p } }?.takeIf { it >= 0 }
+        else -> null
+    }
+
     /** La cosa più in alto nel punto ([x], [y]): l'indicatore, una cosa dentro una finestra, o una finestra. */
     fun hit(world: World, x: Int, y: Int): Hit? {
         gauge?.let { (gx, gy) ->
@@ -220,6 +326,14 @@ class GumpWindows(
         }
         for (i in wins.indices.reversed()) {
             val w = wins[i]
+            val image = gridImage(w)
+            if (image != null) {
+                val piles = gridPiles(world, w)
+                when (val g = BackpackGrid.hit(image, x - w.x, y - w.y, pageOf(w, piles)) ?: continue) {
+                    is BackpackGrid.Hit.Slot -> return piles.firstOrNull { it.slot == g.slot }?.let { Hit.Item(it.ids.first()) } ?: Hit.Window(i)
+                    else -> return Hit.Window(i)
+                }
+            }
             for (id in contents(world, w).asReversed()) {
                 if (itemRect(world, id) == null) continue
                 val it = world.get(id) ?: continue
@@ -243,6 +357,10 @@ class GumpWindows(
      */
     fun draw(target: FrameBuffer, world: World, stats: (Int) -> Stats? = { null }) {
         for (w in wins) {
+            gridImage(w)?.let { image ->
+                drawGrid(target, world, w, image)
+                continue
+            }
             gumps(w.gump)?.draw(0, w.x, w.y, false, target)
             if (w.gump == PAPERDOLL) stats(w.item)?.let { drawStats(target, w, it) }
             for (id in contents(world, w)) {
@@ -283,7 +401,7 @@ class GumpWindows(
 
     private fun practiceAt(x: Int, y: Int): Pair<Win, Int>? {
         if (practice == null) return null
-        val top = wins.lastOrNull { w -> size(w.gump).let { (gw, gh) -> x - w.x in 0 until gw && y - w.y in 0 until gh } } ?: return null
+        val top = wins.lastOrNull { w -> size(w).let { (gw, gh) -> x - w.x in 0 until gw && y - w.y in 0 until gh } } ?: return null
         if (top.gump != PAPERDOLL || top.item != AVATAR) return null
         val row = Math.floorDiv(y - top.y - 23 + 4, 9)
         return if (x - top.x in 88 until 158 && row in 0..2) top to row else null
@@ -342,9 +460,30 @@ class GumpWindows(
         gumps(STATS_BUTTON_SHAPE)?.draw(0, w.x + STATS_BUTTON[0], w.y + STATS_BUTTON[1], false, target)
     }
 
+    private fun drawGrid(target: FrameBuffer, world: World, w: Win, image: IntArray) {
+        val piles = gridPiles(world, w)
+        val page = pageOf(w, piles)
+        val numbers = fonts(STAT_VALUES)
+        fun count(p: BackpackGrid.Pile): Int {
+            val it = world.get(p.ids.first()) ?: return 0
+            val f = typeFlags[it.shape].family
+            return if (f == ShapeFamily.QUANTITY || f == ShapeFamily.REAGENT) p.ids.sumOf { id -> maxOf(world.get(id)?.quality ?: 1, 1) } else p.ids.size
+        }
+        BackpackGrid.draw(
+            target, image, w.x, w.y, page, BackpackGrid.pages(piles), piles,
+            pictures = { id -> world.get(id)?.let { sheets(it.shape)?.framePixels(it.frame) } },
+            counts = ::count,
+            hints = { shape, frame -> sheets(shape)?.framePixels(frame) },
+            number = { text -> numbers?.render(listOf(text)) },
+            words = { text -> fonts(STAT_NAMES)?.render(listOf(text)) }, // (i numeri piccoli non hanno il trattino)
+        )
+    }
+
     private fun put(target: FrameBuffer, x: Int, y: Int, argb: Int) {
         if (x in 0 until target.width && y in 0 until target.height) target.argb[y * target.width + x] = argb
     }
+
+    private fun size(w: Win): Pair<Int, Int> = if (gridImage(w) != null) BackpackGrid.WIDTH to BackpackGrid.HEIGHT else size(w.gump)
 
     private fun size(gump: Int): Pair<Int, Int> =
         gumps(gump)?.frames?.getOrNull(0)?.let { it.width to it.height } ?: (0 to 0)
@@ -398,6 +537,9 @@ class GumpWindows(
     }
 
     companion object {
+        /** I segni che fanno diversa una cosa per le pile (usa e getta, invisibile, nell'elenco delle persone, solo vicino). */
+        private const val KIND_FLAGS = ItemFlag.DISPOSABLE or ItemFlag.INVISIBLE or ItemFlag.IN_NPC_LIST or ItemFlag.FAST_ONLY
+
         /** La paperdoll dell'Avatar (U8GUMPS 1). */
         const val PAPERDOLL = 1
 

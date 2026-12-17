@@ -41,6 +41,9 @@ sealed interface Act {
     data object PickNext : Act
     data object Take : Act
 
+    /** Beve la pozione gialla, se non c'è la rossa (inventario migliore, docs/51). */
+    data object HealthPotion : Act
+
     /** Il puntatore torna sull'Avatar. */
     data object Home : Act
 
@@ -93,6 +96,7 @@ enum class PadAction(val key: String, val label: String, val act: Act) {
     PICK_BACK("cosa_prima", "Cosa prima", Act.PickBack),
     PICK_NEXT("cosa_dopo", "Cosa dopo", Act.PickNext),
     TAKE("prendi", "Prendi", Act.Take),
+    HEALTH_POTION("pozione", "Pozione di salute", Act.HealthPotion),
     NOTHING("niente", "Niente", Act.Idle);
 
     companion object {

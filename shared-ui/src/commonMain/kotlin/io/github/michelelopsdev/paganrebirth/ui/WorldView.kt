@@ -59,6 +59,7 @@ import io.github.michelelopsdev.paganrebirth.engine.world.inCombat
 import io.github.michelelopsdev.paganrebirth.engine.world.overlay
 import io.github.michelelopsdev.paganrebirth.engine.world.container
 import io.github.michelelopsdev.paganrebirth.engine.world.contents
+import io.github.michelelopsdev.paganrebirth.engine.world.holds
 import io.github.michelelopsdev.paganrebirth.engine.world.isVoid
 import io.github.michelelopsdev.paganrebirth.engine.world.root
 import io.github.michelelopsdev.paganrebirth.engine.data.ItemFlag
@@ -311,6 +312,7 @@ class WorldView(
             OptionsPanel.Setting.PENTACLE_SNAP -> on(o.pentacleSnap)
             OptionsPanel.Setting.TEXT_SIZE -> if (o.textSize == 2) "Grande" else "Originale"
             OptionsPanel.Setting.HIDDEN_KEYS -> on(o.hiddenKeys)
+            OptionsPanel.Setting.BETTER_INVENTORY -> on(o.betterInventory)
             OptionsPanel.Setting.RECALL_ABOVE -> if (o.recallAbove) "Sull'Avatar" else "Sull'oggetto"
             OptionsPanel.Setting.FANFARE -> on(o.fanfare)
             OptionsPanel.Setting.ROAD_KEYS -> on(o.roadKeys)
@@ -389,6 +391,7 @@ class WorldView(
             OptionsPanel.Setting.HOVER -> o.copy(hoverMode = (o.hoverMode + if (d < 0) -1 else 1).mod(HOVER_NAMES.size))
             OptionsPanel.Setting.BARK_PACE -> o.copy(barkPace = (o.barkPace + if (d < 0) -1 else 1).mod(PACE_NAMES.size))
             OptionsPanel.Setting.HIDDEN_KEYS -> o.copy(hiddenKeys = !o.hiddenKeys)
+            OptionsPanel.Setting.BETTER_INVENTORY -> o.copy(betterInventory = !o.betterInventory)
             OptionsPanel.Setting.RECALL_ABOVE -> o.copy(recallAbove = !o.recallAbove)
             OptionsPanel.Setting.ROAD_KEYS -> o.copy(roadKeys = !o.roadKeys)
             OptionsPanel.Setting.AIMED_JUMP -> o.copy(aimedJump = !o.aimedJump)
@@ -1076,6 +1079,28 @@ class WorldView(
         return true
     }
 
+    /**
+     * I tasti 1-5 con l'inventario migliore (docs/51): beve una pozione del colore [n] (gialla, rossa, arancione, viola,
+     * nera) fra quelle che porta l'Avatar. True se ce n'era una.
+     */
+    fun quickPotion(n: Int): Boolean {
+        if (!options.betterInventory) return false
+        val live = liveSession()?.takeIf { guiding && worldFree && !it.overlay.blocking } ?: return false
+        val frame = BackpackGrid.QUICK_FRAMES.getOrNull(n) ?: return false
+        val w = live.world
+        fun find(c: Int): Int? {
+            for (id in w.contents(c)) {
+                val it = w.get(id) ?: continue
+                if (it.shape == BackpackGrid.POTION && it.frame == frame) return id
+                if (w.holds(id)) find(id)?.let { found -> return found }
+            }
+            return null
+        }
+        val id = find(AVATAR) ?: return false
+        live.use(id)
+        return true
+    }
+
     /** La scelta nel mondo si perde quando l'Avatar si sposta e la cosa non è più a portata; nelle finestre, se non c'è più. */
     private fun keepPicked(live: GameSession) {
         val picked = thingPicker.picked ?: return
@@ -1727,6 +1752,8 @@ class WorldView(
         audio?.stopAll()
         val overlay = ScriptOverlay({ fonts.getOrPut(it) { game.font(it, decode) } }, { gumps.getOrPut(it) { game.gump(it, decode) } }, ::tr)
         val windows = GumpWindows(game.typeFlags, { gumps.getOrPut(it) { game.gump(it, decode) } }, ::sheet, game::gumpArea) { fonts.getOrPut(it) { game.font(it, decode) } }
+        // (docs/51: lo zaino dell'Avatar a caselle, con l'inventario migliore)
+        windows.gridFor = { id -> options.betterInventory && liveSession()?.game?.backpack() == id }
         val first = game.avatar()?.first?.takeIf { it in maps } ?: maps.firstOrNull() ?: 0
         game.mapFixes = options.mapFixes // (prima di caricare la prima mappa)
         session = GameSession(game, first, overlay, audio, windows, ::tr)

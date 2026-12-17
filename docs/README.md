@@ -54,6 +54,7 @@ Ogni aspetto del progetto ha il suo documento. Leggere nell'ordine:
 48. [Sessione 36: i comandi moderni col mouse](48-sessione-36-comandi-moderni-mouse.md): miglioria #29 di PaganRebuild, prima parte.
 49. [Sessione 37: i comandi moderni col pad](49-sessione-37-comandi-moderni-pad.md): miglioria #29 di PaganRebuild, seconda parte.
 50. [Sessione 38: il combattimento a clic](50-sessione-38-combattimento-a-clic.md): miglioria #29 di PaganRebuild, ultima parte.
+51. [Sessione 39: l'inventario migliore](51-sessione-39-inventario-migliore.md): migliorie #30 e #11 di PaganRebuild.
 
 ## Flusso di lavoro
 

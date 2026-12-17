@@ -337,6 +337,7 @@ class GameSession(
         when (hit) {
             is GumpWindows.Hit.Window -> {
                 if (w.onStatsButton(hit.index, x, y)) return w.showGauge(viewSize.first, viewSize.second)
+                if (w.turnPage(world, hit.index, x, y)) return // (docs/51: le frecce dello zaino a caselle)
                 val item = w.itemOf(w.raise(hit.index)) ?: return
                 if (double && !overlay.blocking) game.trigger(item, UsecodeEvent.USE)
             }

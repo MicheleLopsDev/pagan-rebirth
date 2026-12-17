@@ -36,6 +36,7 @@
 | 2026-12-13 | Sessione 5, blocco 1e-3: `AudioExtractor`, `--extract-only audio`, configurazione **estrai audio**, prova completa con l'audio (sette righe). Fine della sessione 5 | [Sessione 5](15-sessione-5-suoni-parlato-musica.md#blocco-1e-3-fatto-da-provare-con-prova-completa) |
 | 2026-12-15 | Documento della sessione 6 (filmati, armi, catalogo, `--extract`): 294 + 410 immagini dei filmati, 15 armi in `U8.EXE`; `--compare` tolto, prova sul telefono spostata alla fase 4 | [Sessione 6](16-sessione-6-filmati-armi-catalogo.md) |
 | 2026-12-15 | Sessione 6, blocco 1f-1: `Skf`, `FilmScreen`, `WeaponTable`; i due filmati e le 15 armi si leggono | [Sessione 6](16-sessione-6-filmati-armi-catalogo.md#blocco-1f-1-fatto) |
+| 2026-12-17 | Sessione 39 finita nel codice: l'inventario migliore con le pile a vista e i tasti delle pozioni; prova del maintainer in "Fine della sessione 39" | [Sessione 39](51-sessione-39-inventario-migliore.md#fine-della-sessione-39) |
 | 2026-12-17 | Sessione 38 finita nel codice: il combattimento a clic (con i comandi moderni); prova del maintainer in "Fine della sessione 38" | [Sessione 38](50-sessione-38-combattimento-a-clic.md#fine-della-sessione-38) |
 | 2026-12-17 | Sessione 37 finita nel codice: i comandi moderni col pad e la tastiera; prova del maintainer in "Fine della sessione 37" | [Sessione 37](49-sessione-37-comandi-moderni-pad.md#fine-della-sessione-37) |
 | 2026-12-17 | Documento della sessione 37: i comandi moderni col pad e la tastiera (#29, seconda parte) | [Sessione 37](49-sessione-37-comandi-moderni-pad.md) |
