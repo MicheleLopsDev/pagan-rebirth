@@ -50,6 +50,9 @@ data class GameOptions(
     val storm: Int = 1,
     /** La barra della salute sopra chi combatte contro l'Avatar (docs/33). */
     val enemyHealth: Boolean = true,
+    /** Nemici attenti (cercano una volta e mezza più lontano) e tregua mentre l'Avatar parla (docs/33). */
+    val noticeFar: Boolean = true,
+    val talkTruce: Boolean = true,
 ) {
     /** Le righe del file, nell'ordine del fork. */
     fun toText(): String = buildString {
@@ -63,6 +66,7 @@ data class GameOptions(
         append("pad = $pad\npad_velocita = ${fmt(padSpeed, 1)}\npad_zona_morta = ${fmt(padDeadzone, 2)}\npad_scambia = $padSwap\n")
         append("filtro = ${filter.key}\nluci = $lights\nombre_lampade = $lampShadows\nvista_ruotabile = $turnView\n")
         append("tasti_strade = $roadKeys\nfanfara = $fanfare\ntempesta = $storm\nsalute_nemici = $enemyHealth\n")
+        append("nemici_attenti = $noticeFar\ntregua = $talkTruce\n")
     }
 
     /** I 256 valori di ogni canale con la luminosità scelta (null con gamma 1: niente da fare). */
@@ -108,6 +112,8 @@ data class GameOptions(
                     "tasti_strade" -> o.copy(roadKeys = on)
                     "fanfara" -> o.copy(fanfare = on)
                     "salute_nemici" -> o.copy(enemyHealth = on)
+                    "nemici_attenti" -> o.copy(noticeFar = on)
+                    "tregua" -> o.copy(talkTruce = on)
                     "tempesta" -> o.copy(storm = v.toIntOrNull()?.coerceIn(0, 2) ?: o.storm)
                     else -> o
                 }

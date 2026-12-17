@@ -221,6 +221,8 @@ class WorldView(
             OptionsPanel.Setting.TURN_VIEW -> on(o.turnView)
             OptionsPanel.Setting.STORM -> STORM_NAMES[o.storm]
             OptionsPanel.Setting.ENEMY_HEALTH -> on(o.enemyHealth)
+            OptionsPanel.Setting.NOTICE_FAR -> on(o.noticeFar)
+            OptionsPanel.Setting.TALK_TRUCE -> on(o.talkTruce)
             OptionsPanel.Setting.FANFARE -> on(o.fanfare)
             OptionsPanel.Setting.ROAD_KEYS -> on(o.roadKeys)
             OptionsPanel.Setting.MUSIC -> on(o.music)
@@ -263,6 +265,8 @@ class WorldView(
             OptionsPanel.Setting.STORM -> o.copy(storm = (o.storm + if (d < 0) -1 else 1).mod(STORM_NAMES.size))
             OptionsPanel.Setting.FANFARE -> o.copy(fanfare = !o.fanfare)
             OptionsPanel.Setting.ENEMY_HEALTH -> o.copy(enemyHealth = !o.enemyHealth)
+            OptionsPanel.Setting.NOTICE_FAR -> o.copy(noticeFar = !o.noticeFar)
+            OptionsPanel.Setting.TALK_TRUCE -> o.copy(talkTruce = !o.talkTruce)
             OptionsPanel.Setting.ROAD_KEYS -> o.copy(roadKeys = !o.roadKeys)
             OptionsPanel.Setting.MUSIC -> o.copy(music = !o.music)
             OptionsPanel.Setting.VOLUME -> o.copy(volume = by(o.volume, 0.05f, 0f, 1f))
@@ -289,6 +293,7 @@ class WorldView(
         // (La lingua vale per i testi che gli script mostrano da adesso; quelli già nella loro memoria restano.)
         session.game?.vm?.translator = translation.takeIf { it.size > 0 }
         session.game?.vm?.fade?.restyle(options.storm)
+        session.game?.let { it.noticeFar = options.noticeFar; it.talkTruce = options.talkTruce }
         controls.roadKeys = options.roadKeys
         padInput.apply(options)
     }

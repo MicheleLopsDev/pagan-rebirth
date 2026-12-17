@@ -90,6 +90,22 @@ class GameTick(
     private val talkers = mutableListOf<Pair<Int, Int>>()
     private val talkRest = HashMap<Int, Int>()
 
+    /**
+     * Migliorie di PaganRebuild (docs/33), spente nel motore senza finestra (le prove col fork restano uguali): chi è
+     * in guardia cerca un nemico una volta e mezza più lontano; mentre l'Avatar parla, i suoi nemici si fermano.
+     */
+    var noticeFar = false
+    var talkTruce = false
+
+    /** I processi di un dialogo: lo script `use` di una persona (il doppio clic per parlarle) e le domande aperte. */
+    private val talks = mutableListOf<Int>()
+
+    /** L'Avatar sta parlando con qualcuno (in_conversation di PaganRebuild). */
+    fun talking(): Boolean {
+        talks.retainAll { vm.alive(it) }
+        return talks.isNotEmpty()
+    }
+
     /** I tick fatti. */
     var tick = 0
         private set
@@ -341,7 +357,10 @@ class GameTick(
     }
 
     /** Fa partire l'evento [event] di [id] (un clic, un doppio clic, un uovo...). */
-    fun trigger(id: Int, event: Int, args: ByteArray = ByteArray(0)): Int? = vm.itemEvent(id, event, args)?.also { trace("E $id $event $it") }
+    fun trigger(id: Int, event: Int, args: ByteArray = ByteArray(0)): Int? = vm.itemEvent(id, event, args)?.also {
+        trace("E $id $event $it")
+        if (event == UsecodeEvent.USE && id in 2 until 256) talks += it
+    }
 
     /** Fa partire l'evento [event] di [id] e lo fa girare subito, finché aspetta o finisce. */
     private fun eventNow(id: Int, event: Int) {
@@ -520,6 +539,7 @@ class GameTick(
                 is UiEvent.Ask -> e.pid to e.item
                 else -> continue
             }
+            if (e is UiEvent.Ask && e.pid !in talks) talks += e.pid
             if (item in 2 until 256 && vm.alive(pid) && (pid to item) !in talkers) talkers += pid to item
         }
         val (talking, done) = talkers.partition { vm.alive(it.first) }

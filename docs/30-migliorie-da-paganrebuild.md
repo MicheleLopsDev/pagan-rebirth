@@ -16,6 +16,8 @@ Le misure (righe del Rust) servono solo a dare un'idea della fatica; il porting 
 
 ## 2. Le altre, dalla più semplice
 
+Le #4-#8 sono **fatte** nella [sessione 21](33-sessione-21-migliorie-piccole.md).
+
 | # | Miglioria | Cosa fa | Nel riferimento |
 | --- | --- | --- | --- |
 | 4 | Tasti lungo le strade | le frecce girate di un ottavo: un tasto solo cammina lungo strade e muri, che nella vista vanno di sbieco | `play.rs` (poche righe) |

@@ -49,6 +49,9 @@ private const val CLOSE_STEPS = 12
 /** Fin dove (unità del mondo, in x o in y) chi combatte cerca un nemico. */
 private const val SEEK = 768
 
+/** Durante la tregua nei dialoghi si riguarda dopo tanti tick. */
+private const val TRUCE_WAIT = 10
+
 /** Nessuno da combattere: si riguarda dopo tanti tick. */
 private const val IDLE_TICKS = 30
 
@@ -196,6 +199,17 @@ private fun GameTick.fightTick(id: Int, f: Fighter) {
     if (t == null) {
         f.walk = null
         wander(id, f, true) // (nessuno da combattere: process di COMBATBR.C)
+        return
+    }
+    // Tregua nei dialoghi (docs/33): mentre l'Avatar parla con qualcuno, chi lo ha per preda si ferma e lo guarda.
+    if (t == AVATAR && talkTruce && talking()) {
+        f.walk = null
+        val want = dirTo(id, t)
+        if (f.dir != want) {
+            stance(id, want)
+            f.dir = want
+        }
+        f.wait = TRUCE_WAIT
         return
     }
     // In cammino: la camminata va fino alla fine; poi, con la preda ancora lontana, un gesto (non i teschi di fuoco), e
@@ -407,7 +421,9 @@ internal fun GameTick.fairGame(id: Int, t: Int): Boolean {
 private fun GameTick.seek(id: Int): Int? {
     val me = world.get(id) ?: return null
     val mine = stats[id] ?: return null
-    return world.area(me.x, me.y, SEEK)
+    // (Nemici attenti, docs/33: una volta e mezza più lontano, ma non mentre una scena tiene fermo l'Avatar.)
+    val reach = if (noticeFar && !vm.stasis) SEEK * 3 / 2 else SEEK
+    return world.area(me.x, me.y, reach)
         .filter { t -> fairGame(id, t) && stats[t]?.let { mine.isEnemy(it) } == true }
         .mapNotNull { t -> world.get(t)?.let { maxOf(kotlin.math.abs(it.x - me.x), kotlin.math.abs(it.y - me.y)) to t } }
         .minWithOrNull(compareBy({ it.first }, { it.second }))?.second

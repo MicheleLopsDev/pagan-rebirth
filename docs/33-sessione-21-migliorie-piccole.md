@@ -96,3 +96,23 @@ Le due opzioni stanno in `GameTick` (`noticeFar`, `talkTruce`), **spente nel mot
 - `WorldView.drawWorld`: con l'opzione accesa, non girata e con dei nemici, il pittore scrive i segni anche a luci spente; le barre si disegnano dopo le luci e prima delle finestre.
 - Opzione **Salute dei nemici** (Grafica, `salute_nemici`, accesa).
 - Test: `HealthBarTest` (una guardia contro l'Avatar ha la barra; ferita si accorcia; con l'opzione spenta niente). Schermata `salute-dei-nemici.png` nei file del progetto.
+
+## Blocco 21-3 (fatto)
+
+- `GameTick.noticeFar` e `talkTruce` (spenti nel motore senza finestra); `talking()`: vivo lo script `use` di una persona fatto partire da `trigger` o una domanda aperta.
+- `Fight.kt`: `seek` cerca fino a 1.152 con i nemici attenti (non con l'Avatar fermo per una scena); in `fightTick`, con la tregua, chi ha l'Avatar per preda mentre si parla lascia la camminata, si gira verso di lui e aspetta 10 tick.
+- Opzioni **Nemici attenti** e **Tregua nei dialoghi** (scheda Gioco, `nemici_attenti` e `tregua`, accese); la finestra le copia in `GameTick`. La riga **Tasti lungo le strade** va in fondo alla scheda Comandi (le righe del pad restano dov'erano).
+- Test: `RealTruceTest` (finita la scena d'inizio: una guardia a 900 trova l'Avatar solo con i nemici attenti; con un dialogo aperto e la tregua la guardia non si avvicina, senza tregua sì).
+- 446 test verdi; prova completa 18 [OK], tracce e salvataggi uguali al fork.
+
+## Fine della sessione 21
+
+Le cinque migliorie piccole sono fatte. Prova per il maintainer (una sola, con la configurazione **finestra** o la versione per il PC):
+
+1. **Opzioni** (F1): in Grafica ci sono **Tempesta** (Originale, Leggera, Nessuna) e **Salute dei nemici**; in Suono **Fanfara della vittoria**; in Comandi, in fondo, **Tasti lungo le strade**; in Gioco **Nemici attenti** e **Tregua nei dialoghi**. Chiudendo e riaprendo il gioco restano come scelte.
+2. **Tasti lungo le strade**: accesi, la freccia su fa andare l'Avatar in alto a destra, lungo le strade di Tenebrae; su e destra insieme va dritto a destra. Il mouse e il pad camminano come prima.
+3. **Barra della salute**: in un combattimento sopra ogni nemico c'è una barretta rossa con bordo d'oro, che si accorcia a ogni colpo; dietro un muro non si vede; spenta non c'è.
+4. **Fanfara**: spenta, quando cade un nemico resta la musica di battaglia.
+5. **Tempesta**: dopo Hydros, durante la pioggia, cambiando la voce i colori cambiano subito (grigi, più scuri con un velo azzurro, normali).
+6. **Tregua**: parlando con qualcuno mentre un nemico arriva, il nemico si ferma e guarda; finito il dialogo riprende.
+7. **Nemici attenti**: le creature in guardia vengono contro l'Avatar da un po' più lontano.

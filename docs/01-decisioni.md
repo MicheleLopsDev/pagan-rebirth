@@ -6,6 +6,7 @@ Ogni scelta con data e motivo, le più recenti in cima. Una scelta superata rest
 
 | Data | Scelta | Motivo |
 | --- | --- | --- |
+| 2026-12-17 | **Migliorie piccole di serie come PaganRebuild**, tranne tasti lungo le strade (spenti) e fanfara (accesa, come l'originale) (vedi [Sessione 21](33-sessione-21-migliorie-piccole.md#1-cosa-deve-succedere)) | Il maintainer sta giocando con le frecce dritte; la fanfara c'è nel gioco originale. Tutto si cambia nelle Opzioni |
 | 2026-12-17 | **Tasti in più sul pad con Back tenuto**: Back + LB/RB gira la vista, Back + Y luci, Back + X filtro; Back da solo apre il diario (vedi [Sessione 20](32-sessione-20-vista-ruotabile.md#4-casi-limite)) | Scelta del maintainer: tutti i tasti del pad sono già usati, ed è la via più semplice (anche il riferimento usa un tasto tenuto) |
 | 2026-12-17 | **Il pad sul PC si fa adesso**, prima della partita lunga (sessione 17, che sposta la partita lunga alla 18), con LWJGL (GLFW) e la disposizione dei tasti del fork (vedi [Sessione 17](27-sessione-17-il-pad.md)) | Scelta del maintainer; libreria dell'assistente, la più semplice e aggiornata |
 | 2026-12-17 | **Regola generale: si fa sempre la cosa più semplice**, a meno di vantaggi evidenti di una soluzione più complessa | Indicazione del maintainer |
