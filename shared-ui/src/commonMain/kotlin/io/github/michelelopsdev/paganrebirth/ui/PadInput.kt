@@ -37,7 +37,7 @@ class PadInput(private val view: WorldView, private val reader: () -> PadReader?
     /** X premuto in guardia (il colpo) e quando: tenuto più di [HOLD_MS] para. */
     private var strikeAt: Long? = null
 
-    /** Back tenuto in gioco: con LB/RB, Y e X fa i tasti in più (docs/32); da solo, lasciato, apre il diario. */
+    /** Back tenuto in gioco: con LB/RB, Y, X e Start fa i tasti in più (docs/32); da solo, lasciato, apre il diario. */
     private var backHeld = false
     private var backUsed = false
 
@@ -239,6 +239,7 @@ class PadInput(private val view: WorldView, private val reader: () -> PadReader?
                 Btn.LB -> view.turnView(-1)
                 Btn.RB -> view.turnView(1)
                 Btn.Y -> view.toggleLights()
+                Btn.START -> view.toggleFullscreen()
                 else -> view.nextFilter()
             }
             return
@@ -290,6 +291,6 @@ class PadInput(private val view: WorldView, private val reader: () -> PadReader?
         const val HOLD_MS = 250L
 
         /** I tasti che con Back tenuto fanno i tasti in più. */
-        val BACK_COMBOS = setOf(Btn.LB, Btn.RB, Btn.Y, Btn.X)
+        val BACK_COMBOS = setOf(Btn.LB, Btn.RB, Btn.Y, Btn.X, Btn.START)
     }
 }

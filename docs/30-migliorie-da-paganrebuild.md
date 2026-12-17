@@ -16,7 +16,7 @@ Le misure (righe del Rust) servono solo a dare un'idea della fatica; il porting 
 
 ## 2. Le altre, dalla più semplice
 
-Le #4-#8 sono **fatte** nella [sessione 21](33-sessione-21-migliorie-piccole.md); le #9-#10 nella [sessione 22](34-sessione-22-correzioni-e-chiavi.md); la #14 e la #20 nella [sessione 24](36-sessione-24-sotto-il-puntatore.md) (erano anche nella lista dei problemi del maintainer); le #12, #15 e #16 sono nella [sessione 26](38-sessione-26-avatar-allenamento-sonno.md), la #13 va con la #26; la #17 e la #19 nella [sessione 27](39-sessione-27-mostri-fiamme-sentiero.md); la #18 nella [sessione 28](40-sessione-28-pentacoli-e-rompicapi.md); la #21 e la #22 nella [sessione 29](41-sessione-29-suono-piu-pulito.md); la #23 nella [sessione 30](42-sessione-30-suono-nello-spazio.md); la #24 nella [sessione 31](43-sessione-31-minimappa.md).
+Le #4-#8 sono **fatte** nella [sessione 21](33-sessione-21-migliorie-piccole.md); le #9-#10 nella [sessione 22](34-sessione-22-correzioni-e-chiavi.md); la #14 e la #20 nella [sessione 24](36-sessione-24-sotto-il-puntatore.md) (erano anche nella lista dei problemi del maintainer); le #12, #15 e #16 sono nella [sessione 26](38-sessione-26-avatar-allenamento-sonno.md), la #13 va con la #26; la #17 e la #19 nella [sessione 27](39-sessione-27-mostri-fiamme-sentiero.md); la #18 nella [sessione 28](40-sessione-28-pentacoli-e-rompicapi.md); la #21 e la #22 nella [sessione 29](41-sessione-29-suono-piu-pulito.md); la #23 nella [sessione 30](42-sessione-30-suono-nello-spazio.md); la #24 nella [sessione 31](43-sessione-31-minimappa.md); la #25 nella [sessione 32](44-sessione-32-ombre.md).
 
 | # | Miglioria | Cosa fa | Nel riferimento |
 | --- | --- | --- | --- |

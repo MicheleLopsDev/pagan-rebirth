@@ -170,6 +170,11 @@ fun WorldScreen(view: WorldView) {
                         changed()
                         return@onKeyEvent true
                     }
+                    if (event.type == KeyEventType.KeyDown && (event.key == Key.F11 || (event.isAltPressed && (event.key == Key.Enter || event.key == Key.NumPadEnter)))) {
+                        view.toggleFullscreen()
+                        changed()
+                        return@onKeyEvent true
+                    }
                     if (event.type == KeyEventType.KeyDown && event.key == Key.F1) {
                         view.openOptions()
                         changed()

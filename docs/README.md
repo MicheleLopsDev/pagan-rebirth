@@ -47,6 +47,7 @@ Ogni aspetto del progetto ha il suo documento. Leggere nell'ordine:
 41. [Sessione 29: suono più pulito e musica con SoundFont](41-sessione-29-suono-piu-pulito.md): migliorie #21 e #22 di PaganRebuild.
 42. [Sessione 30: suono nello spazio](42-sessione-30-suono-nello-spazio.md): miglioria #23 di PaganRebuild.
 43. [Sessione 31: la minimappa](43-sessione-31-minimappa.md): miglioria #24 di PaganRebuild.
+44. [Sessione 32: le ombre delle figure](44-sessione-32-ombre.md): miglioria #25 di PaganRebuild e tasto del tutto schermo.
 
 ## Flusso di lavoro
 

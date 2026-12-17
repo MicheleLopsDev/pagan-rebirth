@@ -26,6 +26,7 @@ class OptionsPanel(private val fonts: (Int) -> GameFont?) {
         STORM("Tempesta"),
         ENEMY_HEALTH("Salute dei nemici"),
         MINIMAP("Minimappa"),
+        SHADOWS("Ombre delle figure"),
         AVATAR_OUTLINE("Contorno dell'Avatar"),
         MUSIC("Musica"),
         VOLUME("Volume"),
@@ -257,7 +258,7 @@ class OptionsPanel(private val fonts: (Int) -> GameFont?) {
 
         val TABS = listOf("Grafica", "Suono", "Comandi", "Gioco", "Tasti", "Pad")
         val ON_TAB: List<List<Setting>> = listOf(
-            listOf(Setting.ZOOM, Setting.FULLSCREEN, Setting.BRIGHTNESS, Setting.FILTER, Setting.LIGHTS, Setting.LAMP_SHADOWS, Setting.TURN_VIEW, Setting.STORM, Setting.ENEMY_HEALTH, Setting.AVATAR_OUTLINE, Setting.MINIMAP),
+            listOf(Setting.ZOOM, Setting.FULLSCREEN, Setting.BRIGHTNESS, Setting.FILTER, Setting.LIGHTS, Setting.LAMP_SHADOWS, Setting.TURN_VIEW, Setting.STORM, Setting.ENEMY_HEALTH, Setting.AVATAR_OUTLINE, Setting.MINIMAP, Setting.SHADOWS),
             listOf(Setting.MUSIC, Setting.VOLUME, Setting.EFFECTS, Setting.FOOTSTEPS, Setting.VOICES, Setting.AMBIENCE, Setting.FANFARE, Setting.BETTER_SOUND, Setting.BETTER_MUSIC, Setting.SPATIAL_SOUND),
             listOf(Setting.BUTTONS, Setting.PAD, Setting.PAD_SPEED, Setting.PAD_DEADZONE, Setting.PAD_SWAP, Setting.ROAD_KEYS) + PAD_BUTTONS.keys + Setting.PAD_RESET,
             listOf(Setting.CLIMBING, Setting.LANGUAGE, Setting.NOTICE_FAR, Setting.TALK_TRUCE, Setting.MAP_FIXES, Setting.HIDDEN_KEYS, Setting.RECALL_ABOVE, Setting.BARK_SHADE, Setting.BARK_PACE, Setting.HOVER, Setting.TEXT_SIZE, Setting.PRACTICE, Setting.SLEEP_UNTIL, Setting.MONSTER_FADE, Setting.AVOID_FLAMES, Setting.PATH_REVEAL, Setting.PUZZLE_SPOTS, Setting.PENTACLE_REACH, Setting.PENTACLE_SNAP),
@@ -276,6 +277,7 @@ class OptionsPanel(private val fonts: (Int) -> GameFont?) {
             "J" to "il diario: salvare e caricare",
             "F7, F8" to "salva e carica al volo",
             "F2" to "filtro grafico: Pixel, xBR, CRT",
+            "F11, Alt+Invio" to "finestra o tutto schermo",
             "L" to "luci accese o spente",
             "Virgola, Punto" to "girano la vista (se accesa)",
             "I" to "apre lo zaino",
@@ -323,6 +325,7 @@ class OptionsPanel(private val fonts: (Int) -> GameFont?) {
             "Back + LB, RB" to "girano la vista",
             "Back + Y" to "luci accese o spente",
             "Back + X" to "filtro grafico",
+            "Back + Start" to "finestra o tutto schermo",
             "L3" to "la vista torna all'Avatar",
             "R3" to "il puntatore sull'Avatar",
             "" to "Nei menu",

@@ -16,6 +16,8 @@ import io.github.michelelopsdev.paganrebirth.engine.game.puzzleSpot
 import io.github.michelelopsdev.paganrebirth.engine.usecode.lookName
 import io.github.michelelopsdev.paganrebirth.engine.game.canPickUp
 import io.github.michelelopsdev.paganrebirth.engine.world.Monsters
+import io.github.michelelopsdev.paganrebirth.engine.light.Sun
+import io.github.michelelopsdev.paganrebirth.engine.light.FigureShadows
 import io.github.michelelopsdev.paganrebirth.engine.light.LightFinder
 import io.github.michelelopsdev.paganrebirth.engine.light.Lighting
 import io.github.michelelopsdev.paganrebirth.engine.light.Look
@@ -100,6 +102,10 @@ class WorldView(
 
     /** Il contorno dell'Avatar quando qualcosa lo copre (docs/38). */
     private val avatarOutline = AvatarOutline()
+
+    /** Quanti pixel delle ombre delle figure ha scurito l'ultima immagine (docs/44; per le prove). */
+    internal var shadowPixels = 0
+        private set
 
     /** La minimappa in alto a destra (docs/43). */
     internal val minimap = Minimap()
@@ -275,6 +281,7 @@ class WorldView(
             OptionsPanel.Setting.PATH_REVEAL -> on(o.pathReveal)
             OptionsPanel.Setting.PUZZLE_SPOTS -> on(o.puzzleSpots)
             OptionsPanel.Setting.MINIMAP -> on(o.minimap)
+            OptionsPanel.Setting.SHADOWS -> on(o.shadows)
             OptionsPanel.Setting.BETTER_SOUND -> on(o.betterSound)
             OptionsPanel.Setting.BETTER_MUSIC -> on(o.betterMusic)
             OptionsPanel.Setting.SPATIAL_SOUND -> on(o.spatialSound)
@@ -341,6 +348,7 @@ class WorldView(
             OptionsPanel.Setting.PATH_REVEAL -> o.copy(pathReveal = !o.pathReveal)
             OptionsPanel.Setting.PUZZLE_SPOTS -> o.copy(puzzleSpots = !o.puzzleSpots)
             OptionsPanel.Setting.MINIMAP -> o.copy(minimap = !o.minimap)
+            OptionsPanel.Setting.SHADOWS -> o.copy(shadows = !o.shadows)
             OptionsPanel.Setting.BETTER_SOUND -> o.copy(betterSound = !o.betterSound)
             OptionsPanel.Setting.BETTER_MUSIC -> o.copy(betterMusic = !o.betterMusic)
             OptionsPanel.Setting.SPATIAL_SOUND -> o.copy(spatialSound = !o.spatialSound)
@@ -492,6 +500,9 @@ class WorldView(
         return big
     }
 
+    /** F11, Alt+Invio, Back + Start: finestra o tutto schermo (e si scrive nelle opzioni). */
+    fun toggleFullscreen() = changeOptions(options.copy(fullscreen = !options.fullscreen))
+
     /** L: luci accese o spente (e si scrive nelle opzioni). */
     fun toggleLights() = changeOptions(options.copy(lights = !options.lights))
 
@@ -590,11 +601,16 @@ class WorldView(
         val pathGame = live?.game?.takeIf { g -> options.pathReveal && xf == null && !peeking && g.revealedPath[g.world.map]?.isNotEmpty() == true }
         // (I punti dei rompicapi che brillano, docs/40: non girata, solo dove si gioca.)
         val spotGame = live?.game?.takeIf { g -> options.puzzleSpots && xf == null && !peeking && g.glowingSpots().isNotEmpty() }
-        val marked = lit || foes.isNotEmpty() || pointing != null || keysGame != null || outlineGame != null || pathGame != null || spotGame != null
+        // (Le ombre delle figure, docs/44: non girata, dove si gioca, sotto il cielo.)
+        val shadowGame = live?.game?.takeIf { g -> options.shadows && xf == null && !peeking && g.world.get(AVATAR)?.let { a -> skyWatch.skyHere(g.world, a.x, a.y) } == true }
+        val marked = lit || foes.isNotEmpty() || pointing != null || keysGame != null || outlineGame != null || pathGame != null || spotGame != null || shadowGame != null
         if (xf == null) painter.paint(view, target, cutaway, if (marked) marks else null)
         else turnRenderer.render(target, xf, scene, cutaway, ::personFrame, marks)
         shadedPath = pathGame?.let { PathShade.draw(target, view, marks, it) } ?: 0
         glowingPixels = spotGame?.let { g -> SpotGlow.draw(target, view, marks, g, g.world::id) } ?: 0
+        shadowPixels = shadowGame?.let { g ->
+            FigureShadows.apply(target, marks, g.world, ::sheet, Sun.at(Sky.hour(g.clock)), { id -> g.stats[id]?.dead == true }) { walls.underRoof(g.world, it) }
+        } ?: 0
         if (lit) live?.let { light(target, view, it, xf) }
         if (play != null && foes.isNotEmpty()) {
             val w = play.world
