@@ -4,6 +4,7 @@ import io.github.michelelopsdev.paganrebirth.engine.data.Weapon
 import io.github.michelelopsdev.paganrebirth.engine.usecode.Fade
 import io.github.michelelopsdev.paganrebirth.engine.usecode.IntrinsicTable
 import io.github.michelelopsdev.paganrebirth.engine.usecode.Intrinsics
+import io.github.michelelopsdev.paganrebirth.engine.usecode.Translator
 import io.github.michelelopsdev.paganrebirth.engine.usecode.UiEvent
 import io.github.michelelopsdev.paganrebirth.engine.usecode.Usecode
 import io.github.michelelopsdev.paganrebirth.engine.usecode.traceText
@@ -73,6 +74,8 @@ object OpeningRunner {
         weapons: List<Weapon> = emptyList(),
         /** Chi si sceglie quando il gioco chiede un bersaglio (0: nessuno, come chiudere il mirino). */
         target: () -> Int = { 0 },
+        /** La traduzione (le tracce restano uguali: gli script vedono sempre l'inglese, docs/26). */
+        translator: Translator? = null,
         trace: (String) -> Unit = {},
     ): OpeningReport {
         val logged = Intrinsics { call ->
@@ -81,6 +84,7 @@ object OpeningRunner {
         }
         val game = GameTick(world, stats, usecode, logged, trace, newGame, startClock = startClock, source = source)
         game.weapons = weapons
+        game.vm.translator = translator
         val vm = game.vm
         world.takeDirty()
         var barks = 0
@@ -101,7 +105,7 @@ object OpeningRunner {
                     is UiEvent.Bark -> vm.finish(e.pid, 0).also { barks++ }
                     is UiEvent.Read -> vm.finish(e.pid, 0)
                     is UiEvent.Target -> vm.finish(e.pid, target())
-                    is UiEvent.Ask -> vm.answer(e.pid, e.options, maxOf(e.options.size - 1, 0)).also { asks++ }
+                    is UiEvent.Ask -> vm.answer(e.pid, e.options, maxOf(e.options.size - 1, 0), e.shown).also { asks++ }
                     is UiEvent.Slider -> vm.finish(e.pid, e.min and 0xFFFF)
                     else -> Unit
                 }

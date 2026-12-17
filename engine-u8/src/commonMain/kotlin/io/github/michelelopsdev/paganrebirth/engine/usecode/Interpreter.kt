@@ -49,7 +49,12 @@ internal class Interpreter(private val vm: UsecodeVm) {
             0x0A -> st.push2(sb(0))
             0x0B -> st.push(a.copyOfRange(0, 2))
             0x0C -> st.push(a.copyOfRange(0, 4))
-            0x0D -> st.push2(heap.newString(GameText.decode(a, 2, a.size - 1)))
+            0x0D -> {
+                val text = GameText.decode(a, 2, a.size - 1)
+                // (La traduzione, se c'è, per la classe e la posizione dell'istruzione: docs/26.)
+                val shown = vm.translator?.show(st.classId, st.ip - 1 - a.size, text.trimEnd('\u0000'))
+                st.push2(heap.newString(text, shown))
+            }
             0x0E -> {
                 val elem = u8(0)
                 val count = u8(1)

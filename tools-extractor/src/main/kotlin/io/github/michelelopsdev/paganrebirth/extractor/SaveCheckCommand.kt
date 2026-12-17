@@ -46,7 +46,7 @@ fun saveCheckCommand(extracted: File): List<SaveRun>? {
         var save: SaveGame? = null
         var stats: Stats? = null
         val input = if (newGame) { _: Int -> AvatarInput.NONE } else OpeningRunner::scriptAt
-        OpeningRunner.run(world, game.stats(), usecode, ticks, newGame, input, source = game.worldSource, finished = { g: GameTick ->
+        OpeningRunner.run(world, game.stats(), usecode, ticks, newGame, input, source = game.worldSource, translator = sheetTranslation(), finished = { g: GameTick ->
             save = game.saveWriter.save(base, g)
             stats = g.stats
         })

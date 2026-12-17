@@ -119,7 +119,7 @@ fun combatRun(game: ExtractedGame): Pair<CombatRun, String> {
     var extra = ""
     val report = OpeningRunner.run(
         game.world(OPENING_MAP), game.stats(), game.usecode!!, CombatScript.TICKS, newGame = false,
-        source = game.worldSource, before = script::before, weapons = game.weapons, target = { script.target },
+        source = game.worldSource, before = script::before, weapons = game.weapons, target = { script.target }, translator = sheetTranslation(),
         finished = { g ->
             TravelScript.worldLines(g).forEach { trace.append(it).append('\n') }
             save = game.saveWriter.save(game.save!!, g).toBytes()

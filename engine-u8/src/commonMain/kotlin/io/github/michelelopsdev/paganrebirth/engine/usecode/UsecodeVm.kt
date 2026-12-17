@@ -61,6 +61,9 @@ class UsecodeVm(
     /** La matrice dei colori e la dissolvenza in corso (dissolvenze e temporali degli script). */
     val fade = Fade()
 
+    /** La traduzione dei testi degli script (null: si mostra l'inglese). Le stringhe degli script restano inglesi (docs/26). */
+    var translator: Translator? = null
+
     /** Lo schermo capovolto e il processo che lo aspetta. */
     val inverter = Inverter()
     internal var inverterPid: Int? = null
@@ -319,8 +322,8 @@ class UsecodeVm(
     fun finish(pid: Int, result: Int) = terminate(pid, result)
 
     /** La risposta a una domanda: [choice] è la posizione in [options]. */
-    fun answer(pid: Int, options: List<String>, choice: Int) {
-        finish(pid, heap.newString(options.getOrElse(choice) { "" }))
+    fun answer(pid: Int, options: List<String>, choice: Int, shown: List<String> = options) {
+        finish(pid, heap.newString(options.getOrElse(choice) { "" }, shown.getOrNull(choice)))
     }
 
     internal fun terminate(pid: Int, result: Int) {

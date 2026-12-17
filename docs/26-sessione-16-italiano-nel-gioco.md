@@ -123,3 +123,11 @@ Se un blocco viene grosso si divide in due pezzi (a e b).
 - `--export-csv` aggiunge in fondo al foglio i **5 sottotitoli** dell'introduzione (tipo `filmato`; gli 8 contati nella sessione 6 erano 5 testi diversi) e i **14 testi del motore** (tipo `motore`), e li tiene riesportando; `--import-csv` li riconosce. Il foglio ha ora 6.065 righe.
 - L'assistente ha tradotto le 19 righe nuove (lotto 041 in `traduzione-u8/`), con le regole di sempre. Il foglio completo è in `/mnt/project-files/traduzione-u8/traduzione.csv`; quello sul PC si aggiorna a fine sessione.
 - **Test**: due test nuovi in `TranslationSheetTest` (righe fuori dagli script; indirizzo, testo, inglese); `RealSheetTest` conta le righe nuove. 399 test, prova completa 18 `[OK]`.
+
+## Blocco 3a-2: fatto
+
+- `UsecodeHeap`: accanto a ogni stringa il testo da mostrare, se diverso (`newString(s, show)`, `shownString`, `shownList`); unire e copiare lo portano con sé, liberare lo toglie; confronti, elenchi e tracce usano solo l'inglese.
+- `UsecodeVm.translator`: l'istruzione 0x0D chiede la traduzione per classe e posizione; il libro della Resurrezione (il testo preso da un'altra classe) pure.
+- `UiEvent.Bark`, `Ask`, `Read` hanno il campo `shown` (il testo da mostrare; per le domande le risposte da mostrare). `text` e `options` restano l'inglese: le tracce non cambiano e le voci registrate si trovano. `vm.answer(pid, options, scelta, shown)` restituisce allo script la risposta inglese con il suo testo da mostrare.
+- Le prove di confronto (`--run-events`, `--run-world`, `--run-opening`, `--run-avatar`, `--save-check`, `--run-travel`, `--run-items`, `--run-combat`) girano **con la traduzione accesa** quando c'è il foglio tradotto (`sheetTranslation()`): la prova completa resta di 18 `[OK]`, tutte uguali al fork.
+- **Test**: `UsecodeHeapTest` (due lati, inglesi diversi con la stessa traduzione restano diversi per gli script), `RealItalianTest` (la scena di Devon: frase e risposte da mostrare in italiano, la risposta torna in inglese, nessun errore). 401 test.

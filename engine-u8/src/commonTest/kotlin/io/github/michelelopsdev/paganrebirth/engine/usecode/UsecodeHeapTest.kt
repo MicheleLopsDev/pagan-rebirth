@@ -42,4 +42,22 @@ class UsecodeHeapTest {
         assertEquals(0 to 0, h.counts())
         assertFalse(h.contains(h.newList(2, bytes16(7)), bytes16(8), strings = false))
     }
+
+    @Test
+    fun translatedStringsKeepBothSides() {
+        val h = UsecodeHeap()
+        val five = h.newString("5")
+        h.concat(five, h.newString(" coins.", " monete."))
+        assertEquals("5 coins.", h.string(five))
+        assertEquals("5 monete.", h.shownString(five), "unire unisce anche il testo da mostrare")
+        val copy = h.dupString(five)
+        assertEquals("5 monete.", h.shownString(copy))
+        // Due inglesi diversi con la stessa traduzione restano diversi per gli script.
+        assertFalse(h.stringsEqual(h.newString("Goodbye. ", "Addio. "), h.newString("Farewell. ", "Addio. ")))
+        val list = h.newList(2, bytes16(h.newString("Goodbye. ", "Addio. ")) + bytes16(h.newString("bye")))
+        assertEquals(listOf("Goodbye. ", "bye"), h.stringList(list))
+        assertEquals(listOf("Addio. ", "bye"), h.shownList(list), "senza traduzione si mostra l'inglese")
+        h.freeString(five)
+        assertEquals("", h.shownString(five), "liberata, anche il testo da mostrare va via")
+    }
 }

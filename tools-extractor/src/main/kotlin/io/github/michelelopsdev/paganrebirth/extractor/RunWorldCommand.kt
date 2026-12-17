@@ -32,7 +32,7 @@ fun runWorldCommand(extracted: File): WorldRun? {
     }
     val usecode = game.usecode ?: return null.also { println("Manca original/EUSECODE.FLX in $extracted: lancia di nuovo --extract.") }
     val trace = StringBuilder()
-    val report = WorldRunner.run(game.world(RUN_WORLD_MAP), game.stats(), usecode) { trace.append(it).append('\n') }
+    val report = WorldRunner.run(game.world(RUN_WORLD_MAP), game.stats(), usecode, translator = sheetTranslation()) { trace.append(it).append('\n') }
     val run = WorldRun(report, sha256Hex(trace.toString().encodeToByteArray()))
     println("Mondo della mappa $RUN_WORLD_MAP: ${report.items} cose intorno all'Avatar, ${report.events} eventi (guarda e usa)")
     println("Frasi ${report.barks}, domande ${report.asks}, script con errori ${report.errors}")

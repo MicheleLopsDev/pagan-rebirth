@@ -23,13 +23,13 @@ sealed interface UiEvent {
     data class Slider(val pid: Int, val min: Int, val max: Int, val step: Int) : UiEvent
 
     /** Una frase sopra la testa (o sopra la cosa). */
-    data class Bark(val pid: Int, val item: Int, val text: String) : UiEvent
+    data class Bark(val pid: Int, val item: Int, val text: String, val shown: String = text) : UiEvent
 
     /** Una domanda con le risposte possibili. */
-    data class Ask(val pid: Int, val item: Int, val options: List<String>) : UiEvent
+    data class Ask(val pid: Int, val item: Int, val options: List<String>, val shown: List<String> = options) : UiEvent
 
     /** Un testo da leggere: libro, pergamena, o lapide e targa (la cui shape in U8GUMPS è [gump]). */
-    data class Read(val pid: Int, val kind: ReadKind, val item: Int, val gump: Int, val text: String) : UiEvent
+    data class Read(val pid: Int, val kind: ReadKind, val item: Int, val gump: Int, val text: String, val shown: String = text) : UiEvent
 
     /** Suona la voce n di MUSIC.FLX (0 = basta). */
     data class Music(val track: Int) : UiEvent

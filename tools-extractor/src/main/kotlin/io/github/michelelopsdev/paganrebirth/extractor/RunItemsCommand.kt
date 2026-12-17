@@ -159,7 +159,7 @@ fun itemsRun(game: ExtractedGame): Pair<ItemsRun, String> {
     var save = ByteArray(0)
     val report = OpeningRunner.run(
         game.world(OPENING_MAP), game.stats(), game.usecode!!, ItemsScript.TICKS, newGame = false,
-        source = game.worldSource, before = script::before,
+        source = game.worldSource, before = script::before, translator = sheetTranslation(),
         finished = { g ->
             TravelScript.worldLines(g).forEach { trace.append(it).append('\n') }
             save = game.saveWriter.save(game.save!!, g).toBytes()

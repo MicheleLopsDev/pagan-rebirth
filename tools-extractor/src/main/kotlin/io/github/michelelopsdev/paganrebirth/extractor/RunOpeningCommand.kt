@@ -32,7 +32,7 @@ fun runOpeningCommand(extracted: File): OpeningRun? {
     }
     val usecode = game.usecode ?: return null.also { println("Manca original/EUSECODE.FLX in $extracted: lancia di nuovo --extract.") }
     val trace = StringBuilder()
-    val report = OpeningRunner.run(game.world(OPENING_MAP), game.stats(), usecode, source = game.worldSource) { trace.append(it).append('\n') }
+    val report = OpeningRunner.run(game.world(OPENING_MAP), game.stats(), usecode, source = game.worldSource, translator = sheetTranslation()) { trace.append(it).append('\n') }
     System.getenv("PAGAN_TRACE")?.let { File(it).writeText(trace.toString()) } // (per cercare le differenze col fork)
     val run = OpeningRun(report, sha256Hex(trace.toString().encodeToByteArray()))
     println("Inizio della partita nella mappa $OPENING_MAP: ${report.ticks} tick (${report.ticks / 30} secondi)")

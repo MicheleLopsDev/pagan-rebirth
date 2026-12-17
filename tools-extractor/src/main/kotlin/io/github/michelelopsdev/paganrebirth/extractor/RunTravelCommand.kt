@@ -76,7 +76,7 @@ fun runTravelCommand(extracted: File): TravelRun? {
     var save = ByteArray(0)
     val report = OpeningRunner.run(
         game.world(OPENING_MAP), game.stats(), usecode, TravelScript.TICKS, newGame = false, input = TravelScript::inputAt,
-        source = game.worldSource, startClock = TravelScript.START_CLOCK, before = TravelScript.before(game.typeFlags),
+        source = game.worldSource, startClock = TravelScript.START_CLOCK, translator = sheetTranslation(), before = TravelScript.before(game.typeFlags),
         finished = { g ->
             TravelScript.worldLines(g).forEach { trace.append(it).append('\n') }
             maps = listOf(g.world.map) + g.elsewhere?.visited?.keys.orEmpty()

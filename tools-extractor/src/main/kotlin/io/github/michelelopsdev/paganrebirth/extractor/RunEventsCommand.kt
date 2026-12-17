@@ -43,7 +43,7 @@ fun runEventsCommand(extracted: File, eventName: String?): ScriptRun? {
     val usecode = Usecode(FlexArchive(file.readBytes()))
     fun traced(answers: Boolean): Pair<EventRunReport, String> {
         val trace = StringBuilder()
-        val report = EventRunner.run(usecode, events, answers) { trace.append(it).append('\n') }
+        val report = EventRunner.run(usecode, events, answers, sheetTranslation()) { trace.append(it).append('\n') }
         return report to sha256Hex(trace.toString().encodeToByteArray())
     }
     val (report, zero) = traced(answers = false)

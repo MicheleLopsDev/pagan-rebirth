@@ -5,6 +5,7 @@ import io.github.michelelopsdev.paganrebirth.content.text.ExtraText
 import io.github.michelelopsdev.paganrebirth.content.text.SheetCheck
 import io.github.michelelopsdev.paganrebirth.content.text.SheetRow
 import io.github.michelelopsdev.paganrebirth.content.text.TextCatalog
+import io.github.michelelopsdev.paganrebirth.content.text.Translation
 import io.github.michelelopsdev.paganrebirth.content.text.TranslationSheet
 import io.github.michelelopsdev.paganrebirth.engine.data.FlexArchive
 import io.github.michelelopsdev.paganrebirth.engine.film.Skf
@@ -31,6 +32,13 @@ fun extrasOf(gameFolder: File): List<ExtraText> {
     }.orEmpty().filter { it.isNotBlank() }
     return subtitles.map { ExtraText(TranslationSheet.FILM, it) } + EngineTexts.ALL.map { ExtraText(TranslationSheet.ENGINE, it) }
 }
+
+/**
+ * La traduzione del foglio [DEFAULT_SHEET], se c'è: le prove di confronto girano con la traduzione accesa, e devono
+ * restare uguali al fork (gli script vedono sempre l'inglese, docs/26).
+ */
+fun sheetTranslation(sheet: File = DEFAULT_SHEET): Translation? =
+    sheet.takeIf { it.isFile }?.let { Translation.parse(it.readText(Charsets.UTF_8)) }?.takeIf { it.size > 0 }
 
 /** --export-csv: scrive il foglio; se c'è già, tiene le traduzioni e le note che contiene. */
 fun exportCsvCommand(gameFolder: File, sheet: File): Boolean {

@@ -18,14 +18,16 @@ object UiIntrinsics {
     fun bark(c: IntrinsicCall): Int {
         val item = c.thisId()
         val text = c.string(c.arg2(4))
-        return show(c) { UiEvent.Bark(it, item, text) }
+        val shown = c.vm.heap.shownString(c.arg2(4))
+        return show(c) { UiEvent.Bark(it, item, text, shown) }
     }
 
     /** ask(options): un menu di risposte; la risposta è la stringa scelta. */
     fun ask(c: IntrinsicCall): Int {
         val item = c.thisId()
         val options = c.vm.heap.stringList(c.arg2(4))
-        return show(c) { UiEvent.Ask(it, item, options) }
+        val shown = c.vm.heap.shownList(c.arg2(4))
+        return show(c) { UiEvent.Ask(it, item, options, shown) }
     }
 
     /** getSliderInput(min, max, step): il giocatore sceglie un numero; lo script si ferma qui e lo riceve come valore della chiamata. */
@@ -37,9 +39,9 @@ object UiIntrinsics {
         return c.arg2(4)
     }
 
-    private fun read(c: IntrinsicCall, kind: ReadKind, gump: Int, text: String): Int {
+    private fun read(c: IntrinsicCall, kind: ReadKind, gump: Int, text: String, shown: String = text): Int {
         val item = c.thisId()
-        return show(c) { UiEvent.Read(it, kind, item, gump, text) }
+        return show(c) { UiEvent.Read(it, kind, item, gump, text, shown) }
     }
 
     /**
@@ -48,25 +50,31 @@ object UiIntrinsics {
      */
     fun readBook(c: IntrinsicCall): Int {
         var text = c.string(c.arg2(4))
+        var shown = c.vm.heap.shownString(c.arg2(4))
         if (c.item()?.let { it.shape == 0x120 && it.quality == 0x66 } == true) {
-            text = usecodeText(c, "The Spell of Resurrection~".encodeToByteArray()) ?: text
+            usecodeText(c, "The Spell of Resurrection~".encodeToByteArray())?.let { (t, s) ->
+                text = t
+                shown = s
+            }
         }
-        return read(c, ReadKind.BOOK, 0, text)
+        return read(c, ReadKind.BOOK, 0, text, shown)
     }
 
-    fun readScroll(c: IntrinsicCall) = read(c, ReadKind.SCROLL, 0, c.string(c.arg2(4)))
+    fun readScroll(c: IntrinsicCall) = read(c, ReadKind.SCROLL, 0, c.string(c.arg2(4)), c.vm.heap.shownString(c.arg2(4)))
 
     /** Grave::read(gump, text) e Plaque::read(gump, text). */
-    fun readGrave(c: IntrinsicCall) = read(c, ReadKind.GRAVE, c.arg2(4), c.string(c.arg2(6)))
-    fun readPlaque(c: IntrinsicCall) = read(c, ReadKind.PLAQUE, c.arg2(4), c.string(c.arg2(6)))
+    fun readGrave(c: IntrinsicCall) = read(c, ReadKind.GRAVE, c.arg2(4), c.string(c.arg2(6)), c.vm.heap.shownString(c.arg2(6)))
+    fun readPlaque(c: IntrinsicCall) = read(c, ReadKind.PLAQUE, c.arg2(4), c.string(c.arg2(6)), c.vm.heap.shownString(c.arg2(6)))
 
-    /** La stringa costante dello script che comincia con [start]. */
-    private fun usecodeText(c: IntrinsicCall, start: ByteArray): String? {
+    /** La stringa costante dello script che comincia con [start], e il suo testo da mostrare. */
+    private fun usecodeText(c: IntrinsicCall, start: ByteArray): Pair<String, String>? {
         for (k in 0 until c.usecode.classCount) {
             val d = c.usecode.classBytes(k) ?: continue
             val at = (0..d.size - start.size).firstOrNull { i -> start.indices.all { d[i + it] == start[it] } } ?: continue
             val end = (at until d.size).firstOrNull { d[it].toInt() == 0 } ?: continue
-            return GameText.decode(d, at, end)
+            val text = GameText.decode(d, at, end)
+            // (Il testo comincia dopo l'istruzione che lo mette sulla pila: un byte e la lunghezza.)
+            return text to (c.vm.translator?.show(k, at - 3, text) ?: text)
         }
         return null
     }

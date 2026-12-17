@@ -27,6 +27,8 @@ object EventRunner {
         usecode: Usecode,
         events: List<Int> = List(Usecode.EVENT_COUNT) { it },
         answers: Boolean = false,
+        /** La traduzione (le tracce devono restare uguali: gli script vedono sempre l'inglese). */
+        translator: Translator? = null,
         trace: (String) -> Unit = {},
     ): EventRunReport {
         var count = 0
@@ -46,6 +48,7 @@ object EventRunner {
                 (if (answers) (call.number + made) % 3 else 0).also { made++ }
             }
             val vm = UsecodeVm(usecode, host, log)
+            vm.translator = translator
             vm.callEvent(c, e, ITEM)
             var ticks = 0
             while (vm.running() > 0 && ticks < MAX_TICKS) {

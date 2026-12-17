@@ -21,12 +21,13 @@ object WorldRunner {
     const val RANGE = 2048
     const val MAX_TICKS = 30
 
-    fun run(world: World, stats: Stats, usecode: Usecode, range: Int = RANGE, trace: (String) -> Unit = {}): WorldRunReport {
+    fun run(world: World, stats: Stats, usecode: Usecode, range: Int = RANGE, translator: Translator? = null, trace: (String) -> Unit = {}): WorldRunReport {
         val logged = Intrinsics { call ->
             trace("C ${call.pid} ${call.number} ${call.args.toHex()}")
             IntrinsicTable.call(call).also { trace("= ${call.number} ${(it ?: 0).toLong() and 0xFFFFFFFFL}") }
         }
         val vm = UsecodeVm(usecode, WorldHost(world, stats), logged)
+        vm.translator = translator
         world.takeDirty()
         val av = world.get(World.AVATAR) ?: return WorldRunReport(0, 0, 0, 0, 0, emptyMap())
         val items = world.searchArea(av.x, av.y, range)
@@ -44,7 +45,7 @@ object WorldRunner {
                         is UiEvent.Bark -> vm.finish(e.pid, 0).also { barks++ }
                         is UiEvent.Read -> vm.finish(e.pid, 0)
                         is UiEvent.Target -> vm.finish(e.pid, 0)
-                        is UiEvent.Ask -> vm.answer(e.pid, e.options, maxOf(e.options.size - 1, 0)).also { asks++ }
+                        is UiEvent.Ask -> vm.answer(e.pid, e.options, maxOf(e.options.size - 1, 0), e.shown).also { asks++ }
                         is UiEvent.Slider -> vm.finish(e.pid, e.min and 0xFFFF)
                         else -> Unit
                     }

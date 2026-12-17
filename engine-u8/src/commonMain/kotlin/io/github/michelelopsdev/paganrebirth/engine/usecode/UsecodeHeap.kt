@@ -17,15 +17,23 @@ class HeapList(val elem: Int, var data: ByteArray) {
 /**
  * Stringhe e liste che gli script tengono con un numero a 16 bit. Le "liste di stringhe" tengono numeri di
  * stringhe e ne sono padrone: copiarle copia le stringhe, liberarle le libera.
+ *
+ * Una stringa può avere anche un **testo da mostrare** diverso (la traduzione, docs/26): unire e copiare lo portano
+ * con sé, ma confronti ed elenchi usano solo il testo degli script (l'inglese), così gli script fanno quello che
+ * facevano.
  */
 class UsecodeHeap {
     private val strings = HashMap<Int, String>()
+
+    /** I testi da mostrare delle stringhe che ne hanno uno diverso dal loro. */
+    private val shown = HashMap<Int, String>()
     private val lists = HashMap<Int, HeapList>()
     private var nextString = 1
     private var nextList = 1
 
     fun clear() {
         strings.clear()
+        shown.clear()
         lists.clear()
     }
 
@@ -34,28 +42,38 @@ class UsecodeHeap {
 
     // --- stringhe ---
 
-    fun newString(s: String): Int = alloc(strings, s, nextString).also { nextString = next(it) }
+    /** Una stringa nuova [s]; [show] è il suo testo da mostrare, se è diverso. */
+    fun newString(s: String, show: String? = null): Int = alloc(strings, s, nextString).also { id ->
+        nextString = next(id)
+        if (show != null && show != s) shown[id] = show else shown.remove(id)
+    }
 
     fun string(id: Int): String = strings[id].orEmpty()
 
-    fun dupString(id: Int): Int = newString(string(id))
+    /** Il testo da mostrare della stringa [id] (il suo, se non ne ha un altro). */
+    fun shownString(id: Int): String = shown[id] ?: string(id)
+
+    fun dupString(id: Int): Int = newString(string(id), shown[id])
 
     fun freeString(id: Int) {
         strings.remove(id)
+        shown.remove(id)
     }
 
     /** y += x, e x si libera. */
     fun concat(y: Int, x: Int) {
         val s = string(y) + string(x)
-        strings.remove(x)
+        val show = if (y in shown || x in shown) shownString(y) + shownString(x) else null
+        freeString(x)
         strings[y] = s
+        if (show != null) shown[y] = show
     }
 
     /** Confronta due stringhe e le libera tutte e due. */
     fun stringsEqual(x: Int, y: Int): Boolean {
         val equal = string(x) == string(y)
-        strings.remove(x)
-        strings.remove(y)
+        freeString(x)
+        freeString(y)
         return equal
     }
 
@@ -88,6 +106,9 @@ class UsecodeHeap {
 
     /** Le stringhe di una lista di stringhe. */
     fun stringList(id: Int): List<String> = lists[id]?.handles()?.map(::string).orEmpty()
+
+    /** I testi da mostrare di una lista di stringhe. */
+    fun shownList(id: Int): List<String> = lists[id]?.handles()?.map(::shownString).orEmpty()
 
     /** y += x, e x si consuma. Le liste di stringhe saltano le stringhe che y ha già (e le liberano). */
     fun append(y: Int, x: Int, strings: Boolean) {
