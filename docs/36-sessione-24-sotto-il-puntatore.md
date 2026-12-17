@@ -39,3 +39,10 @@ Perché solo due misure e non 1, 1,5 e 2: il testo si disegna nei pixel del gioc
 | 24-1 | Nome "di lato" nel motore: `LookName.kt`, salvataggio e ripristino di heap e VM, `noteworthy`; `RealLookNameTest` |
 | 24-2 | Contorno e nome nella finestra: `Hover.kt`, opzione **Sotto il puntatore**, frase del puntatore, mouse e pad; `HoverTest` |
 | 24-3 | Grandezza del testo: opzione **Testo**, `textScale`; test; prova completa; "Fine della sessione 24" |
+
+## Blocco 24-1 (fatto)
+
+- `engine/usecode/LookName.kt` (nuovo): `UsecodeVm.lookName(id)` fa girare lo script LOOK di lato con il filtro `LookProbe` (funzioni che chiedono soltanto: passano; `0xCB`, `0xCD`: niente; la frase: diventa il nome; le altre fermano la prova) per al massimo 16 passate, poi rimette globali, heap, pid, seme, processi, eventi, richieste, suoni ed errori com'erano.
+- `UsecodeHeap.save/restore`; `UsecodeVm`: `intrinsic` passa dal filtro quando c'è una prova, `hasEvent(id, event)`, `run` e `nextPid` interni.
+- `Items.kt`: `GameTick.noteworthy(id)` (actor diverso dall'Avatar, cosa che si sposta anche se lontana, o cosa con l'evento USE).
+- `RealLookNameTest`: nella casa di Devon escono nomi come tree, campfire, boat, rope, pot, fish, flask, bedroll, man; dopo le prove la VM è uguale a prima, senza errori. 455 test, prova completa 18 [OK] (le tracce col fork non cambiano).

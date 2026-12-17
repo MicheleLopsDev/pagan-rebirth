@@ -39,7 +39,7 @@ class UsecodeVm(
     savedGlobals: ByteArray? = null,
 ) {
     internal val processes = mutableListOf<Process>()
-    private var nextPid = 1
+    internal var nextPid = 1
     val heap = UsecodeHeap()
     val globals = GlobalFlags.of(usecode, savedGlobals)
 
@@ -145,7 +145,7 @@ class UsecodeVm(
         nesting--
     }
 
-    private fun run(p: Process) {
+    internal fun run(p: Process) {
         // La pila esce dalla tabella mentre gira: le funzioni native possono aggiungere processi.
         val stack = (p.body as? Body.Script)?.stack ?: return
         p.body = Body.Native
@@ -309,11 +309,25 @@ class UsecodeVm(
         return r
     }
 
-    internal fun intrinsic(pid: Int, stack: UsecodeStack, number: Int, args: ByteArray): Int =
-        intrinsics.call(IntrinsicCall(this, pid, stack, number, args)) ?: run {
+    internal fun intrinsic(pid: Int, stack: UsecodeStack, number: Int, args: ByteArray): Int {
+        probe?.before(number)?.let { return it }
+        val r = intrinsics.call(IntrinsicCall(this, pid, stack, number, args)) ?: run {
             missing[number] = (missing[number] ?: 0) + 1
             0
         }
+        probe?.after(this, number)
+        return r
+    }
+
+    /** La prova del nome in corso ([lookName]): le funzioni native passano dal suo filtro. */
+    internal var probe: LookProbe? = null
+
+    /** La classe dell'oggetto [id] ha il gestore dell'evento [event]. */
+    fun hasEvent(id: Int, event: Int): Boolean {
+        val item = host.item(id) ?: return false
+        val family = (host.typeflag(item.shape).getOrElse(1) { 0 }.toInt() and 0xFF) shr 4
+        return usecode.event(eventClass(usecode, id, item, family, event), event) != null
+    }
 
     /** Un processo che aspettava un altro, ora finito: con cosa è finito l'altro. */
     fun woken(pid: Int): Int? = processes.firstOrNull { it.pid == pid && !it.done && it.waitFor == null }?.result

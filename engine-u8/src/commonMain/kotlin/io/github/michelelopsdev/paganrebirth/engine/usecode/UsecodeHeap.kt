@@ -23,6 +23,22 @@ class HeapList(val elem: Int, var data: ByteArray) {
  * facevano.
  */
 class UsecodeHeap {
+    /** Una copia di tutto lo heap, per rimetterlo com'era ([LookName]). */
+    internal class Saved(val strings: Map<Int, String>, val shown: Map<Int, String>, val lists: Map<Int, HeapList>, val nextString: Int, val nextList: Int)
+
+    internal fun save() = Saved(HashMap(strings), HashMap(shown), lists.mapValues { it.value.copy() }, nextString, nextList)
+
+    internal fun restore(s: Saved) {
+        strings.clear()
+        strings.putAll(s.strings)
+        shown.clear()
+        shown.putAll(s.shown)
+        lists.clear()
+        s.lists.forEach { (k, v) -> lists[k] = v.copy() }
+        nextString = s.nextString
+        nextList = s.nextList
+    }
+
     private val strings = HashMap<Int, String>()
 
     /** I testi da mostrare delle stringhe che ne hanno uno diverso dal loro. */

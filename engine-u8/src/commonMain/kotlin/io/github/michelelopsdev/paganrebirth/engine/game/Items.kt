@@ -584,3 +584,14 @@ fun GameTick.windowClosed(item: Int) {
     val it = world.get(item) ?: return
     world.set(item, it.copy(flags = it.flags and ItemFlag.GUMP_OPEN.inv()))
 }
+
+/**
+ * [id] serve a qualcosa e merita il contorno e il nome sotto il puntatore (docs/36): una persona o una creatura (non
+ * l'Avatar), una cosa che si può prendere (anche lontana), una cosa che si può usare.
+ */
+fun GameTick.noteworthy(id: Int): Boolean {
+    if (id == AVATAR || id == 0) return false
+    val index = world.index(id) ?: return false
+    if (world.entry(index).traits.actor) return true
+    return canPickUp(id) != CANT_MOVE || vm.hasEvent(id, UsecodeEvent.USE)
+}
