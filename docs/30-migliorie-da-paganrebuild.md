@@ -49,6 +49,7 @@ Le #4-#8 sono **fatte** nella [sessione 21](33-sessione-21-migliorie-piccole.md)
 | 30 | Inventario migliore | contenitori in una finestra più grande a caselle fisse, a pagine | `inventory.rs` (707), `slots.rs` (511) |
 | 31 | Diario delle missioni | quello che l'Avatar ha saputo e fatto (tasto T) | `journal.rs` (297), `quests.rs` (488) |
 | 32 | Mappa con guida | una mappa grande con l'elenco dei luoghi; la strada per il luogo scelto si vede a terra (tasto O) | `guide.rs` (523), `worldmap.rs` (509), `places.rs` (126) |
+| 33 | Salto mirato | un salto da fermo atterra proprio sul punto sotto il puntatore (se è a portata e libero), col mouse (due tasti) e col pad; era una patch ufficiale dell'originale, il motore lo ha già dal fork: manca solo dargli il punto | `jump.rs` (335) |
 
 ## 3. Lasciate fuori
 
@@ -59,7 +60,15 @@ Le #4-#8 sono **fatte** nella [sessione 21](33-sessione-21-migliorie-piccole.md)
 | Passanti a Tenebrae, libro degli incantesimi, guardie del palazzo | nel riferimento stesso sono spenti o tolti dal menu (davano problemi o erano incompleti) |
 | Menu dei trucchi dall'Avatar | nel riferimento non è nel menu; c'è già nell'originale per chi lo vuole |
 
-## 4. Regole
+## 4. Ipotesi
+
+Da valutare più avanti, se il maintainer le vuole; per ora solo descritte.
+
+| Miglioria | Cosa farebbe | Com'è nel riferimento | Quanto costerebbe |
+| --- | --- | --- | --- |
+| Libro degli incantesimi | con un tasto (N) si apre nel libro del gioco l'elenco delle magie che l'Avatar ha imparato, per scuola, con parole di potere, reagenti e come si usano. Una magia conta come imparata quando un libro, una pergamena o un maestro ne ha mostrato il testo (si riconosce dalle parole di potere, uguali in ogni lingua); nel salvataggio si tengono solo i nomi | `spellnotes.rs` (289): spento e tolto dal menu, perché ha solo le 11 magie della Terra (Negromanzia); le altre scuole mancano | circa una sessione: la tabella di tutte le scuole (nomi, parole, reagenti e uso in italiano e inglese, presi dai libri del gioco), il riconoscimento dei testi mostrati, i nomi nel salvataggio `.ou8`, il libro col tasto e sul pad. Le magie vere funzionano già: questo è solo un promemoria |
+
+## 5. Regole
 
 - Ogni miglioria è un'opzione nelle Opzioni (scheda giusta), con la chiave in `opzioni.txt`; spenta, il gioco è come l'originale e le prove con il fork Rust restano uguali.
 - Dove si può, il risultato si confronta con il Rust del riferimento, come per xBR.
