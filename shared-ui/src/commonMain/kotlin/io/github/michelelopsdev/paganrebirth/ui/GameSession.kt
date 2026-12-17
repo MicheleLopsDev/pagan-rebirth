@@ -1,6 +1,7 @@
 package io.github.michelelopsdev.paganrebirth.ui
 
 import io.github.michelelopsdev.paganrebirth.content.ExtractedGame
+import io.github.michelelopsdev.paganrebirth.content.text.EngineTexts
 import io.github.michelelopsdev.paganrebirth.engine.data.SaveGame
 import io.github.michelelopsdev.paganrebirth.engine.game.AvatarInput
 import io.github.michelelopsdev.paganrebirth.engine.game.GameTick
@@ -39,6 +40,8 @@ class GameSession(
     private val audio: GameAudio? = null,
     /** Le finestre dei contenitori e la paperdoll, aperte dagli script (null: non si mostrano, come nei test senza grafica). */
     val windows: GumpWindows? = null,
+    /** La traduzione dei testi fuori dagli script (la lapide), docs/26. */
+    private val translate: (String) -> String = { it },
 ) {
     private val typeFlags = data.typeFlags
     private val frames = data::frames
@@ -248,7 +251,7 @@ class GameSession(
                 fallenFor += TICK
                 if (fallenFor < DEATH_PAUSE) return false
                 game.vm.fade.reset()
-                overlay.push(UiEvent.Read(TOMBSTONE_PID, ReadKind.GRAVE, 0, TOMBSTONE_GUMP, TOMBSTONE_TEXT))
+                overlay.push(UiEvent.Read(TOMBSTONE_PID, ReadKind.GRAVE, 0, TOMBSTONE_GUMP, TOMBSTONE_TEXT, translate(TOMBSTONE_TEXT)))
                 death = Death.TOMBSTONE
                 return true
             }
@@ -382,7 +385,7 @@ class GameSession(
 
         /** La lapide: la sua finestra (U8GUMPS 27, scritta nel carattere 11) e le parole, come AvatarDeathProcess. */
         private const val TOMBSTONE_GUMP = 27
-        private const val TOMBSTONE_TEXT = "HERE LIES*THE AVATAR*REST IN PEACE"
+        private const val TOMBSTONE_TEXT = EngineTexts.TOMBSTONE
 
         /** Il processo finto della lapide (nessuno script la aspetta). */
         private const val TOMBSTONE_PID = -1

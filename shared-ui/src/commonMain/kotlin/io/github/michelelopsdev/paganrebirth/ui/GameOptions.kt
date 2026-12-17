@@ -30,6 +30,8 @@ data class GameOptions(
     val leftHanded: Boolean = false,
     /** Arrampicarsi classico, come il DOS (solo quello che è solido e terra regge l'Avatar); se no migliorato. */
     val classicClimbing: Boolean = true,
+    /** La lingua del gioco: "it" (con il foglio tradotto) o "en"; dove manca la traduzione si legge l'inglese. */
+    val language: String = ITALIAN,
 ) {
     /** Le righe del file, nell'ordine del fork. */
     fun toText(): String = buildString {
@@ -39,6 +41,7 @@ data class GameOptions(
         append("volume = ${fmt(volume, 2)}\nambience = ${fmt(ambience, 1)}\n")
         append("fullscreen = $fullscreen\nleft_handed = $leftHanded\ngamma = ${fmt(gamma, 1)}\n")
         append("climbing = ${if (classicClimbing) "classic" else "enhanced"}\n")
+        append("lingua = $language\n")
     }
 
     /** I 256 valori di ogni canale con la luminosità scelta (null con gamma 1: niente da fare). */
@@ -50,6 +53,10 @@ data class GameOptions(
     companion object {
         /** Il file delle opzioni, accanto alla cartella estratta (games/u8/opzioni.txt). */
         const val FILE = "opzioni.txt"
+
+        /** Le lingue: italiano (il foglio di traduzione) e inglese (il gioco com'è). */
+        const val ITALIAN = "it"
+        const val ENGLISH = "en"
 
         fun parse(text: String): GameOptions {
             var o = GameOptions()
@@ -68,6 +75,7 @@ data class GameOptions(
                     "left_handed" -> o.copy(leftHanded = on)
                     "gamma" -> o.copy(gamma = v.toFloatOrNull()?.coerceIn(0.3f, 3f) ?: o.gamma)
                     "climbing" -> o.copy(classicClimbing = v != "enhanced")
+                    "lingua" -> o.copy(language = if (v == ENGLISH) ENGLISH else ITALIAN)
                     else -> o
                 }
             }

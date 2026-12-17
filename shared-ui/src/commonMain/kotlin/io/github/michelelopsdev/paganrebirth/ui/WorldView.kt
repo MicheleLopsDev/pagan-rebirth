@@ -1,6 +1,7 @@
 package io.github.michelelopsdev.paganrebirth.ui
 
 import io.github.michelelopsdev.paganrebirth.content.ExtractedGame
+import io.github.michelelopsdev.paganrebirth.content.text.Translation
 import io.github.michelelopsdev.paganrebirth.engine.game.Extra
 import io.github.michelelopsdev.paganrebirth.engine.game.WorldAt
 import io.github.michelelopsdev.paganrebirth.engine.game.applyExtra
@@ -70,8 +71,24 @@ class WorldView(
     val menu = MenuBook(
         { gumps.getOrPut(it) { game.gump(it, decode) } },
         { fonts.getOrPut(it) { game.font(it, decode) } },
-        { slots?.list() ?: listOf(SaveSlots.Slot(0, SaveSlots.BEGINNING, true)) },
+        { (slots?.list() ?: listOf(SaveSlots.Slot(0, SaveSlots.BEGINNING, true))).map { if (it.slot == 0) it.copy(description = tr(it.description)) else it } },
+        { tr(it) },
     )
+
+    /** Il foglio tradotto (games/u8/traduzione.csv), se c'è e ha traduzioni (docs/26). */
+    private val sheet: Translation? by lazy {
+        optionsFolder?.read(SHEET)?.decodeToString()?.let { Translation.parse(it) }?.takeIf { it.size > 0 }
+    }
+
+    /** C'è l'italiano da scegliere nelle Opzioni. */
+    val hasItalian: Boolean get() = sheet != null
+
+    /** La traduzione della lingua scelta (vuota: inglese). */
+    private val translation: Translation
+        get() = sheet?.takeIf { options.language == GameOptions.ITALIAN } ?: Translation.ENGLISH
+
+    /** Un testo del gioco fuori dagli script nella lingua scelta (l'inglese dove manca). */
+    fun tr(english: String): String = translation.text(english)
 
     /** L'ultimo avviso del diario (salvato, caricato, non riuscito), per la riga in alto. */
     var notice: String? = null
@@ -164,6 +181,7 @@ class WorldView(
             OptionsPanel.Setting.AMBIENCE -> percent(o.ambience)
             OptionsPanel.Setting.BUTTONS -> if (o.leftHanded) "Mancini" else "Destrimani"
             OptionsPanel.Setting.CLIMBING -> if (o.classicClimbing) "Classica" else "Migliorata"
+            OptionsPanel.Setting.LANGUAGE -> if (translation.size > 0) "Italiano" else "English"
         }
     }
 
@@ -192,6 +210,8 @@ class WorldView(
             OptionsPanel.Setting.AMBIENCE -> o.copy(ambience = by(o.ambience, 0.1f, 0f, 1f))
             OptionsPanel.Setting.BUTTONS -> o.copy(leftHanded = !o.leftHanded)
             OptionsPanel.Setting.CLIMBING -> o.copy(classicClimbing = !o.classicClimbing)
+            // (Senza il foglio tradotto c'è solo l'inglese.)
+            OptionsPanel.Setting.LANGUAGE -> if (!hasItalian) o else o.copy(language = if (o.language == GameOptions.ITALIAN) GameOptions.ENGLISH else GameOptions.ITALIAN)
         }
         changeOptions(next)
     }
@@ -200,6 +220,8 @@ class WorldView(
     private fun applyOptions() {
         audio?.apply(options)
         session.game?.world?.classic = options.classicClimbing
+        // (La lingua vale per i testi che gli script mostrano da adesso; quelli già nella loro memoria restano.)
+        session.game?.vm?.translator = translation.takeIf { it.size > 0 }
     }
 
     /** La luminosità scelta su tutta l'immagine. */
@@ -307,7 +329,7 @@ class WorldView(
         controls.release()
         songBack = audio?.playing ?: 0
         audio?.stopAll()
-        film = FilmPlayer(json, game::read, decode, after)
+        film = FilmPlayer(json, game::read, decode, after, ::tr)
         return true
     }
 
@@ -924,10 +946,10 @@ class WorldView(
     private fun start() {
         controls.release()
         audio?.stopAll()
-        val overlay = ScriptOverlay({ fonts.getOrPut(it) { game.font(it, decode) } }, { gumps.getOrPut(it) { game.gump(it, decode) } })
+        val overlay = ScriptOverlay({ fonts.getOrPut(it) { game.font(it, decode) } }, { gumps.getOrPut(it) { game.gump(it, decode) } }, ::tr)
         val windows = GumpWindows(game.typeFlags, { gumps.getOrPut(it) { game.gump(it, decode) } }, ::sheet, game::gumpArea) { fonts.getOrPut(it) { game.font(it, decode) } }
         val first = game.avatar()?.first?.takeIf { it in maps } ?: maps.firstOrNull() ?: 0
-        session = GameSession(game, first, overlay, audio, windows)
+        session = GameSession(game, first, overlay, audio, windows, ::tr)
         applyOptions()
         menu.avatar = session.avatarName
         refreshView()
@@ -969,6 +991,9 @@ class WorldView(
         const val KEYRING = 79
         const val BEDROLL = 534
         const val RECALL = 833
+
+        /** Il foglio di traduzione, accanto alla cartella estratta (games/u8/traduzione.csv). */
+        const val SHEET = "traduzione.csv"
 
         /** Il filmato finale (films/endgame.json). */
         const val ENDGAME = "endgame"

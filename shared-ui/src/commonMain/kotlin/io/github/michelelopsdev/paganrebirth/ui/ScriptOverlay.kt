@@ -17,7 +17,12 @@ import kotlin.math.abs
  * libri, pergamene, lapidi e targhe da leggere. Tutto in pixel del gioco, disegnato nel buffer della vista.
  * [fonts] e [gumps] danno i caratteri e le finestre del gioco (null se mancano).
  */
-class ScriptOverlay(private val fonts: (Int) -> GameFont?, private val gumps: (Int) -> SpriteSheet?) {
+class ScriptOverlay(
+    private val fonts: (Int) -> GameFont?,
+    private val gumps: (Int) -> SpriteSheet?,
+    /** La traduzione dei testi fuori dagli script (gli avvisi), docs/26. */
+    private val translate: (String) -> String = { it },
+) {
 
     /** Una pagina di frase con quanti secondi resta. */
     private class Page(val image: FrameBuffer, val seconds: Float)
@@ -31,7 +36,7 @@ class ScriptOverlay(private val fonts: (Int) -> GameFont?, private val gumps: (I
         var offset: Pair<Int, Int>? = null
     }
 
-    private class Ask(val pid: Int, val options: List<String>, val plain: List<FrameBuffer>, val lit: List<FrameBuffer>) : Panel {
+    private class Ask(val pid: Int, val options: List<String>, val shown: List<String>, val plain: List<FrameBuffer>, val lit: List<FrameBuffer>) : Panel {
         val rects = mutableListOf<ScreenRect>()
         var hover: Int? = null
         var waited = 0f
@@ -55,7 +60,7 @@ class ScriptOverlay(private val fonts: (Int) -> GameFont?, private val gumps: (I
 
     /** Mostra in alto, per due secondi e mezzo, [text] (un rifiuto: "You can't reach that."), al posto di quello di prima. */
     fun notice(text: String) {
-        notice = fonts(NOTICE_FONT)?.render(listOf(text))
+        notice = fonts(NOTICE_FONT)?.render(listOf(translate(text)))
         noticeLeft = NOTICE_SECONDS
     }
 
@@ -67,6 +72,9 @@ class ScriptOverlay(private val fonts: (Int) -> GameFont?, private val gumps: (I
 
     val isEmpty: Boolean get() = panels.isEmpty()
 
+    /** Le risposte, come si vedono, della domanda aperta (null: nessuna). */
+    val shownOptions: List<String>? get() = (panels.firstOrNull { it is Ask } as Ask?)?.shown
+
     /** C'è una domanda o una pagina aperta: il giocatore deve prima rispondere o chiuderla. */
     val blocking: Boolean get() = panels.any { it is Ask || it is Read }
 
@@ -74,15 +82,15 @@ class ScriptOverlay(private val fonts: (Int) -> GameFont?, private val gumps: (I
     fun push(event: UiEvent) {
         when (event) {
             is UiEvent.Bark -> {
-                val pages = ArrayDeque(barkPages(speechFont(event.item), event.text.trim()))
+                val pages = ArrayDeque(barkPages(speechFont(event.item), event.shown.trim()))
                 val first = pages.removeFirstOrNull() ?: Page(FrameBuffer(1, 1), 0f)
                 panels += Bark(event.pid, event.item, first, pages)
             }
             is UiEvent.Ask -> {
                 fun line(font: Int, i: Int, o: String) = fonts(font)?.let { it.render(listOf("${i + 1}. ${o.trim()}")) } ?: FrameBuffer(1, 1)
-                val plain = event.options.mapIndexed { i, o -> line(OPTION_FONT, i, o) }
-                val lit = event.options.mapIndexed { i, o -> line(OPTION_HOVER_FONT, i, o) }
-                panels += Ask(event.pid, event.options, plain, lit)
+                val plain = event.shown.mapIndexed { i, o -> line(OPTION_FONT, i, o) }
+                val lit = event.shown.mapIndexed { i, o -> line(OPTION_HOVER_FONT, i, o) }
+                panels += Ask(event.pid, event.options, event.shown, plain, lit)
             }
             is UiEvent.Read -> panels += readable(event)
             else -> Unit
@@ -143,7 +151,7 @@ class ScriptOverlay(private val fonts: (Int) -> GameFont?, private val gumps: (I
             val ask = p as Ask
             val k = ask.rects.indexOfFirst { r -> x >= r.x && x < r.right && y >= r.y && y < r.bottom }
             if (k >= 0) {
-                vm.answer(ask.pid, ask.options, k)
+                vm.answer(ask.pid, ask.options, k, ask.shown)
                 panels.remove(ask)
             }
             return true
@@ -206,7 +214,7 @@ class ScriptOverlay(private val fonts: (Int) -> GameFont?, private val gumps: (I
     fun key(n: Int, vm: UsecodeVm): Boolean {
         val ask = panels.firstOrNull { it is Ask } as Ask? ?: return false
         if (n !in ask.options.indices) return false
-        vm.answer(ask.pid, ask.options, n)
+        vm.answer(ask.pid, ask.options, n, ask.shown)
         panels.remove(ask)
         return true
     }
@@ -319,7 +327,9 @@ class ScriptOverlay(private val fonts: (Int) -> GameFont?, private val gumps: (I
             val gw = frame?.width?.takeIf { it > 0 } ?: 200
             val gh = frame?.height?.takeIf { it > 0 } ?: 120
             val w = maxOf(16, gw - 16)
-            val image = font?.let { it.render(it.typeset(event.text, w, centre = true).first, w, centre = true) } ?: FrameBuffer(1, 1)
+            // (I caratteri di lapidi e targhe non hanno le lettere accentate: l'accento diventa un apostrofo.)
+            val text = foldAccents(event.shown)
+            val image = font?.let { it.render(it.typeset(text, w, centre = true).first, w, centre = true) } ?: FrameBuffer(1, 1)
             val at = (gw - image.width) / 2 to (gh - image.height) / 2
             return Read(event.pid, event.gump, listOf(at), listOf(image), sign = true)
         }
@@ -327,7 +337,7 @@ class ScriptOverlay(private val fonts: (Int) -> GameFont?, private val gumps: (I
         val font = fonts(PAGE_FONT)
         val pages = mutableListOf<FrameBuffer>()
         if (font != null) {
-            var rest = event.text
+            var rest = event.shown
             while (rest.isNotEmpty()) {
                 val (lines, used) = font.typeset(rest, layout.width, layout.height, paging = true)
                 pages += font.render(lines, layout.width)
@@ -342,6 +352,20 @@ class ScriptOverlay(private val fonts: (Int) -> GameFont?, private val gumps: (I
     private class Layout(val gump: Int, val width: Int, val height: Int, val boxes: List<Pair<Int, Int>>)
 
     companion object {
+        /** È → e': le lettere accentate per i caratteri che non le hanno (lapidi e targhe, docs/26, scelta 3.2.1 A). */
+        fun foldAccents(text: String): String = buildString {
+            for (c in text) {
+                when (c) {
+                    'à' -> append("a'")
+                    'è', 'é' -> append("e'")
+                    'ì' -> append("i'")
+                    'ò', 'ó' -> append("o'")
+                    'ù' -> append("u'")
+                    else -> append(c)
+                }
+            }
+        }
+
         /** Dopo quanto una domanda senza risposta riceve una risposta vuota, come nel DOS (ASK_TIMEOUT del fork). */
         const val ASK_TIMEOUT = 30.8f
 

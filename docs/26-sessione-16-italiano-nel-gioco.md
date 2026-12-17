@@ -131,3 +131,25 @@ Se un blocco viene grosso si divide in due pezzi (a e b).
 - `UiEvent.Bark`, `Ask`, `Read` hanno il campo `shown` (il testo da mostrare; per le domande le risposte da mostrare). `text` e `options` restano l'inglese: le tracce non cambiano e le voci registrate si trovano. `vm.answer(pid, options, scelta, shown)` restituisce allo script la risposta inglese con il suo testo da mostrare.
 - Le prove di confronto (`--run-events`, `--run-world`, `--run-opening`, `--run-avatar`, `--save-check`, `--run-travel`, `--run-items`, `--run-combat`) girano **con la traduzione accesa** quando c'è il foglio tradotto (`sheetTranslation()`): la prova completa resta di 18 `[OK]`, tutte uguali al fork.
 - **Test**: `UsecodeHeapTest` (due lati, inglesi diversi con la stessa traduzione restano diversi per gli script), `RealItalianTest` (la scena di Devon: frase e risposte da mostrare in italiano, la risposta torna in inglese, nessun errore). 401 test.
+
+## Blocco 3a-3: fatto
+
+- **Lingua nelle Opzioni** (scheda Gioco): *Italiano* o *Inglese*, tenuta in `games/u8/opzioni.txt` con la chiave `lingua` (`it` o `en`). Se il foglio tradotto non c'è, la finestra mostra l'inglese anche con *Italiano*.
+- La finestra legge il foglio da `games/u8/traduzione.csv` (accanto a `opzioni.txt`) e lo dà agli script: frasi sopra le teste, domande e risposte, libri, pergamene, lapidi e targhe usano il testo da mostrare. Una cella vuota mostra l'inglese.
+- Le **voci registrate** si trovano sempre dal testo inglese, quindi i dialoghi parlati restano in inglese con i sottotitoli in italiano.
+- **Lapidi e targhe**: le lettere accentate diventano apostrofo (è → e'), come nella scelta 3.2.1 A consigliata; se il maintainer sceglie B si cambia solo questa funzione (`foldAccents`).
+- **Testi del motore** tradotti: la domanda del nome, "The Beginning..." del primo salvataggio, la scritta della lapide e gli avvisi quando una cosa non si sposta. Anche i **sottotitoli del filmato iniziale**.
+- Le scritte nelle **immagini del menu** restano in inglese (scelta 3.2.2 A consigliata, in attesa della risposta del maintainer). Titoli di coda e citazioni restano in inglese.
+- **Test**: `ItalianTest` (le risposte di Devon da mostrare in italiano e, con *Inglese*, in inglese; testi del motore tradotti e lingua tenuta nelle opzioni; apostrofi di lapidi e targhe). 404 test, prova completa 18 `[OK]`.
+
+## Fine della sessione 16
+
+La sessione 16 è finita nel codice. La prova del maintainer:
+
+1. **Copiare il foglio tradotto** sul PC: il file `traduzione.csv` dei file del progetto (6.065 righe, tutte tradotte) va in `C:\PERSONALE\pagan-rebirth\games\u8\traduzione.csv`, al posto di quello vecchio (6.046 righe).
+2. Allineare il repository (`git fetch` e `git reset --hard origin/main`) e lanciare **prova completa**: 404 test e 18 `[OK]`.
+3. Lanciare **finestra** con una partita nuova: i sottotitoli del filmato e la domanda del nome sono in italiano; nella scena di Devon frasi e risposte sono in italiano, la voce resta inglese.
+4. Esc → Opzioni → Gioco → **Lingua**: passare a *Inglese* e parlare con qualcuno (doppio clic): i testi tornano inglesi; ripassare a *Italiano*.
+5. Facoltativo: guardare una lapide o una targa (gli accenti diventano apostrofi) e leggere un libro.
+
+Se manca il foglio, o una riga non è tradotta, si vede l'inglese.

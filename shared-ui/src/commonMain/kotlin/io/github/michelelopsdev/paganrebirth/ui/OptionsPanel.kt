@@ -27,6 +27,7 @@ class OptionsPanel(private val fonts: (Int) -> GameFont?) {
         AMBIENCE("Suoni di sottofondo"),
         BUTTONS("Tasti del mouse"),
         CLIMBING("Arrampicata"),
+        LANGUAGE("Lingua"),
     }
 
     /** Quello che ha fatto il giocatore: cambia una riga di un passo ([wrap]: oltre la fine si ricomincia), o chiude. */
@@ -207,7 +208,7 @@ class OptionsPanel(private val fonts: (Int) -> GameFont?) {
             listOf(Setting.ZOOM, Setting.FULLSCREEN, Setting.BRIGHTNESS),
             listOf(Setting.MUSIC, Setting.VOLUME, Setting.EFFECTS, Setting.FOOTSTEPS, Setting.VOICES, Setting.AMBIENCE),
             listOf(Setting.BUTTONS),
-            listOf(Setting.CLIMBING),
+            listOf(Setting.CLIMBING, Setting.LANGUAGE),
         )
         const val KEYS_TAB = 4
 

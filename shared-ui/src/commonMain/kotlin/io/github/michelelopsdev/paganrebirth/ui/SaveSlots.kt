@@ -1,6 +1,7 @@
 // Porting di write e list di crates/u8data/src/save.rs.
 package io.github.michelelopsdev.paganrebirth.ui
 
+import io.github.michelelopsdev.paganrebirth.content.text.EngineTexts
 import io.github.michelelopsdev.paganrebirth.engine.data.SaveGame
 import io.github.michelelopsdev.paganrebirth.engine.data.SaveHeader
 import io.github.michelelopsdev.paganrebirth.engine.game.Extra
@@ -51,7 +52,7 @@ class SaveSlots(private val folder: SaveFolder) {
 
     companion object {
         const val HEADER = "SGHEADER.DAT"
-        const val BEGINNING = "The Beginning..."
+        const val BEGINNING = EngineTexts.BEGINNING
 
         /** Il posto del salvataggio rapido, come il fork (U8SAVE.999). */
         const val QUICK = 999

@@ -18,6 +18,8 @@ class FilmPlayer(
     private val read: (String) -> ByteArray?,
     private val decode: (ByteArray) -> IntArray?,
     val after: After,
+    /** La traduzione dei sottotitoli (docs/26). */
+    private val translate: (String) -> String = { it },
 ) {
     /** Cosa viene dopo il filmato: il nome dell'Avatar (partita nuova) o il menu. */
     enum class After { NAME, MENU }
@@ -109,7 +111,7 @@ class FilmPlayer(
                 "playSound" -> {
                     objects[e.data]?.takeIf { it.type == "line" }?.file?.let(read)?.let { cues += Cue.Line(it) }
                     objects[e.data - 1]?.takeIf { it.type == "subtitle" }?.let { s ->
-                        subtitle = s.text?.takeIf { it.isNotEmpty() }?.let { (s.y ?: 0) to it }
+                        subtitle = s.text?.trimEnd('\u0000')?.takeIf { it.isNotEmpty() }?.let { (s.y ?: 0) to translate(it) }
                     }
                 }
                 "clearSubs" -> subtitle = null

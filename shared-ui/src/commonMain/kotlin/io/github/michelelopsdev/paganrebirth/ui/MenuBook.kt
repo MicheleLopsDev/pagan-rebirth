@@ -1,5 +1,6 @@
 package io.github.michelelopsdev.paganrebirth.ui
 
+import io.github.michelelopsdev.paganrebirth.content.text.EngineTexts
 import io.github.michelelopsdev.paganrebirth.engine.render.FrameBuffer
 import io.github.michelelopsdev.paganrebirth.engine.render.GameFont
 import io.github.michelelopsdev.paganrebirth.engine.render.ScreenRect
@@ -17,6 +18,8 @@ class MenuBook(
     private val gumps: (Int) -> SpriteSheet?,
     private val fonts: (Int) -> GameFont?,
     private val slots: () -> List<SaveSlots.Slot> = { emptyList() },
+    /** La traduzione dei testi del gioco fuori dagli script (la domanda del nome). */
+    private val translate: (String) -> String = { it },
 ) {
     /** Le pagine: il libro, il diario per leggere o per scrivere, la domanda per uscire, il nome dell'Avatar. */
     enum class Page { MAIN, READ, WRITE, QUIT, NAME }
@@ -249,7 +252,7 @@ class MenuBook(
         draw(target, LOGO, 0, bx + LEFT_X + (LEFT_W - LOGO_W) / 2, by + PAGE_TOP + (PAGE_H - LOGO_H) / 2)
         hits = emptyList()
         val font = fonts(NAME_PAGE_FONT) ?: return
-        val ask = font.render(listOf(ASK_NAME))
+        val ask = font.render(listOf(translate(ASK_NAME)))
         TextPainter.draw(target, ask, bx + RIGHT_X + 4, by + PAGE_TOP + 6)
         TextPainter.draw(target, font.render(listOf("$name-")), bx + RIGHT_X + 4, by + PAGE_TOP + 6 + ask.height + 2)
     }
@@ -313,7 +316,7 @@ class MenuBook(
         private const val PAGE_H = 132
 
         /** La domanda del nome, il suo carattere e quanto può essere largo il nome (la pagina destra meno 8). */
-        const val ASK_NAME = "Give thy name:"
+        const val ASK_NAME = EngineTexts.ASK_NAME
         private const val NAME_PAGE_FONT = 6
         private const val NAME_ROOM = 102
 
