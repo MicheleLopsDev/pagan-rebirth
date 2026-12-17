@@ -42,8 +42,11 @@ class SpriteSheet(val width: Int, val height: Int, private val argb: IntArray, v
      */
     fun draw(frame: Int, originX: Int, originY: Int, flip: Boolean, target: FrameBuffer) = draw(frame, originX, originY, flip, target, null, 0)
 
-    /** Come [draw]; in più scrive [id] in [ids] (una voce per pixel di [target]) dove il fotogramma ha un pixel. */
-    fun draw(frame: Int, originX: Int, originY: Int, flip: Boolean, target: FrameBuffer, ids: IntArray?, id: Int) {
+    /**
+     * Come [draw]; in più scrive [id] in [ids] (una voce per pixel di [target]) dove il fotogramma ha un pixel. Con
+     * [strength] sotto 256 il fotogramma si mescola col fondo per quella parte (una creatura che compare piano, docs/39).
+     */
+    fun draw(frame: Int, originX: Int, originY: Int, flip: Boolean, target: FrameBuffer, ids: IntArray?, id: Int, strength: Int = 256) {
         val f = frames.getOrNull(frame)?.takeUnless { it.isEmpty } ?: return
         val top = originY - f.yoff
         val left = originX + f.left(flip)
@@ -57,9 +60,9 @@ class SpriteSheet(val width: Int, val height: Int, private val argb: IntArray, v
                 // Specchiato: la colonna x del buffer prende la colonna di destra dell'atlante.
                 val sx = if (flip) f.width - 1 - x else x
                 val src = argb[(f.y + y) * width + f.x + sx]
-                val alpha = src ushr 24
+                val alpha = if (strength >= 256) src ushr 24 else (src ushr 24) * strength / 256
                 if (alpha == 0) continue
-                target.argb[row + x] = if (alpha == 255) src else over(src, target.argb[row + x])
+                target.argb[row + x] = if (alpha == 255) src else over((src and 0xFFFFFF) or (alpha shl 24), target.argb[row + x])
                 if (ids != null) ids[row + x] = id
             }
         }

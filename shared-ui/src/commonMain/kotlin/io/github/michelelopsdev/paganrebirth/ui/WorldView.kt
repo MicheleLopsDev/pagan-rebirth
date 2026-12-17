@@ -8,6 +8,7 @@ import io.github.michelelopsdev.paganrebirth.engine.game.applyExtra
 import io.github.michelelopsdev.paganrebirth.engine.game.backpack
 import io.github.michelelopsdev.paganrebirth.engine.game.extra
 import io.github.michelelopsdev.paganrebirth.engine.game.GameTick
+import io.github.michelelopsdev.paganrebirth.engine.game.fadeIn
 import io.github.michelelopsdev.paganrebirth.engine.game.foesOfAvatar
 import io.github.michelelopsdev.paganrebirth.engine.game.noteworthy
 import io.github.michelelopsdev.paganrebirth.engine.usecode.lookName
@@ -256,6 +257,9 @@ class WorldView(
             OptionsPanel.Setting.HOVER -> HOVER_NAMES[o.hoverMode]
             OptionsPanel.Setting.PRACTICE -> on(o.practice)
             OptionsPanel.Setting.SLEEP_UNTIL -> on(o.sleepUntil)
+            OptionsPanel.Setting.MONSTER_FADE -> on(o.monsterFade)
+            OptionsPanel.Setting.AVOID_FLAMES -> on(o.avoidFlames)
+            OptionsPanel.Setting.PATH_REVEAL -> on(o.pathReveal)
             OptionsPanel.Setting.TEXT_SIZE -> if (o.textSize == 2) "Grande" else "Originale"
             OptionsPanel.Setting.HIDDEN_KEYS -> on(o.hiddenKeys)
             OptionsPanel.Setting.RECALL_ABOVE -> if (o.recallAbove) "Sull'Avatar" else "Sull'oggetto"
@@ -312,6 +316,9 @@ class WorldView(
             OptionsPanel.Setting.TEXT_SIZE -> o.copy(textSize = 3 - o.textSize)
             OptionsPanel.Setting.PRACTICE -> o.copy(practice = !o.practice)
             OptionsPanel.Setting.SLEEP_UNTIL -> o.copy(sleepUntil = !o.sleepUntil)
+            OptionsPanel.Setting.MONSTER_FADE -> o.copy(monsterFade = !o.monsterFade)
+            OptionsPanel.Setting.AVOID_FLAMES -> o.copy(avoidFlames = !o.avoidFlames)
+            OptionsPanel.Setting.PATH_REVEAL -> o.copy(pathReveal = !o.pathReveal)
             OptionsPanel.Setting.HOVER -> o.copy(hoverMode = (o.hoverMode + if (d < 0) -1 else 1).mod(HOVER_NAMES.size))
             OptionsPanel.Setting.BARK_PACE -> o.copy(barkPace = (o.barkPace + if (d < 0) -1 else 1).mod(PACE_NAMES.size))
             OptionsPanel.Setting.HIDDEN_KEYS -> o.copy(hiddenKeys = !o.hiddenKeys)
@@ -350,6 +357,7 @@ class WorldView(
         session.game?.vm?.translator = translation.takeIf { it.size > 0 }
         session.game?.vm?.fade?.restyle(options.storm)
         session.game?.let { it.noticeFar = options.noticeFar; it.talkTruce = options.talkTruce; it.mapFixes = options.mapFixes }
+        session.game?.monsterFade = options.monsterFade
         // (Le mappe già caricate restano come sono: la correzione vale per quelle caricate da adesso.)
         game.mapFixes = options.mapFixes
         session.recallAbove = options.recallAbove
@@ -1349,7 +1357,11 @@ class WorldView(
         gameFocus = null
         turn.reset() // (cambiando mappa o caricando la vista torna al lato originale)
         scene = session.scene
-        painter = WorldPainter(scene, { i -> session.world.let { w -> w.overlay(w.id(i)) } }) { sheet(it) }
+        painter = WorldPainter(
+            scene,
+            { i -> session.world.let { w -> w.overlay(w.id(i)) } },
+            { i -> session.game?.fadeIn(session.world.id(i)) ?: 256 }, // (le creature che compaiono piano, docs/39)
+        ) { sheet(it) }
         val bounds = scene.bounds()
         limits = bounds?.let { ScreenRect(it.x - MARGIN, it.y - MARGIN, it.width + 2 * MARGIN, it.height + 2 * MARGIN) }
         val focus = session.world.get(AVATAR)?.takeIf { !session.world.isVoid(AVATAR) }

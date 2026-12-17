@@ -98,6 +98,13 @@ class GameTick(
     var noticeFar = false
     var talkTruce = false
 
+    /**
+     * Le creature che compaiono piano (docs/39): con [monsterFade] una creatura nata da un uovo di mostri si segna in
+     * [fadeIns] col tick in cui è nata, e [fadeIn] dice quanto si vede.
+     */
+    var monsterFade = false
+    internal val fadeIns = HashMap<Int, Int>()
+
     /** Correzioni delle mappe (docs/34): la fila di pavimento che l'uovo delle catacombe lascia scoperta. */
     var mapFixes = false
 

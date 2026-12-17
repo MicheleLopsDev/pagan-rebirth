@@ -7,11 +7,13 @@ import io.github.michelelopsdev.paganrebirth.engine.world.Overlay
 /**
  * Disegna una scena in un buffer di pixel del gioco. [sprites] dà l'atlante di una shape (null se non c'è):
  * chi chiama tiene la cache, perché caricarli dipende dalla piattaforma. [overlay] dà l'arma disegnata sopra la voce
- * della scena al posto dato (l'Avatar in guardia), o null.
+ * della scena al posto dato (l'Avatar in guardia), o null. [strength] dà quanto si vede la voce al posto dato, da 0 a
+ * 256 (le creature che compaiono piano, docs/39).
  */
 class WorldPainter(
     private val scene: MapScene,
     private val overlay: (Int) -> Overlay? = { null },
+    private val strength: (Int) -> Int = { 256 },
     private val sprites: (Int) -> SpriteSheet?,
 ) {
 
@@ -30,8 +32,9 @@ class WorldPainter(
             val x = Projection.screenX(item.x, item.y) - view.x
             val y = Projection.screenY(item.x, item.y, item.z) - view.y
             val id = marks?.add(entry, x, y) ?: 0
-            sheet.draw(item.frame, x, y, item.flags and ItemFlag.FLIPPED != 0, target, ids, id)
-            overlay(entry.index)?.let { o -> sprites(o.shape)?.draw(o.frame, x + o.dx, y + o.dy, o.flip, target, ids, id) }
+            val s = strength(entry.index)
+            sheet.draw(item.frame, x, y, item.flags and ItemFlag.FLIPPED != 0, target, ids, id, s)
+            overlay(entry.index)?.let { o -> sprites(o.shape)?.draw(o.frame, x + o.dx, y + o.dy, o.flip, target, ids, id, s) }
         }
         return order.size
     }

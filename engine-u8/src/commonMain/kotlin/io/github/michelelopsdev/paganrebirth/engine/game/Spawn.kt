@@ -79,12 +79,25 @@ fun GameTick.hatchMonster(egg: MapItem): Int? {
     val shape = egg.quality and SHAPE_MASK
     if (shape == 0 || !world.clearAt(shape, egg.x, egg.y, egg.z)) return null
     val id = makeMonster(shape, egg.x, egg.y, egg.z, null) ?: return null
+    if (monsterFade) {
+        fadeIns.entries.removeAll { tick - it.value >= FADE_IN_TICKS }
+        fadeIns[id] = tick
+    }
     when (egg.mapnum and ACTIVITY_MASK) {
         0 -> startLoitering(id)
         1 -> world.setInCombat(id, true)
         else -> Unit // ferma
     }
     return id
+}
+
+/** I tick in cui una creatura nata da un uovo passa da trasparente a piena (docs/39, `eggs.rs` di PaganRebuild). */
+const val FADE_IN_TICKS = 24
+
+/** Quanto si vede la creatura [id] che sta comparendo, da 0 a 256; null se non sta comparendo (docs/39). */
+fun GameTick.fadeIn(id: Int): Int? {
+    val age = tick - (fadeIns[id] ?: return null)
+    return if (age in 0 until FADE_IN_TICKS) (age + 1) * 256 / (FADE_IN_TICKS + 1) else null
 }
 
 /**

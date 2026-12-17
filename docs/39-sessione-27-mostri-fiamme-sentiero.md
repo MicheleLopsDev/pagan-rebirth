@@ -32,3 +32,10 @@ Senza finestra (le prove col fork) le tre opzioni sono spente: le tracce restano
 | 27-1 | Mostri che appaiono piano: `fadeIns`, forza nel disegno, opzione; test |
 | 27-2 | Fuggire dalle fiamme: `avoidFlames` in `frameStep`, opzione; `FlamesTest` |
 | 27-3 | Sentiero invisibile: atterraggio, mira, salvataggio, disegno, opzione; test; prova completa; "Fine della sessione 27" |
+
+## Blocco 27-1 (fatto)
+
+- Motore: `GameTick.monsterFade` e `fadeIns`; `hatchMonster` segna la creatura nata, `fadeIn(id)` dà la forza (24 tick, `FADE_IN_TICKS`); cambiando mappa le voci si tolgono.
+- `SpriteSheet.draw(..., strength)` mescola il fotogramma col fondo; `WorldPainter(strength = ...)` la chiede per ogni voce della scena (anche per l'arma disegnata sopra).
+- `WorldView`: il disegno chiede `fadeIn` alla partita. Opzioni nella scheda Gioco: **Mostri che appaiono piano** (`mostri_sfumati`), **Evitare le fiamme** (`evita_fiamme`), **Sentiero invisibile** (`sentiero`), tutte accese; le ultime due si collegano nei blocchi 27-2 e 27-3.
+- Test: `RealSpawnTest` (con l'opzione la forza cresce e dopo 24 tick finisce, senza niente), `WorldPainterTest` (a metà forza il rosso sul nero è a metà).

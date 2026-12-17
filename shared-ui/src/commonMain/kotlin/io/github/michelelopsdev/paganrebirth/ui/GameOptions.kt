@@ -70,6 +70,10 @@ data class GameOptions(
     val practice: Boolean = true,
     /** Dormire fino a un'ora (docs/38). */
     val sleepUntil: Boolean = true,
+    /** Le creature che compaiono piano, le fiamme evitate, il sentiero invisibile (docs/39). */
+    val monsterFade: Boolean = true,
+    val avoidFlames: Boolean = true,
+    val pathReveal: Boolean = true,
     /** Chiavi quasi nascoste che si vedono e si prendono; la domanda del richiamo sopra l'Avatar (docs/34). */
     val hiddenKeys: Boolean = true,
     val recallAbove: Boolean = true,
@@ -91,6 +95,7 @@ data class GameOptions(
         append("contorno_avatar = $avatarOutline\nallenamento = $practice\ndormire_fino = $sleepUntil\n")
         for (b in REMAPPABLE) append("pad_${b.name.lowercase()} = ${(padActions[b] ?: DEFAULT_ACTIONS.getValue(b)).key}\n")
         append("chiavi_nascoste = $hiddenKeys\nrichiamo_avatar = $recallAbove\n")
+        append("mostri_sfumati = $monsterFade\nevita_fiamme = $avoidFlames\nsentiero = $pathReveal\n")
     }
 
     /** I 256 valori di ogni canale con la luminosità scelta (null con gamma 1: niente da fare). */
@@ -146,6 +151,9 @@ data class GameOptions(
                     in PAD_KEYS -> o.copy(padActions = o.padActions + (PAD_KEYS.getValue(k) to (PadAction.of(v) ?: DEFAULT_ACTIONS.getValue(PAD_KEYS.getValue(k)))))
                     "allenamento" -> o.copy(practice = on)
                     "dormire_fino" -> o.copy(sleepUntil = on)
+                    "mostri_sfumati" -> o.copy(monsterFade = on)
+                    "evita_fiamme" -> o.copy(avoidFlames = on)
+                    "sentiero" -> o.copy(pathReveal = on)
                     "contorno_avatar" -> o.copy(avatarOutline = v.toIntOrNull()?.coerceIn(0, AvatarOutline.SHARES.size - 1) ?: o.avatarOutline)
                     "testo" -> o.copy(textSize = v.toIntOrNull()?.coerceIn(1, 2) ?: o.textSize)
                     "sotto_puntatore" -> o.copy(hoverMode = v.toIntOrNull()?.coerceIn(0, 2) ?: o.hoverMode)

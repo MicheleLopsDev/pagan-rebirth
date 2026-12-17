@@ -3,6 +3,8 @@ package io.github.michelelopsdev.paganrebirth.extractor
 import io.github.michelelopsdev.paganrebirth.engine.data.ItemFlag
 import io.github.michelelopsdev.paganrebirth.engine.data.MapItem
 import io.github.michelelopsdev.paganrebirth.engine.game.GameTick
+import io.github.michelelopsdev.paganrebirth.engine.game.FADE_IN_TICKS
+import io.github.michelelopsdev.paganrebirth.engine.game.fadeIn
 import io.github.michelelopsdev.paganrebirth.engine.game.hatchMonster
 import io.github.michelelopsdev.paganrebirth.engine.game.receiveHit
 import io.github.michelelopsdev.paganrebirth.engine.world.Dmg
@@ -49,6 +51,19 @@ class RealSpawnTest {
         assertTrue(g.world.inCombat(id))
         val second = assertNotNull(g.hatchMonster(g.egg(SKELETON, 2, dx = 512)))
         assertTrue(second != id)
+    }
+
+    @Test
+    fun `con l opzione il mostro compare piano, senza di colpo`() {
+        val g = start() ?: return
+        assertNull(g.fadeIn(assertNotNull(g.hatchMonster(g.egg(SKELETON, 2)))))
+        g.monsterFade = true
+        val id = assertNotNull(g.hatchMonster(g.egg(SKELETON, 2, dx = 512)))
+        val first = assertNotNull(g.fadeIn(id))
+        repeat(FADE_IN_TICKS / 2) { g.step() }
+        assertTrue(assertNotNull(g.fadeIn(id)) > first)
+        repeat(FADE_IN_TICKS) { g.step() }
+        assertNull(g.fadeIn(id))
     }
 
     @Test

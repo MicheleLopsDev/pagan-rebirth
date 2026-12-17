@@ -56,6 +56,7 @@ internal fun GameTick.enter(map: Int, keep: Int?): Boolean {
     scheduled = null // (caricare una mappa fa partire uno Scheduler: loadMapLevel di ITEMCACH.C)
     cacheIn = true
     mapChanged = true
+    fadeIns.clear() // (gli id valgono in una mappa sola)
     return true
 }
 

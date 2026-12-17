@@ -28,4 +28,16 @@ class WorldPainterTest {
         assertEquals(blue, at(-1, 15))
         assertEquals(WorldPainter.BACKGROUND, at(3, 3))
     }
+
+    @Test
+    fun `una voce a meta forza si mescola col fondo`() {
+        val items = listOf(MapItem(x = 32, y = 32, shape = 1))
+        val scene = MapScene(items, TypeFlags(ByteArray(3 * TypeFlags.RECORD_SIZE)), { sheets[it]?.frames.orEmpty() })
+        val view = ScreenRect(-4, 0, 8, 20)
+        val target = FrameBuffer(view.width, view.height)
+        WorldPainter(scene, strength = { 128 }) { sheets[it] }.paint(view, target)
+        val c = target.argb[(8 - view.y) * view.width + (0 - view.x)]
+        assertEquals(127, c shr 16 and 0xFF) // (rosso a metà sul nero: 255 * 128 / 256)
+        assertEquals(0, c and 0xFF)
+    }
 }

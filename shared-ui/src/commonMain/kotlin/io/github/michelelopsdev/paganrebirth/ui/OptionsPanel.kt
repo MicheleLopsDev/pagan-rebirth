@@ -46,6 +46,9 @@ class OptionsPanel(private val fonts: (Int) -> GameFont?) {
         TEXT_SIZE("Testo"),
         PRACTICE("Allenamento"),
         SLEEP_UNTIL("Dormire fino a un'ora"),
+        MONSTER_FADE("Mostri che appaiono piano"),
+        AVOID_FLAMES("Evitare le fiamme"),
+        PATH_REVEAL("Sentiero invisibile"),
         HIDDEN_KEYS("Chiavi nascoste"),
         RECALL_ABOVE("Domanda del richiamo"),
         PAD("Pad"),
@@ -250,7 +253,7 @@ class OptionsPanel(private val fonts: (Int) -> GameFont?) {
             listOf(Setting.ZOOM, Setting.FULLSCREEN, Setting.BRIGHTNESS, Setting.FILTER, Setting.LIGHTS, Setting.LAMP_SHADOWS, Setting.TURN_VIEW, Setting.STORM, Setting.ENEMY_HEALTH, Setting.AVATAR_OUTLINE),
             listOf(Setting.MUSIC, Setting.VOLUME, Setting.EFFECTS, Setting.FOOTSTEPS, Setting.VOICES, Setting.AMBIENCE, Setting.FANFARE),
             listOf(Setting.BUTTONS, Setting.PAD, Setting.PAD_SPEED, Setting.PAD_DEADZONE, Setting.PAD_SWAP, Setting.ROAD_KEYS) + PAD_BUTTONS.keys + Setting.PAD_RESET,
-            listOf(Setting.CLIMBING, Setting.LANGUAGE, Setting.NOTICE_FAR, Setting.TALK_TRUCE, Setting.MAP_FIXES, Setting.HIDDEN_KEYS, Setting.RECALL_ABOVE, Setting.BARK_SHADE, Setting.BARK_PACE, Setting.HOVER, Setting.TEXT_SIZE, Setting.PRACTICE, Setting.SLEEP_UNTIL),
+            listOf(Setting.CLIMBING, Setting.LANGUAGE, Setting.NOTICE_FAR, Setting.TALK_TRUCE, Setting.MAP_FIXES, Setting.HIDDEN_KEYS, Setting.RECALL_ABOVE, Setting.BARK_SHADE, Setting.BARK_PACE, Setting.HOVER, Setting.TEXT_SIZE, Setting.PRACTICE, Setting.SLEEP_UNTIL, Setting.MONSTER_FADE, Setting.AVOID_FLAMES, Setting.PATH_REVEAL),
         )
         const val KEYS_TAB = 4
         const val PAD_TAB = 5
