@@ -152,3 +152,13 @@ Diviso in due pezzi.
 - La prova completa ha 11 passi e **18 righe `[OK]`**: l'ultima è "Combattimento".
 - **Test**: 376 test, tutti verdi.
 
+## Blocco 2h-5a: arma disegnata, fatto
+
+Il blocco 2h-5 è diviso in due pezzi: 2h-5a l'arma disegnata, 2h-5b i comandi nella finestra.
+
+- `game/Wield.kt`: una volta per tick, dopo che l'Avatar si è mosso, l'arma che impugna si disegna sopra di lui dove WPNOVLAY.DAT la mette per la posa (porting di `hold` di `avatar.rs` e `weapon_overlay` di `equip.rs`). Solo in guardia o mentre la ripone, non nelle pose messe da uno script. La shape disegnata viene dalle impugnature di `weapons.json` (mazza 241, spada 243, ascia 244, pugnale 245); senza il file, da quelle del fork.
+- Il mondo tiene l'arma disegnata (`Overlay`, `World.overlay`/`setOverlay`); chi muore la perde, chi viene tolto anche.
+- `WorldPainter` disegna l'arma subito dopo il personaggio; `ExtractedGame` legge `weapon-overlay.json` (`OverlayTable`, che anche `WeaponOverlays` di WPNOVLAY.DAT rispetta).
+- Non cambia niente di quello che si confronta col fork: le tracce e i salvataggi restano uguali.
+- **Test**: `RealWieldTest` (2): con una spada in mano, in guardia la spada si vede, riposta no. 378 test; la prova completa resta con 18 `[OK]`.
+

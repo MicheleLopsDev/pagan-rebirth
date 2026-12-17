@@ -4,6 +4,7 @@ package io.github.michelelopsdev.paganrebirth.engine.game
 
 import io.github.michelelopsdev.paganrebirth.engine.data.ActorAction
 import io.github.michelelopsdev.paganrebirth.engine.data.ItemFlag
+import io.github.michelelopsdev.paganrebirth.engine.data.OverlayTable
 import io.github.michelelopsdev.paganrebirth.engine.data.Weapon
 import io.github.michelelopsdev.paganrebirth.engine.usecode.IntrinsicTable
 import io.github.michelelopsdev.paganrebirth.engine.usecode.Intrinsics
@@ -135,6 +136,12 @@ class GameTick(
     /** Le armi della tabella di U8.EXE (vuota: i numeri approssimati del fork, [weapon]). */
     var weapons: List<Weapon> = emptyList()
 
+    /** Dove si disegna l'arma impugnata (weapon-overlay.json); null: non si disegna (Wield.kt). */
+    var overlays: OverlayTable? = null
+
+    /** Le shape disegnate per ogni impugnatura (weapons.json); vuota: quelle del fork (Wield.kt). */
+    var holdShapes: List<Int> = emptyList()
+
     /** Chi combatte da solo e cosa sta facendo (Fight.kt). */
     internal val fights = HashMap<Int, Fighter>()
 
@@ -204,6 +211,7 @@ class GameTick(
         advance()
         mine = avatar?.takeSounds().orEmpty() // (dopo un teletrasporto è un Avatar nuovo, senza i passi del vecchio)
         if (mine.isNotEmpty()) world.people.sounds.addAll(mark, mine.map { (s, run) -> Triple(s, AVATAR, run) })
+        holdWeapon()
         if (vm.running() == 0) {
             // Mai lasciare il giocatore fermo, o la telecamera altrove, se uno script è morto a metà scena.
             vm.stasis = false

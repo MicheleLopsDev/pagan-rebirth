@@ -51,6 +51,8 @@ internal class Acting(
 /** Lo stato dei personaggi che il mondo tiene (i campi del World del fork per actors.rs). */
 class ActorState {
     internal val fighting = HashMap<Int, Target>()
+    /** L'arma disegnata sopra un personaggio (solo l'Avatar, in guardia). */
+    internal val overlays = HashMap<Int, Overlay>()
     internal val acting = mutableListOf<Acting>()
     internal val starting = mutableListOf<Pair<Int, MutableList<Next>>>()
 
@@ -157,6 +159,19 @@ private fun Point.of(it: MapItem) = Point(it.x, it.y, it.z)
 private fun MapItem.at(p: Point) = copy(x = p.x, y = p.y, z = p.z)
 
 fun World.inCombat(id: Int): Boolean = id in people.fighting
+
+/** L'arma disegnata sopra [id]: shape e fotogramma, spostamento dall'origine sullo schermo, specchiata. */
+data class Overlay(val shape: Int, val frame: Int, val dx: Int, val dy: Int, val flip: Boolean)
+
+/** L'arma disegnata sopra [id], se c'è. */
+fun World.overlay(id: Int): Overlay? = people.overlays[id]
+
+/** Disegna (o smette di disegnare) un'arma sopra [id] (set_overlay di actors.rs). */
+fun World.setOverlay(id: Int, o: Overlay?) {
+    if (people.overlays[id] == o) return
+    if (o == null) people.overlays.remove(id) else people.overlays[id] = o
+    index(id)?.let { touch(it) }
+}
 
 fun World.setInCombat(id: Int, on: Boolean) {
     if (on) people.fighting.getOrPut(id) { Target() } else people.fighting.remove(id)

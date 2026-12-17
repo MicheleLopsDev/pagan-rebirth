@@ -12,6 +12,7 @@ import io.github.michelelopsdev.paganrebirth.engine.render.ScreenRect
 import io.github.michelelopsdev.paganrebirth.engine.render.SpriteSheet
 import io.github.michelelopsdev.paganrebirth.engine.render.WorldPainter
 import io.github.michelelopsdev.paganrebirth.engine.world.World.Companion.AVATAR
+import io.github.michelelopsdev.paganrebirth.engine.world.overlay
 import io.github.michelelopsdev.paganrebirth.engine.world.container
 import io.github.michelelopsdev.paganrebirth.engine.world.isVoid
 import io.github.michelelopsdev.paganrebirth.engine.world.root
@@ -720,7 +721,7 @@ class WorldView(
     private fun refreshView() {
         gameFocus = null
         scene = session.scene
-        painter = WorldPainter(scene) { sheet(it) }
+        painter = WorldPainter(scene, { i -> session.world.let { w -> w.overlay(w.id(i)) } }) { sheet(it) }
         val bounds = scene.bounds()
         limits = bounds?.let { ScreenRect(it.x - MARGIN, it.y - MARGIN, it.width + 2 * MARGIN, it.height + 2 * MARGIN) }
         val focus = session.world.get(AVATAR)?.takeIf { !session.world.isVoid(AVATAR) }

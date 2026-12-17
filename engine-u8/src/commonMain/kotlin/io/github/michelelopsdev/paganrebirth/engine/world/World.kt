@@ -188,6 +188,7 @@ class World internal constructor(val map: Int, internal val shapes: WorldShapes)
 
     fun remove(id: Int) {
         people.fighting.remove(id)
+        people.overlays.remove(id)
         dropActing(id)
         people.lastAnim.remove(id)
         people.lastDir.remove(id)

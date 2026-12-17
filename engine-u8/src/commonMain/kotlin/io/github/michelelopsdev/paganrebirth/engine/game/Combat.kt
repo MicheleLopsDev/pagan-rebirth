@@ -29,6 +29,7 @@ import io.github.michelelopsdev.paganrebirth.engine.world.lastAnim
 import io.github.michelelopsdev.paganrebirth.engine.world.play
 import io.github.michelelopsdev.paganrebirth.engine.world.playBackwards
 import io.github.michelelopsdev.paganrebirth.engine.world.setInCombat
+import io.github.michelelopsdev.paganrebirth.engine.world.setOverlay
 import io.github.michelelopsdev.paganrebirth.engine.world.setTarget
 import io.github.michelelopsdev.paganrebirth.engine.world.startSprite
 import io.github.michelelopsdev.paganrebirth.engine.world.stopActing
@@ -414,6 +415,7 @@ internal fun GameTick.die(id: Int, facing: Int, kind: Int) {
     stopWalking(id)
     val target = world.target(id) // (chi si rialza torna contro di lui)
     world.setInCombat(id, false)
+    world.setOverlay(id, null)
     // Un tipo senza morte in ANIM.DAT ma con un rialzarsi (shape 209): quello all'indietro lo stende.
     val shape = world.get(id)?.shape ?: 0
     fun frames(action: Int) = world.shapes.anim(shape, action)?.frames?.getOrNull(facing).orEmpty()

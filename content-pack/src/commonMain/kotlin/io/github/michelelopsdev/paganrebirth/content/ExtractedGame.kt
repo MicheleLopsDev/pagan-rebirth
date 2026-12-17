@@ -9,6 +9,7 @@ import io.github.michelelopsdev.paganrebirth.content.graphics.TypeFlagJson
 import io.github.michelelopsdev.paganrebirth.content.world.AnimJson
 import io.github.michelelopsdev.paganrebirth.content.world.GlobsJson
 import io.github.michelelopsdev.paganrebirth.content.world.MapJson
+import io.github.michelelopsdev.paganrebirth.content.world.WeaponOverlayJson
 import io.github.michelelopsdev.paganrebirth.engine.data.Weapon
 import io.github.michelelopsdev.paganrebirth.engine.data.AnimAction
 import io.github.michelelopsdev.paganrebirth.engine.data.AnimFrame
@@ -19,6 +20,8 @@ import io.github.michelelopsdev.paganrebirth.engine.data.Globs
 import io.github.michelelopsdev.paganrebirth.engine.data.ItemCache
 import io.github.michelelopsdev.paganrebirth.engine.data.MapItem
 import io.github.michelelopsdev.paganrebirth.engine.data.MapReader
+import io.github.michelelopsdev.paganrebirth.engine.data.OverlayFrame
+import io.github.michelelopsdev.paganrebirth.engine.data.OverlayTable
 import io.github.michelelopsdev.paganrebirth.engine.data.SaveGame
 import io.github.michelelopsdev.paganrebirth.engine.data.TypeFlags
 import io.github.michelelopsdev.paganrebirth.engine.data.WorldLayers
@@ -94,6 +97,25 @@ class ExtractedGame private constructor(
     val weapons: List<Weapon> by lazy {
         json<WeaponsJson>(WEAPONS_JSON)?.weapons.orEmpty().map {
             Weapon(it.shape, it.hold, it.modifier, it.base, it.dexAttack, it.dexDefend, it.armour, it.damageType)
+        }
+    }
+
+    /** Le shape disegnate per ogni impugnatura (weapons.json); vuota se manca. */
+    val holdShapes: List<Int> by lazy { json<WeaponsJson>(WEAPONS_JSON)?.holdShapes.orEmpty() }
+
+    /** Dove si disegna l'arma impugnata nelle azioni dell'Avatar (weapon-overlay.json); null se manca. */
+    val weaponOverlays: OverlayTable? by lazy {
+        val actions = json<WeaponOverlayJson>(WEAPON_OVERLAY_JSON)?.actions ?: return@lazy null
+        val byAction = actions.associateBy { it.action }
+        object : OverlayTable {
+            override fun has(action: Int) = action in byAction
+
+            override fun get(action: Int, kind: Int, dir: Int, step: Int): OverlayFrame? {
+                val a = byAction[action] ?: return null
+                val frames = a.kinds.getOrNull(kind)?.getOrNull(dir) ?: return null
+                val f = frames.getOrNull(step % maxOf(a.framesPerDirection, 1)) ?: return null
+                return OverlayFrame(f.dx, f.dy, f.frame)
+            }
         }
     }
 
@@ -208,7 +230,11 @@ class ExtractedGame private constructor(
         return GameTick(
             world, stats(), usecode, newGame = clock == null,
             savedGlobals = save?.get(FLAG), startClock = clock ?: GameTick.NEW_GAME_CLOCK, source = worldSource,
-        ).also { it.weapons = weapons }
+        ).also {
+            it.weapons = weapons
+            it.holdShapes = holdShapes
+            it.overlays = weaponOverlays
+        }
     }
 
     /** Lo script del gioco (original/EUSECODE.FLX); null se manca. */
@@ -288,6 +314,7 @@ class ExtractedGame private constructor(
         const val ANIM_FILE = "anim.json"
         const val PALETTE_JSON = "palette.json"
         const val WEAPONS_JSON = "weapons.json"
+        const val WEAPON_OVERLAY_JSON = "weapon-overlay.json"
         private const val NONFIXED = "NONFIXED.DAT"
         private const val ITEMCACH = "ITEMCACH.DAT"
         private const val NPCDATA = "NPCDATA.DAT"
