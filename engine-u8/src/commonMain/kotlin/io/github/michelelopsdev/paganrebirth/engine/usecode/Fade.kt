@@ -11,8 +11,11 @@ class Fade {
     var matrix: IntArray = IDENTITY.copyOf()
         private set
 
-    /** La tinta su cui si ferma (dopo una dissolvenza dal nero si torna a questa). */
+    /** La tinta su cui si ferma (dopo una dissolvenza dal nero si torna a questa): quella chiesta dallo script. */
     var transform = 0
+
+    /** I colori della tempesta (docs/33, opzione di PaganRebuild): 0 come l'originale, 1 leggera, 2 nessuna. */
+    var storm = 0
 
     private var running: Running? = null
 
@@ -33,7 +36,22 @@ class Fade {
     }
 
     /** La matrice della tinta su cui si ferma. */
-    fun settled(): IntArray = transform(transform)
+    fun settled(): IntArray = transform(shown(transform))
+
+    /** La tinta da mostrare per quella che chiede lo script [t]: la pioggia (3) come dice [storm]. */
+    fun shown(t: Int): Int = when {
+        t != RAIN -> t
+        storm == 1 -> STORM_SOFT
+        storm == 2 -> 0
+        else -> t
+    }
+
+    /** L'opzione della tempesta cambia: durante la pioggia, senza una sfumatura in corso, i colori nuovi subito. */
+    fun restyle(storm: Int) {
+        if (storm == this.storm) return
+        this.storm = storm
+        if (transform == RAIN && running == null) matrix = settled()
+    }
 
     /** Un tick della dissolvenza in corso. */
     fun tick() {
@@ -60,6 +78,10 @@ class Fade {
         const val PRIORITY_FADE = 0x7FFF
         const val PRIORITY_LIGHTNING = -1
 
+        /** La pioggia dei temporali, e la sua versione leggera (STORM_SOFT di PaganRebuild). */
+        const val RAIN = 3
+        const val STORM_SOFT = 8
+
         /** Il grigio come lo pesa l'originale: 3/8 rosso, 1/2 verde, 1/8 blu. */
         private val GREY = intArrayOf(0x300, 0x400, 0x100)
 
@@ -85,6 +107,19 @@ class Fade {
                 }
                 6 -> return intArrayOf(0, 0, 0x800, 0, 0x800, 0, 0, 0, 0, 0x800, 0, 0) // rosso <- blu, verde <- rosso, blu <- verde
                 7 -> return intArrayOf(0, 0x800, 0, 0, 0, 0, 0x800, 0, 0x800, 0, 0, 0) // rosso <- verde, verde <- blu, blu <- rosso
+                STORM_SOFT -> { // pioggia leggera: un po' più scura e pallida, con un velo azzurro (palette.rs di PaganRebuild)
+                    val dark = 0x680 // 0,8
+                    val keep = 0x5C0 // 0,72 del colore resta
+                    for (i in 0 until 3) {
+                        for (k in 0 until 3) m[i * 4 + k] = (dark * (0x800 - keep) / 0x800) * GREY[k] / 0x800
+                        m[i * 4 + i] += dark * keep / 0x800
+                    }
+                    for (k in 0 until 3) { // rosso un po' più debole, blu un po' più forte
+                        m[k] = m[k] * 15 / 16
+                        m[8 + k] = m[8 + k] * 9 / 8
+                    }
+                    m[11] = 0x30
+                }
                 else -> return IDENTITY.copyOf()
             }
             return m

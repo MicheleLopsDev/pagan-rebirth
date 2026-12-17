@@ -33,6 +33,25 @@ class FadeTest {
     }
 
     @Test
+    fun `la tempesta leggera e quella di PaganRebuild, e l'opzione vale subito`() {
+        // (I numeri di STORM_SOFT calcolati nel container con palette.rs del riferimento.)
+        assertContentEquals(intArrayOf(1285, 219, 54, 0, 175, 1430, 58, 0, 196, 263, 1410, 48), Fade.transform(Fade.STORM_SOFT))
+        val f = Fade()
+        assertEquals(3, f.shown(3), "di serie come l'originale")
+        f.restyle(1)
+        assertEquals(Fade.STORM_SOFT, f.shown(3))
+        assertEquals(4, f.shown(4), "le altre tinte restano")
+        assertContentEquals(Fade.IDENTITY, f.matrix, "senza pioggia non cambia niente")
+        f.transform = Fade.RAIN
+        f.restyle(2)
+        assertEquals(0, f.shown(3))
+        assertContentEquals(Fade.IDENTITY, f.matrix, "nessuna tempesta: colori normali")
+        f.restyle(0)
+        assertContentEquals(Fade.transform(3), f.matrix, "durante la pioggia vale subito")
+        assertEquals(Fade.RAIN, f.transform, "resta segnata la tinta chiesta")
+    }
+
+    @Test
     fun `lo schermo si capovolge in 60 tick e torna dritto`() {
         val inv = Inverter()
         inv.toggle(turning = false)

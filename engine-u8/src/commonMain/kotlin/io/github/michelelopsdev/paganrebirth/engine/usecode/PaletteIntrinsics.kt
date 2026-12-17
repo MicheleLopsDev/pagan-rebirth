@@ -29,7 +29,8 @@ object PaletteIntrinsics {
     fun toTransform(c: IntrinsicCall): Int {
         val t = c.arg2(0)
         val priority = c.argS(2)
-        val pid = run(c, c.vm.fade.matrix, Fade.transform(t), Fade.TRANSFORM_TICKS, priority)
+        // (Si mostra la tinta che vuole l'opzione della tempesta; resta segnata quella chiesta.)
+        val pid = run(c, c.vm.fade.matrix, Fade.transform(c.vm.fade.shown(t)), Fade.TRANSFORM_TICKS, priority)
         if (pid != 0) c.vm.fade.transform = t
         return pid
     }

@@ -154,7 +154,7 @@ class GameAudio(private val game: ExtractedGame, private val out: AudioOut) {
 
     /** Un nemico è caduto mentre l'Avatar combatte: la musica della vittoria (109) una volta, poi quella del combattimento. */
     fun fanfare() {
-        if (!combat || !options.music) return
+        if (!combat || !options.music || !options.fanfare) return
         val fanfare = songs[FANFARE_SONG]?.let { game.read("music/$it.mid") } ?: return
         val back = songs[COMBAT_SONG]?.let { game.read("music/$it.mid") } ?: return
         sounding = COMBAT_SONG

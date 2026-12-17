@@ -23,13 +23,16 @@ class OptionsPanel(private val fonts: (Int) -> GameFont?) {
         LIGHTS("Luci"),
         LAMP_SHADOWS("Ombre delle lampade"),
         TURN_VIEW("Vista ruotabile"),
+        STORM("Tempesta"),
         MUSIC("Musica"),
         VOLUME("Volume"),
         EFFECTS("Effetti sonori"),
         FOOTSTEPS("Passi"),
         VOICES("Voci"),
         AMBIENCE("Suoni di sottofondo"),
+        FANFARE("Fanfara della vittoria"),
         BUTTONS("Tasti del mouse"),
+        ROAD_KEYS("Tasti lungo le strade"),
         CLIMBING("Arrampicata"),
         LANGUAGE("Lingua"),
         PAD("Pad"),
@@ -216,9 +219,9 @@ class OptionsPanel(private val fonts: (Int) -> GameFont?) {
     companion object {
         val TABS = listOf("Grafica", "Suono", "Comandi", "Gioco", "Tasti", "Pad")
         val ON_TAB: List<List<Setting>> = listOf(
-            listOf(Setting.ZOOM, Setting.FULLSCREEN, Setting.BRIGHTNESS, Setting.FILTER, Setting.LIGHTS, Setting.LAMP_SHADOWS, Setting.TURN_VIEW),
-            listOf(Setting.MUSIC, Setting.VOLUME, Setting.EFFECTS, Setting.FOOTSTEPS, Setting.VOICES, Setting.AMBIENCE),
-            listOf(Setting.BUTTONS, Setting.PAD, Setting.PAD_SPEED, Setting.PAD_DEADZONE, Setting.PAD_SWAP),
+            listOf(Setting.ZOOM, Setting.FULLSCREEN, Setting.BRIGHTNESS, Setting.FILTER, Setting.LIGHTS, Setting.LAMP_SHADOWS, Setting.TURN_VIEW, Setting.STORM),
+            listOf(Setting.MUSIC, Setting.VOLUME, Setting.EFFECTS, Setting.FOOTSTEPS, Setting.VOICES, Setting.AMBIENCE, Setting.FANFARE),
+            listOf(Setting.BUTTONS, Setting.ROAD_KEYS, Setting.PAD, Setting.PAD_SPEED, Setting.PAD_DEADZONE, Setting.PAD_SWAP),
             listOf(Setting.CLIMBING, Setting.LANGUAGE),
         )
         const val KEYS_TAB = 4

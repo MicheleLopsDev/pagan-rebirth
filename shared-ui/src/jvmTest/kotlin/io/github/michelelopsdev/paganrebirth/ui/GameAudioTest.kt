@@ -99,6 +99,12 @@ class GameAudioTest {
         assertContentEquals(game.read("music/docks.mid"), out.music, "finito il combattimento torna quello degli script")
         audio.death()
         assertContentEquals(song(GameAudio.DEATH_SONG), out.music)
+        // Fanfara spenta (docs/33): la vittoria non cambia la musica.
+        audio.combat(true)
+        audio.apply(GameOptions(fanfare = false))
+        val calls = out.musicCalls
+        audio.on(UiEvent.Victory) { null }
+        assertEquals(calls, out.musicCalls, "senza fanfara resta la battaglia")
     }
 
     @Test

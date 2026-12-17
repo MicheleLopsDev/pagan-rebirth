@@ -50,6 +50,24 @@ class ControlsTest {
     }
 
     @Test
+    fun `con i tasti lungo le strade le frecce girano di un ottavo`() {
+        val c = Controls()
+        c.roadKeys = true
+        c.key(MoveKey.UP, true)
+        assertEquals(AvatarInput(dir = 0), c.input(), "su: in alto a destra, lungo la strada")
+        c.key(MoveKey.RIGHT, true)
+        assertEquals(AvatarInput(dir = 1), c.input(), "su e destra: dritto a destra sullo schermo")
+        c.key(MoveKey.UP, false)
+        c.key(MoveKey.RIGHT, false)
+        c.key(MoveKey.LEFT, true)
+        assertEquals(AvatarInput(dir = 6), c.input(), "sinistra: in alto a sinistra")
+        c.release()
+        c.moveButton = true
+        c.pointAt(312, 114, 320, 200)
+        assertEquals(AvatarInput(dir = 1, run = true), c.input(), "il mouse non cambia")
+    }
+
+    @Test
     fun `il salto vale per un tick solo`() {
         val c = Controls()
         c.jump()

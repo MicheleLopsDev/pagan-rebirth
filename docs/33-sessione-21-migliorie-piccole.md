@@ -81,3 +81,10 @@ Le due opzioni stanno in `GameTick` (`noticeFar`, `talkTruce`), **spente nel mot
 | 21-1 | Tasti lungo le strade, fanfara, tempesta: le tre opzioni nel pannello e in `opzioni.txt`, `Fade.transform(8)`/`shown`/`restyle`; test |
 | 21-2 | Barra della salute dei nemici: `foesOfAvatar`, `drawHealthBars`, opzione; test e schermata |
 | 21-3 | Nemici attenti e tregua nei dialoghi: `seek` con raggio, `talking`, tregua in `fightTick`, opzioni nella scheda Gioco; test; prova completa; "Fine della sessione 21" |
+
+## Blocco 21-1 (fatto)
+
+- `Fade`: la pioggia leggera `transform(8)` (`STORM_SOFT`, numeri uguali al Rust calcolati nel container con `palette.rs`), `storm`, `shown(t)` e `restyle(storm)`; `settled()` e `PaletteIntrinsics.toTransform` usano la tinta da mostrare, in `transform` resta quella chiesta dallo script. Nel motore senza finestra `storm = 0`: le prove col fork non cambiano.
+- `GameOptions`: `tasti_strade` (spenta), `fanfara` (accesa), `tempesta` (0-2, di serie 1); nel pannello **Tempesta** (Grafica: Originale, Leggera, Nessuna), **Fanfara della vittoria** (Suono), **Tasti lungo le strade** (Comandi).
+- `Controls.roadKeys`: la direzione dei tasti più un ottavo; mouse e pad non cambiano. `GameAudio.fanfare()` non suona con l'opzione spenta. `WorldView.applyOptions` passa tempesta e tasti.
+- Test: `FadeTest` (tempesta leggera, `shown`, `restyle`), `ControlsTest` (tasti lungo le strade), `GameAudioTest` (fanfara spenta), `GameOptionsTest` (le tre chiavi si rileggono).

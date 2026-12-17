@@ -214,6 +214,9 @@ class WorldView(
             OptionsPanel.Setting.LIGHTS -> on(o.lights)
             OptionsPanel.Setting.LAMP_SHADOWS -> on(o.lampShadows)
             OptionsPanel.Setting.TURN_VIEW -> on(o.turnView)
+            OptionsPanel.Setting.STORM -> STORM_NAMES[o.storm]
+            OptionsPanel.Setting.FANFARE -> on(o.fanfare)
+            OptionsPanel.Setting.ROAD_KEYS -> on(o.roadKeys)
             OptionsPanel.Setting.MUSIC -> on(o.music)
             OptionsPanel.Setting.VOLUME -> percent(o.volume)
             OptionsPanel.Setting.EFFECTS -> on(o.effects)
@@ -251,6 +254,9 @@ class WorldView(
             OptionsPanel.Setting.LIGHTS -> o.copy(lights = !o.lights)
             OptionsPanel.Setting.LAMP_SHADOWS -> o.copy(lampShadows = !o.lampShadows)
             OptionsPanel.Setting.TURN_VIEW -> o.copy(turnView = !o.turnView)
+            OptionsPanel.Setting.STORM -> o.copy(storm = (o.storm + if (d < 0) -1 else 1).mod(STORM_NAMES.size))
+            OptionsPanel.Setting.FANFARE -> o.copy(fanfare = !o.fanfare)
+            OptionsPanel.Setting.ROAD_KEYS -> o.copy(roadKeys = !o.roadKeys)
             OptionsPanel.Setting.MUSIC -> o.copy(music = !o.music)
             OptionsPanel.Setting.VOLUME -> o.copy(volume = by(o.volume, 0.05f, 0f, 1f))
             OptionsPanel.Setting.EFFECTS -> o.copy(effects = !o.effects)
@@ -275,6 +281,8 @@ class WorldView(
         session.game?.world?.classic = options.classicClimbing
         // (La lingua vale per i testi che gli script mostrano da adesso; quelli già nella loro memoria restano.)
         session.game?.vm?.translator = translation.takeIf { it.size > 0 }
+        session.game?.vm?.fade?.restyle(options.storm)
+        controls.roadKeys = options.roadKeys
         padInput.apply(options)
     }
 
@@ -1188,6 +1196,9 @@ class WorldView(
     private fun sheet(shape: Int): SpriteSheet? = sheets.getOrPut(shape) { game.spriteSheet(shape, decode) }
 
     companion object {
+        /** I colori della tempesta (opzione tempesta 0, 1, 2: docs/33). */
+        val STORM_NAMES = listOf("Originale", "Leggera", "Nessuna")
+
         /** Il puntatore del pad fuori dal gioco (menu, Opzioni): il puntino di U8MOUSE.SHP, come mouse::DOT del fork. */
         const val PAD_DOT = 24
 

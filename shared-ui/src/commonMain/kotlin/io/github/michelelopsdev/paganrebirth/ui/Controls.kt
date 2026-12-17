@@ -26,6 +26,9 @@ class Controls {
     /** Dove fa camminare il pad (stick o croce, docs/27): dopo i tasti, prima del mouse. */
     var padWalk: PadWalk? = null
 
+    /** Tasti lungo le strade (docs/33): frecce e WASD girate di un ottavo in senso orario. */
+    var roadKeys = false
+
     /** Il tasto destro del mouse è tenuto. */
     var moveButton = false
 
@@ -203,7 +206,7 @@ class Controls {
     /** Il movimento: i tasti, altrimenti il destro tenuto verso il puntatore (dopo l'attesa di un doppio clic). */
     private fun walking(): AvatarInput {
         val keys = facingOf((if (right) 1 else 0) - (if (left) 1 else 0), (if (down) 1 else 0) - (if (up) 1 else 0))
-        if (keys != null) return AvatarInput(dir = keys, run = shift)
+        if (keys != null) return AvatarInput(dir = if (roadKeys) (keys + 1) % 8 else keys, run = shift)
         padWalk?.let { return AvatarInput(dir = it.dir, run = it.run, careful = it.careful) }
         val p = pointer
         if (walkWait > 0) walkWait--
