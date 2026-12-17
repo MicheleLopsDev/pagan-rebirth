@@ -27,6 +27,8 @@ class GameAudioTest {
         override fun stop(voice: Int) { playing.remove(voice) }
         override fun volume(voice: Int, volume: Float) { playing[voice]?.let { playing[voice] = it.first to volume } }
         override fun playing(voice: Int) = voice in playing
+        val pans = HashMap<Int, Float>()
+        override fun pan(voice: Int, pan: Float) { pans[voice] = pan }
         override fun music(midi: ByteArray?, then: ByteArray?) { music = midi; after = then; musicCalls++ }
         override fun close() = Unit
     }
@@ -126,5 +128,22 @@ class GameAudioTest {
         repeat(60) { session.update(GameSession.TICK) }
         assertContentEquals(game.read("music/docks.mid"), out.music)
         assertTrue(out.playing.values.any { it.first }, "il fuoco del campo, in ripetizione")
+    }
+
+    @Test
+    fun `suono nello spazio, l effetto di una cosa dal suo lato e piu basso lontano`() {
+        val game = game() ?: return
+        val out = Recorder()
+        val audio = GameAudio(game, out)
+        audio.on(UiEvent.Sfx(134, 500, false)) { null }
+        audio.on(UiEvent.Sfx(134, 1, false)) { null } // (l'Avatar)
+        audio.place { id -> if (id == 500) 0.6f to 0.5f else null }
+        assertEquals(0.6f, out.pans[1])
+        assertEquals(0.5f, out.playing[1]!!.second, 0.001f)
+        assertEquals(0f, out.pans[2])
+        assertEquals(1f, out.playing[2]!!.second, 0.001f)
+        audio.apply(GameOptions(spatialSound = false))
+        assertEquals(0f, out.pans[1])
+        assertEquals(1f, out.playing[1]!!.second, 0.001f)
     }
 }

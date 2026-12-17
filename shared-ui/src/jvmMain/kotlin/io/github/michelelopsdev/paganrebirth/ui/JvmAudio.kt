@@ -68,6 +68,11 @@ class JvmAudio : AudioOut {
 
     override fun playing(voice: Int): Boolean = voice in live
 
+    override fun pan(voice: Int, pan: Float) = onWorker {
+        val clip = clips[voice] ?: return@onWorker
+        if (clip.isControlSupported(FloatControl.Type.PAN)) (clip.getControl(FloatControl.Type.PAN) as FloatControl).value = pan.coerceIn(-1f, 1f)
+    }
+
     override fun music(midi: ByteArray?, then: ByteArray?) = onWorker {
         val s = sequencer ?: openMusic()
         s.stop()

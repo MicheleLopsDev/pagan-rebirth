@@ -273,6 +273,7 @@ class WorldView(
             OptionsPanel.Setting.PUZZLE_SPOTS -> on(o.puzzleSpots)
             OptionsPanel.Setting.BETTER_SOUND -> on(o.betterSound)
             OptionsPanel.Setting.BETTER_MUSIC -> on(o.betterMusic)
+            OptionsPanel.Setting.SPATIAL_SOUND -> on(o.spatialSound)
             OptionsPanel.Setting.PENTACLE_REACH -> on(o.pentacleReach)
             OptionsPanel.Setting.PENTACLE_SNAP -> on(o.pentacleSnap)
             OptionsPanel.Setting.TEXT_SIZE -> if (o.textSize == 2) "Grande" else "Originale"
@@ -337,6 +338,7 @@ class WorldView(
             OptionsPanel.Setting.PUZZLE_SPOTS -> o.copy(puzzleSpots = !o.puzzleSpots)
             OptionsPanel.Setting.BETTER_SOUND -> o.copy(betterSound = !o.betterSound)
             OptionsPanel.Setting.BETTER_MUSIC -> o.copy(betterMusic = !o.betterMusic)
+            OptionsPanel.Setting.SPATIAL_SOUND -> o.copy(spatialSound = !o.spatialSound)
             OptionsPanel.Setting.PENTACLE_REACH -> o.copy(pentacleReach = !o.pentacleReach)
             OptionsPanel.Setting.PENTACLE_SNAP -> o.copy(pentacleSnap = !o.pentacleSnap)
             OptionsPanel.Setting.HOVER -> o.copy(hoverMode = (o.hoverMode + if (d < 0) -1 else 1).mod(HOVER_NAMES.size))
@@ -788,6 +790,7 @@ class WorldView(
                 if (q == 0) wanted else wanted.copy(dir = wanted.dir?.let { Xform.unturnDir(it, q) }, face = wanted.face?.let { Xform.unturnDir(it, q) })
             }
         }
+        placeSounds(live)
         // Entrando in guardia la paperdoll si chiude (il DOS la chiude al primo colpo).
         val fighting = fighting
         if (fighting && !wasFighting) live.closeWindow(AVATAR)
@@ -808,6 +811,24 @@ class WorldView(
             return true
         }
         return changed || turn.turning(nowMs()) // (mentre la vista gira si ridisegna a ogni immagine)
+    }
+
+    /**
+     * Il suono nello spazio (docs/42): il lato di ogni cosa da dove sta nella vista (mai del tutto da un lato, al massimo
+     * tre quarti) e il volume dalla distanza dall'Avatar (niente oltre [SOUND_REACH]).
+     */
+    private fun placeSounds(live: GameSession) {
+        val view = lastView ?: return
+        val w = live.world
+        val av = w.get(AVATAR) ?: return
+        val half = maxOf(view.width / 2, 1).toFloat()
+        audio?.place { id ->
+            val it = w.get(id)?.takeIf { _ -> !w.isVoid(id) && w.container(id) == null } ?: return@place null
+            val sx = Projection.screenX(it.x, it.y) - view.x
+            val pan = ((sx - half) / half).coerceIn(-1f, 1f) * 0.75f
+            val far = maxOf(abs(it.x - av.x), abs(it.y - av.y)).toFloat()
+            pan to (1f - far / SOUND_REACH).coerceIn(0f, 1f)
+        }
     }
 
     /**
@@ -1413,6 +1434,9 @@ class WorldView(
     private fun sheet(shape: Int): SpriteSheet? = sheets.getOrPut(shape) { game.spriteSheet(shape, decode) }
 
     companion object {
+        /** Oltre questa distanza dall'Avatar un effetto non si sente col suono nello spazio (docs/42). */
+        const val SOUND_REACH = 1600f
+
         /** I colori della tempesta (opzione tempesta 0, 1, 2: docs/33). */
         val STORM_NAMES = listOf("Originale", "Leggera", "Nessuna")
 

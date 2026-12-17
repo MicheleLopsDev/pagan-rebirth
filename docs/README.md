@@ -45,6 +45,7 @@ Ogni aspetto del progetto ha il suo documento. Leggere nell'ordine:
 39. [Sessione 27: mostri che appaiono piano, fuggire dalle fiamme, il sentiero invisibile](39-sessione-27-mostri-fiamme-sentiero.md): migliorie #17 e #19 di PaganRebuild.
 40. [Sessione 28: pentacoli e punti dei rompicapi](40-sessione-28-pentacoli-e-rompicapi.md): miglioria #18 di PaganRebuild.
 41. [Sessione 29: suono più pulito e musica con SoundFont](41-sessione-29-suono-piu-pulito.md): migliorie #21 e #22 di PaganRebuild.
+42. [Sessione 30: suono nello spazio](42-sessione-30-suono-nello-spazio.md): miglioria #23 di PaganRebuild.
 
 ## Flusso di lavoro
 

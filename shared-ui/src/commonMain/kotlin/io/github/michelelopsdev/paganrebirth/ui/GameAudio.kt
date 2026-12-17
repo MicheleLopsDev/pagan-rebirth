@@ -7,6 +7,7 @@ import io.github.michelelopsdev.paganrebirth.content.audio.SpeechJson
 import io.github.michelelopsdev.paganrebirth.content.audio.WavFile
 import io.github.michelelopsdev.paganrebirth.content.graphics.GraphicsJson
 import io.github.michelelopsdev.paganrebirth.engine.audio.Sample
+import io.github.michelelopsdev.paganrebirth.engine.world.World
 import io.github.michelelopsdev.paganrebirth.engine.usecode.UiEvent
 
 /**
@@ -33,6 +34,9 @@ interface AudioOut {
     /** Il volume della musica (0-1), dove la piattaforma lo permette. */
     fun musicVolume(volume: Float) = Unit
 
+    /** Da che lato suona [voice] (-1 sinistra, 0 in mezzo, 1 destra), dove la piattaforma lo permette (docs/42). */
+    fun pan(voice: Int, pan: Float) = Unit
+
     /** La musica con gli strumenti di un SoundFont, se la piattaforma ne trova uno (docs/41). */
     fun betterMusic(on: Boolean) = Unit
 
@@ -53,11 +57,14 @@ interface AudioOut {
  * Cosa suonare, da quello che chiedono gli script e i fotogrammi (gli `UiEvent` di suono e musica, le frasi con la voce
  * registrata), con i file della cartella estratta: `sounds/NNN.wav`, `music/<nome>.mid` (per numero da `music.json`),
  * `speech/<shape>/NNN.wav` (per frase da `speech.json`). Come il fork: un suono che si ripete sostituisce se stesso,
- * i suoni di sottofondo sono più bassi, i passi pure; un suono che non c'è si salta. Non c'è ancora la posizione del
- * suono (destra, sinistra, lontano).
+ * i suoni di sottofondo sono più bassi, i passi pure; un suono che non c'è si salta. Con il suono nello spazio
+ * (docs/42) gli effetti delle cose vengono dal loro lato e sono più bassi lontano ([place]).
  */
 class GameAudio(private val game: ExtractedGame, private val out: AudioOut) {
-    private class Voice(val id: Int, val sfx: Int?, val item: Int, val looping: Boolean)
+    private class Voice(val id: Int, val sfx: Int?, val item: Int, val looping: Boolean, val base: Float = 1f)
+
+    /** Il suono nello spazio (docs/42): l'ultimo lato (-1..1) e volume di distanza (0..1) di ogni cosa. */
+    private val spots = HashMap<Int, Pair<Float, Float>>()
 
     private val voices = mutableListOf<Voice>()
     private val sfxVolume = HashMap<Int, Float>()
@@ -128,8 +135,29 @@ class GameAudio(private val game: ExtractedGame, private val out: AudioOut) {
             }
         }
         if (!o.effects) voices.filter { it.sfx != null }.forEach { stop(it) }
-        for (v in voices) out.volume(v.id, if (v.sfx != null) level(v.sfx, v.looping) else o.volume)
+        if (!o.spatialSound) for (v in voices) out.pan(v.id, 0f)
+        for (v in voices) out.volume(v.id, if (v.sfx != null) v.base * level(v.sfx, v.looping) * distance(v.item) else o.volume)
     }
+
+    /**
+     * Il suono nello spazio (docs/42): [where] dà il lato e il volume di distanza di una cosa (null se non si sa); gli
+     * effetti delle cose che suonano li prendono. Spento, tutto in mezzo e pieno.
+     */
+    fun place(where: (Int) -> Pair<Float, Float>?) {
+        if (!options.spatialSound) return
+        voices.removeAll { !it.looping && !out.playing(it.id) }
+        for (v in voices) {
+            if (v.sfx == null || v.item == 0) continue
+            val at = (if (v.item == World.AVATAR) null else where(v.item)) ?: (0f to 1f)
+            spots[v.item] = at
+            out.pan(v.id, at.first)
+            out.volume(v.id, v.base * level(v.sfx, v.looping) * at.second)
+        }
+        if (spots.size > 256) spots.clear()
+    }
+
+    /** Il volume di distanza di un effetto di [item] (1 senza il suono nello spazio). */
+    private fun distance(item: Int): Float = if (options.spatialSound) spots[item]?.second ?: 1f else 1f
 
     /** Il brano degli script (0: nessuno), per tornarci dopo un filmato o i titoli di coda. */
     val playing: Int get() = song ?: 0
@@ -194,8 +222,9 @@ class GameAudio(private val game: ExtractedGame, private val out: AudioOut) {
         else sounds.getOrPut(sfx) { game.read("sounds/${pad(sfx)}.wav") }) ?: return
         voices.removeAll { !it.looping && !out.playing(it.id) }
         if (looping) voices.filter { it.sfx == sfx && it.item == item }.forEach { stop(it) }
-        val id = out.play(wav, looping, level * level(sfx, looping))
-        voices += Voice(id, sfx, item, looping)
+        val id = out.play(wav, looping, level * level(sfx, looping) * distance(item))
+        if (options.spatialSound) spots[item]?.let { out.pan(id, it.first) }
+        voices += Voice(id, sfx, item, looping, level)
     }
 
     /** [wav] col suono più pulito, se l'opzione è accesa (docs/41). */
