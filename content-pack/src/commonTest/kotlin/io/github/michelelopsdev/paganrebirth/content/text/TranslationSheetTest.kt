@@ -63,6 +63,30 @@ class TranslationSheetTest {
     }
 
     @Test
+    fun `i testi fuori dagli script vanno in fondo e si tengono`() {
+        val extras = listOf(ExtraText(TranslationSheet.FILM, "Hello, Avatar."), ExtraText(TranslationSheet.ENGINE, "It's gone."))
+        val sheet = rows(TranslationSheet.export(catalog, extras = extras))
+        assertEquals(listOf("Hello, Avatar.", "It's gone."), sheet.drop(2).map { it.english })
+        assertEquals(listOf("filmato", "motore"), sheet.drop(2).map { it.kind })
+        val done = sheet.map { if (it.english == "It's gone.") it.copy(italian = "Non c'è più.") else it }
+        val again = rows(TranslationSheet.export(catalog, done, extras))
+        assertEquals("Non c'è più.", again.last().italian)
+        assertEquals(emptyList(), TranslationSheet.check(catalog, again, extras).errors)
+    }
+
+    @Test
+    fun `la traduzione cerca per indirizzo, poi per testo, se no resta l inglese`() {
+        val exception = translated()[0].copy(address = second, italian = "Ciao. ")
+        val t = Translation.of(translated("Addio. ", "") + exception)
+        assertEquals("Addio. ", t.show(1024, Usecode.CODE_START, "Farewell. "))
+        assertEquals("Ciao. ", t.show(1024, Usecode.CODE_START + 28, "Farewell. "))
+        assertEquals(null, t.show(1024, 0, "Read*this."), "cella vuota: inglese")
+        assertEquals("Unknown", t.text("Unknown"), "testo che il foglio non ha: inglese")
+        assertEquals(null, Translation.parse("a,b\n1,2"))
+        assertEquals("Addio. ", Translation.parse(TranslationSheet.export(catalog, translated("Addio. ")))!!.show("Farewell. "))
+    }
+
+    @Test
     fun `un file che non è il foglio non si legge`() {
         assertEquals(null, TranslationSheet.parse("a,b,c\n1,2,3"))
     }

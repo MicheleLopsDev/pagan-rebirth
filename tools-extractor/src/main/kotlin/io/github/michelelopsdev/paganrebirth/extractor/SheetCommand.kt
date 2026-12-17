@@ -1,10 +1,14 @@
 package io.github.michelelopsdev.paganrebirth.extractor
 
+import io.github.michelelopsdev.paganrebirth.content.text.EngineTexts
+import io.github.michelelopsdev.paganrebirth.content.text.ExtraText
 import io.github.michelelopsdev.paganrebirth.content.text.SheetCheck
 import io.github.michelelopsdev.paganrebirth.content.text.SheetRow
 import io.github.michelelopsdev.paganrebirth.content.text.TextCatalog
 import io.github.michelelopsdev.paganrebirth.content.text.TranslationSheet
 import io.github.michelelopsdev.paganrebirth.engine.data.FlexArchive
+import io.github.michelelopsdev.paganrebirth.engine.film.Skf
+import io.github.michelelopsdev.paganrebirth.engine.film.SkfObject
 import io.github.michelelopsdev.paganrebirth.engine.usecode.Usecode
 import java.io.File
 
@@ -16,12 +20,24 @@ private fun catalogOf(gameFolder: File): TextCatalog {
     return TextCatalog(Usecode(FlexArchive(file.readBytes())))
 }
 
+/**
+ * I testi fuori dagli script (docs/26): i sottotitoli del filmato iniziale (STATIC/EINTRO.SKF; quelli del finale sono
+ * vuoti) e i testi del motore.
+ */
+fun extrasOf(gameFolder: File): List<ExtraText> {
+    val intro = GameFolderReader.find(gameFolder, "STATIC/EINTRO.SKF")?.readBytes()?.let { Skf(FlexArchive(it)) }
+    val subtitles = intro?.let { skf ->
+        (0 until skf.objectCount).mapNotNull { (runCatching { skf.objectAt(it) }.getOrNull() as? SkfObject.Subtitle)?.text?.trimEnd('\u0000') }
+    }.orEmpty().filter { it.isNotBlank() }
+    return subtitles.map { ExtraText(TranslationSheet.FILM, it) } + EngineTexts.ALL.map { ExtraText(TranslationSheet.ENGINE, it) }
+}
+
 /** --export-csv: scrive il foglio; se c'è già, tiene le traduzioni e le note che contiene. */
 fun exportCsvCommand(gameFolder: File, sheet: File): Boolean {
     val catalog = catalogOf(gameFolder)
     val previous = if (sheet.isFile) readSheet(sheet) ?: return false else emptyList()
     sheet.absoluteFile.parentFile.mkdirs()
-    sheet.writeText(TranslationSheet.export(catalog, previous), Charsets.UTF_8)
+    sheet.writeText(TranslationSheet.export(catalog, previous, extrasOf(gameFolder)), Charsets.UTF_8)
     println("Foglio scritto: ${sheet.absolutePath}")
     println("${catalog.entries.size} testi da tradurre; traduzioni già presenti: ${previous.count { it.italian.isNotBlank() }}.")
     println("Si apre con LibreOffice o Excel (UTF-8, separatore virgola). Va salvato di nuovo come CSV UTF-8.")
@@ -35,7 +51,7 @@ fun importCsvCommand(gameFolder: File, sheet: File): SheetCheck? {
         return null
     }
     val rows = readSheet(sheet) ?: return null
-    val check = TranslationSheet.check(catalogOf(gameFolder), rows)
+    val check = TranslationSheet.check(catalogOf(gameFolder), rows, extrasOf(gameFolder))
     println("Foglio: ${sheet.absolutePath}, ${check.rows} righe.")
     val percent = if (check.totalWords == 0) 0 else check.translatedWords * 100 / check.totalWords
     println("Tradotti ${check.translated} testi, ${check.translatedWords} parole su ${check.totalWords} ($percent%).")

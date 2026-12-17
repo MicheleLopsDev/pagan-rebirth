@@ -114,3 +114,12 @@ Il foglio tradotto non è nel repository: i test che lo usano lo cercano in `gam
 | 3a-3 | Nella finestra: Lingua nelle Opzioni, accenti di lapidi e targhe, sottotitoli e testi del motore, voci dal testo inglese | **Prova del maintainer**: la finestra in italiano |
 
 Se un blocco viene grosso si divide in due pezzi (a e b).
+
+## Blocco 3a-1: fatto
+
+- `engine/usecode/Translator`: l'interfaccia che gli script useranno nel blocco 3a-2 (classe, posizione, testo inglese → testo da mostrare o null).
+- `content/text/Translation`: la tabella dal foglio, per indirizzo e poi per testo; cella vuota o testo sconosciuto = nessuna traduzione (si mostra l'inglese). `Translation.ENGLISH` è la tabella vuota.
+- `content/text/EngineTexts`: i testi fuori dagli script (domanda del nome, "The Beginning...", lapide, gli 11 avvisi quando una cosa non si sposta).
+- `--export-csv` aggiunge in fondo al foglio i **5 sottotitoli** dell'introduzione (tipo `filmato`; gli 8 contati nella sessione 6 erano 5 testi diversi) e i **14 testi del motore** (tipo `motore`), e li tiene riesportando; `--import-csv` li riconosce. Il foglio ha ora 6.065 righe.
+- L'assistente ha tradotto le 19 righe nuove (lotto 041 in `traduzione-u8/`), con le regole di sempre. Il foglio completo è in `/mnt/project-files/traduzione-u8/traduzione.csv`; quello sul PC si aggiorna a fine sessione.
+- **Test**: due test nuovi in `TranslationSheetTest` (righe fuori dagli script; indirizzo, testo, inglese); `RealSheetTest` conta le righe nuove. 399 test, prova completa 18 `[OK]`.

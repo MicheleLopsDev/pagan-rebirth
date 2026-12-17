@@ -1,5 +1,6 @@
 package io.github.michelelopsdev.paganrebirth.extractor
 
+import io.github.michelelopsdev.paganrebirth.content.text.EngineTexts
 import java.io.File
 import kotlin.io.path.createTempDirectory
 import kotlin.test.Test
@@ -21,7 +22,7 @@ class RealSheetTest {
             val first = sheet.readText()
             val check = assertNotNull(importCsvCommand(game, sheet))
             assertEquals(emptyList(), check.errors)
-            assertEquals(6_046, check.rows)
+            assertEquals(6_046 + 5 + EngineTexts.ALL.size, check.rows, "i testi degli script, i 5 sottotitoli dell'introduzione e quelli del motore")
             assertEquals(95_042, check.totalWords)
             assertTrue(exportCsvCommand(game, sheet))
             assertEquals(first, sheet.readText())
