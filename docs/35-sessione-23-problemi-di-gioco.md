@@ -59,3 +59,10 @@ Il resto non cambia: stick per camminare e per il puntatore, Y zaino, LB paperdo
 - `desktop/Main.kt`: all'avvio legge `finestra.txt` e apre la finestra com'era; all'uscita (croce della finestra o Esci dal menu) la scrive. Massimizzata tiene le misure di prima; a schermo intero non cambia nulla.
 - `WorldView`: alla prima partenza, se il diario ha almeno un salvataggio nei posti da 1 a 11, si apre il diario per caricare; chiudendolo senza scegliere parte la partita nuova (filmato e nome). Senza salvataggi, come prima. Test in `NewGameTest`.
 - `Items.kt`: `CANT_MOVE` al posto del testo ripetuto; `ItemDrag.start` non dà più l'avviso "Non puoi spostarlo" quando si preme su pavimento o cose fisse (gli altri motivi restano). `DraggingTest` aggiornato.
+
+## Blocco 23-2 (fatto)
+
+- `GameOptions`: `sfondo_frasi` (acceso) e `frasi` (0 a tasto, 1 normali, 2 lente, di serie 2). Scheda Gioco delle Opzioni: **Sfondo delle frasi** e **Frasi** (*A tasto*, *Normali*, *Lente*).
+- `ScriptOverlay`: `shaded` mette `TextPainter.shade` dietro ogni frase (4 pixel di margine); `pace` divide il tempo che passa (lente: il doppio) e a tasto la frase non scade; `barking` dice se c'è una frase. Il motore senza finestra resta ai tempi dell'originale.
+- `WorldView.skipBarks` (Invio, in `WorldScreen`) passa le frasi; `waitingBark`: con il ritmo *A tasto* il tasto A del pad passa la frase che aspetta. Il clic sulla frase la passa come prima.
+- Test: `ScriptOverlayTest` (ritmi e riquadro); `GameSessionTest` aspetta 10 secondi invece di 5 perché le frasi di serie sono lente.

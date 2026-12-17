@@ -39,6 +39,8 @@ class OptionsPanel(private val fonts: (Int) -> GameFont?) {
         NOTICE_FAR("Nemici attenti"),
         TALK_TRUCE("Tregua nei dialoghi"),
         MAP_FIXES("Correzioni delle mappe"),
+        BARK_SHADE("Sfondo delle frasi"),
+        BARK_PACE("Frasi"),
         PAD("Pad"),
         PAD_SPEED("Velocità del puntatore"),
         PAD_DEADZONE("Zona morta degli stick"),
@@ -226,7 +228,7 @@ class OptionsPanel(private val fonts: (Int) -> GameFont?) {
             listOf(Setting.ZOOM, Setting.FULLSCREEN, Setting.BRIGHTNESS, Setting.FILTER, Setting.LIGHTS, Setting.LAMP_SHADOWS, Setting.TURN_VIEW, Setting.STORM, Setting.ENEMY_HEALTH),
             listOf(Setting.MUSIC, Setting.VOLUME, Setting.EFFECTS, Setting.FOOTSTEPS, Setting.VOICES, Setting.AMBIENCE, Setting.FANFARE),
             listOf(Setting.BUTTONS, Setting.PAD, Setting.PAD_SPEED, Setting.PAD_DEADZONE, Setting.PAD_SWAP, Setting.ROAD_KEYS),
-            listOf(Setting.CLIMBING, Setting.LANGUAGE, Setting.NOTICE_FAR, Setting.TALK_TRUCE, Setting.MAP_FIXES),
+            listOf(Setting.CLIMBING, Setting.LANGUAGE, Setting.NOTICE_FAR, Setting.TALK_TRUCE, Setting.MAP_FIXES, Setting.BARK_SHADE, Setting.BARK_PACE),
         )
         const val KEYS_TAB = 4
         const val PAD_TAB = 5

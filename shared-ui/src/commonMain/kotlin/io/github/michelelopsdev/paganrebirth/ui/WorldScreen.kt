@@ -281,6 +281,7 @@ fun WorldScreen(view: WorldView) {
                         Key.B -> view.useCarried(WorldView.BEDROLL)
                         Key.R -> view.useCarried(WorldView.RECALL)
                         Key.Backspace -> view.closeAll()
+                        Key.Enter, Key.NumPadEnter -> view.skipBarks()
                         else -> false
                     }
                     if (used) {

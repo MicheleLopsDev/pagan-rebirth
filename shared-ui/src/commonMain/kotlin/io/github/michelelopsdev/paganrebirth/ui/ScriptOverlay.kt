@@ -54,6 +54,15 @@ class ScriptOverlay(
 
     private val panels = mutableListOf<Panel>()
 
+    /** Il riquadro scuro dietro le frasi (opzione "Sfondo delle frasi"). */
+    var shaded = true
+
+    /** Il ritmo delle frasi: 0 restano finché non si passano, 1 i tempi dell'originale, 2 il doppio. */
+    var pace = 1
+
+    /** C'è almeno una frase. */
+    val barking: Boolean get() = panels.any { it is Bark }
+
     /** L'avviso in alto (perché una cosa non si sposta) e quanti secondi resta. */
     private var notice: FrameBuffer? = null
     private var noticeLeft = 0f
@@ -114,7 +123,8 @@ class ScriptOverlay(
         while (it.hasNext()) {
             when (val p = it.next()) {
                 is Bark -> {
-                    p.left -= seconds
+                    if (pace == 0) continue
+                    p.left -= seconds / pace
                     if (p.left > 0) continue
                     changed = true
                     val next = p.more.removeFirstOrNull()
@@ -264,6 +274,7 @@ class ScriptOverlay(
         for (p in panels) when (p) {
             is Bark -> {
                 val r = barkRect(p, rectOf) ?: continue
+                if (shaded) TextPainter.shade(target, r.x - BARK_MARGIN, r.y - BARK_MARGIN / 2, r.width + 2 * BARK_MARGIN, r.height + BARK_MARGIN)
                 TextPainter.draw(target, p.page.image, r.x, r.y)
                 spoken += r
             }
@@ -385,6 +396,7 @@ class ScriptOverlay(
         /** Le frasi vanno a capo a questa larghezza, e una pagina è alta così (cinque righe). */
         const val BARK_WIDTH = 194
         const val BARK_HEIGHT = 55
+        private const val BARK_MARGIN = 4
 
         private const val NOTICE_FONT = 8
         private const val NOTICE_SECONDS = 2.5f

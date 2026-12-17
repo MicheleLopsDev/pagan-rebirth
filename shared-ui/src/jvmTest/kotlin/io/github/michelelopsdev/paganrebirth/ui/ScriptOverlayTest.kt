@@ -1,8 +1,16 @@
 package io.github.michelelopsdev.paganrebirth.ui
 
+import io.github.michelelopsdev.paganrebirth.engine.data.FlexArchive
+import io.github.michelelopsdev.paganrebirth.engine.render.FrameBuffer
 import io.github.michelelopsdev.paganrebirth.engine.render.ScreenRect
+import io.github.michelelopsdev.paganrebirth.engine.usecode.Host
+import io.github.michelelopsdev.paganrebirth.engine.usecode.UiEvent
+import io.github.michelelopsdev.paganrebirth.engine.usecode.Usecode
+import io.github.michelelopsdev.paganrebirth.engine.usecode.UsecodeVm
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertFalse
+import kotlin.test.assertTrue
 
 class ScriptOverlayTest {
     @Test
@@ -32,5 +40,46 @@ class ScriptOverlayTest {
         assertEquals(125, ScriptOverlay.low(20, 200))
         assertEquals(108, ScriptOverlay.low(80, 200), "un pannello alto sale per non uscire dal fondo")
         assertEquals(0, ScriptOverlay.low(300, 200))
+    }
+
+    private val vm = UsecodeVm(Usecode(FlexArchive(ByteArray(0x80))), object : Host {
+        override fun item(id: Int) = null
+        override fun typeflag(shape: Int) = ByteArray(8)
+    })
+
+    /** Una frase corta (dura circa 3 secondi ai tempi dell'originale) con il ritmo [pace]. */
+    private fun barking(pace: Int) = ScriptOverlay({ null }, { null }).also {
+        it.pace = pace
+        it.push(UiEvent.Bark(7, 300, "Ciao"))
+    }
+
+    @Test
+    fun `il ritmo delle frasi allunga il tempo o aspetta un tasto`() {
+        val normal = barking(1)
+        normal.expire(vm, 3.1f)
+        assertFalse(normal.barking, "ai tempi dell'originale dopo 3 secondi la frase e finita")
+
+        val slow = barking(2)
+        slow.expire(vm, 3.1f)
+        assertTrue(slow.barking, "lenta dura il doppio")
+        slow.expire(vm, 3.1f)
+        assertFalse(slow.barking)
+
+        val waiting = barking(0)
+        waiting.expire(vm, 100f)
+        assertTrue(waiting.barking, "a tasto non scade")
+        waiting.skipBarks(vm)
+        assertFalse(waiting.barking, "Invio la passa")
+    }
+
+    @Test
+    fun `dietro la frase c'e il riquadro scuro, se l'opzione e accesa`() {
+        for (shaded in listOf(true, false)) {
+            val overlay = barking(1).also { it.shaded = shaded }
+            val target = FrameBuffer(320, 200).also { it.argb.fill(0xFFFFFFFF.toInt()) }
+            overlay.draw(target) { ScreenRect(150, 120, 20, 40) }
+            val dark = target.argb.count { it != 0xFFFFFFFF.toInt() }
+            if (shaded) assertTrue(dark > 0, "pixel scuri intorno alla frase") else assertEquals(0, dark)
+        }
     }
 }

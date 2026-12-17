@@ -229,6 +229,8 @@ class WorldView(
             OptionsPanel.Setting.NOTICE_FAR -> on(o.noticeFar)
             OptionsPanel.Setting.TALK_TRUCE -> on(o.talkTruce)
             OptionsPanel.Setting.MAP_FIXES -> on(o.mapFixes)
+            OptionsPanel.Setting.BARK_SHADE -> on(o.barkShade)
+            OptionsPanel.Setting.BARK_PACE -> PACE_NAMES[o.barkPace]
             OptionsPanel.Setting.FANFARE -> on(o.fanfare)
             OptionsPanel.Setting.ROAD_KEYS -> on(o.roadKeys)
             OptionsPanel.Setting.MUSIC -> on(o.music)
@@ -274,6 +276,8 @@ class WorldView(
             OptionsPanel.Setting.NOTICE_FAR -> o.copy(noticeFar = !o.noticeFar)
             OptionsPanel.Setting.TALK_TRUCE -> o.copy(talkTruce = !o.talkTruce)
             OptionsPanel.Setting.MAP_FIXES -> o.copy(mapFixes = !o.mapFixes)
+            OptionsPanel.Setting.BARK_SHADE -> o.copy(barkShade = !o.barkShade)
+            OptionsPanel.Setting.BARK_PACE -> o.copy(barkPace = (o.barkPace + if (d < 0) -1 else 1).mod(PACE_NAMES.size))
             OptionsPanel.Setting.ROAD_KEYS -> o.copy(roadKeys = !o.roadKeys)
             OptionsPanel.Setting.MUSIC -> o.copy(music = !o.music)
             OptionsPanel.Setting.VOLUME -> o.copy(volume = by(o.volume, 0.05f, 0f, 1f))
@@ -304,6 +308,8 @@ class WorldView(
         // (Le mappe già caricate restano come sono: la correzione vale per quelle caricate da adesso.)
         game.mapFixes = options.mapFixes
         controls.roadKeys = options.roadKeys
+        session.overlay.shaded = options.barkShade
+        session.overlay.pace = options.barkPace
         padInput.apply(options)
     }
 
@@ -1095,6 +1101,18 @@ class WorldView(
         return true
     }
 
+    /** Invio (o A del pad con una frase che aspetta): le frasi passano alla pagina dopo o finiscono. True se c'erano. */
+    fun skipBarks(): Boolean {
+        val live = liveSession()?.takeIf { worldShown && slider == null && !peeking && !it.overlay.blocking } ?: return false
+        val vm = live.game?.vm ?: return false
+        if (!live.overlay.barking) return false
+        live.overlay.skipBarks(vm)
+        return true
+    }
+
+    /** Una frase aspetta un tasto (ritmo "A tasto") e non c'è una domanda. */
+    val waitingBark: Boolean get() = session.overlay.let { it.pace == 0 && it.barking && !it.blocking }
+
     /** Backspace: mette via pagine e frasi (non le domande) e chiude le finestre, come "chiudi tutto" dell'originale. */
     fun closeAll(): Boolean {
         val live = liveSession()?.takeIf { worldShown && slider == null && !peeking } ?: return false
@@ -1249,6 +1267,9 @@ class WorldView(
     companion object {
         /** I colori della tempesta (opzione tempesta 0, 1, 2: docs/33). */
         val STORM_NAMES = listOf("Originale", "Leggera", "Nessuna")
+
+        /** Il ritmo delle frasi, nell'ordine del valore di `frasi`. */
+        val PACE_NAMES = listOf("A tasto", "Normali", "Lente")
 
         /** Il puntatore del pad fuori dal gioco (menu, Opzioni): il puntino di U8MOUSE.SHP, come mouse::DOT del fork. */
         const val PAD_DOT = 24

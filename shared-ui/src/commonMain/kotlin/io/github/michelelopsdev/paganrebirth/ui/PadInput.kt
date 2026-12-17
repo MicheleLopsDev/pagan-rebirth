@@ -242,6 +242,8 @@ class PadInput(private val view: WorldView, private val reader: () -> PadReader?
         when (act) {
             is Act.Key -> command(act.command)
             Act.MouseLeft -> {
+                // (Con il ritmo "A tasto" A passa la frase che aspetta.)
+                if (view.waitingBark && view.skipBarks()) return
                 leftAt = pointer
                 dragging = false
                 // (In guardia A para e, due volte, colpisce: non è un clic né un trascinamento.)

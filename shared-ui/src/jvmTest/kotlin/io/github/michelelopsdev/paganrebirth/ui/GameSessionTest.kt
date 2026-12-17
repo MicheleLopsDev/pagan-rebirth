@@ -88,7 +88,7 @@ class GameSessionTest {
         assertTrue(view.clickOn(DEVON, double = false))
         view.run(0.5f)
         assertFalse(view.session.overlay.isEmpty, "il suo nome sopra la testa")
-        view.run(5f)
+        view.run(10f) // (le frasi lente, di serie, durano il doppio)
         assertTrue(view.session.overlay.isEmpty, "la frase se ne va da sola")
         assertTrue(view.clickOn(DEVON, double = true))
         view.run(10f)
