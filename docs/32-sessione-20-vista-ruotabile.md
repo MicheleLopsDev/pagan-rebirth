@@ -1,0 +1,63 @@
+# Sessione 20: la vista ruotabile
+
+*Scritto il 17 dicembre 2026.* Terza miglioria di [PaganRebuild](30-migliorie-da-paganrebuild.md): il mondo si può guardare da tutti e quattro i lati, e la vista gira dolcemente di un quarto alla volta. Nel riferimento è **sperimentale** e normalmente spenta. Riferimento: `src/turnview.rs` (1.691 righe), più i pezzi di `game.rs`, `play.rs` e `controls.rs` che lo chiamano.
+
+## 1. Cosa deve succedere
+
+Con l'opzione **Vista ruotabile** accesa (Opzioni, scheda Grafica; chiave `vista_ruotabile` in `opzioni.txt`, spenta di serie come nel riferimento):
+
+- **Virgola** gira la vista di un quarto in senso antiorario, **Punto** in senso orario. Il giro dura 450 millisecondi, piano all'inizio e alla fine.
+- Dal lato originale (nessun giro) il gioco si disegna come sempre, con lo stesso codice di oggi: la vista ruotabile non costa niente finché non si gira.
+- Girata, la grafica originale (disegnata da un lato solo) si ricostruisce così, come nel riferimento:
+  - **muri, edifici, pavimenti, mobili** diventano blocchi di cubetti (la scatola dell'oggetto), ognuno col colore del pixel dell'immagine originale su cui cade;
+  - **alberi, cespugli, rocce, lanterne** restano immagini piatte in piedi, girate verso chi guarda; le chiome stanno sui tronchi;
+  - **persone e creature** mostrano il loro fotogramma per la direzione girata;
+  - **sedie e cose disegnate in otto direzioni** prendono il fotogramma girato;
+  - **tetti spioventi** diventano un tetto intero.
+- **Comandi**: frecce, WASD, stick e clic per camminare valgono per lo schermo (su è sempre su), quindi la direzione si gira all'indietro prima di passarla all'Avatar. Clic e doppio clic sulle cose trovano quello che c'è sotto il puntatore nell'immagine girata.
+- **Luci**: girata, la luce delle lampade c'è ancora, senza stanze e senza ombre delle pareti (come nel riferimento). Le ombre del sole non ci sono (da noi non ci sono comunque).
+- Cambiando mappa o caricando, la vista torna al lato originale.
+
+## 2. Come si fa
+
+Un package nuovo `engine/render/turn` (commonMain, vale anche per Android):
+
+| File | Cosa fa | Dal Rust |
+| --- | --- | --- |
+| `Xform.kt` | camera, angolo, `toScreen`, `toWorld`, `quarter`; `TurnView` per l'animazione (`angle`, `turn`, `settle`, `reset`); `unturnDir` | `Xform`, `TurnView::angle/turn/settle`, `unturn_dir` |
+| `TurnModels.kt` | il modello di ogni shape e fotogramma: `Grid.sample` (i cubetti dentro la scatola col colore del pixel), `cubes`, `uprightModel`, `standIn`, `turnsWithView`, i pavimenti accostati senza i lati nascosti | `build_model`, `Grid`, `turns_with_view`, `inner_model` |
+| `TurnRoofs.kt` | tetti spioventi interi, chiome sui tronchi, soffitti | `roofs`, `roof_model`, `over_room`, `tree_tops`, `ceilings` |
+| `TurnRenderer.kt` | `render(...)`: le cose vicine, i cubetti messi una volta per angolo e tenuti, profondità per pixel, immagini in piedi, a bande sui core, riempire i buchi tra i cubetti; per ogni pixel la cosa disegnata (`ids`) | `render`, `visible`, `DrawList`, `Band`, `paint_bands`, `fill_gaps` |
+
+In `WorldView.drawWorld`: se l'opzione è accesa e l'angolo non è zero si chiama `TurnRenderer.render` al posto di `WorldPainter.paint`. Il renderer scrive gli `ids` nei `PaintMarks` che usa già la luce, così **luce e clic** funzionano con lo stesso meccanismo. Il fotogramma girato delle persone si calcola come `person_frame` del riferimento, dall'animazione che stanno facendo e dalla loro direzione più due ottavi per quarto.
+
+I modelli si costruiscono la prima volta che servono e si tengono (come nel riferimento: il primo giro può scattare un attimo, poi no).
+
+## 3. Test
+
+- `XformTest`: `toScreen` e `toWorld` a 0, 90, 45 gradi, andata e ritorno; senza giro uguali alla proiezione di oggi; `quarter`; `unturnDir`; animazione (a metà tempo l'angolo è a metà).
+- `TurnModelsTest` (con i dati del gioco): per alcune shape note (un muro, un pavimento, un albero, una sedia, un tavolo) il tipo di modello e il numero di cubetti **uguali al Rust** (impronte calcolate nel container con `turnview.rs`); la sedia riconosciuta come cosa in otto direzioni.
+- `TurnRendererTest` (con i dati del gioco): la scena di Devon girata di 90 gradi disegna qualcosa in quasi tutta l'immagine, l'Avatar si trova con gli `ids` dove `toScreen` dice; girata di 0 gradi non si usa.
+- Schermate (nei file del progetto, non nel repository): Devon e Tenebrae dai quattro lati, e a metà giro.
+
+L'immagine girata intera non si confronta col Rust pixel per pixel: usa numeri a virgola e bande in parallelo, e basta un arrotondamento diverso del seno per spostare un cubetto. Si confrontano esatti i pezzi che decidono la forma (proiezione e modelli), il resto si guarda.
+
+## 4. Casi limite
+
+- **Opzione spenta**: Virgola e Punto non fanno niente, nessun costo.
+- **Tempi**: il riferimento disegna su tutti i core; se da noi una città girata va sotto i 30 immagini al secondo si riduce la distanza a cui si disegna.
+- **Filtri e zoom**: vengono dopo, sull'immagine già fatta, come oggi.
+- **Cose che dipendono dal lato originale** (segni dei punti nascosti, scritte sopra le teste): girata, le scritte usano `toScreen`; le migliorie future che disegnano sul mondo (#4 in poi) si spengono con la vista girata, come nel riferimento.
+- **Pad**: il riferimento non ha un tasto per girare; lo stesso da noi.
+- **Editor**: il riferimento passa `show_editor_items`; da noi non c'è editor, sempre falso.
+
+## 5. Blocchi
+
+| Blocco | Cosa si fa |
+| --- | --- |
+| 20-1 | `Xform.kt` con `TurnView` e `unturnDir`; opzione **Vista ruotabile**, tasti Virgola e Punto, direzioni girate per camminare e colpire; `XformTest` (girata non si disegna ancora: l'opzione resta nascosta fino al 20-3) |
+| 20-2 | `TurnModels.kt`: cubetti e immagini in piedi, cose in otto direzioni, pavimenti accostati; harness nel container e `TurnModelsTest` uguale al Rust |
+| 20-3 | `TurnRenderer.kt` e il collegamento in `WorldView`: il mondo girato si vede, persone girate, clic con gli `ids`, luci; prime schermate |
+| 20-4 | `TurnRoofs.kt`: tetti interi, chiome, soffitti; le scritte sopra le teste con `toScreen`; tempi; schermate dai quattro lati; **prova del maintainer** |
+
+Stima: circa 1.300 righe Kotlin, quattro blocchi.

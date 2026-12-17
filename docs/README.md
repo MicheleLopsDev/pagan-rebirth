@@ -35,6 +35,7 @@ Ogni aspetto del progetto ha il suo documento. Leggere nell'ordine:
 29. [Sessione 18: i filtri grafici](29-sessione-18-filtri-grafici.md): filtro Pixel, xBR (porting di `xbr.rs` di PaganRebuild, sul processore) e CRT (shader SkSL), voce nelle Opzioni e tasto F2; le migliorie grafiche vengono da PaganRebuild.
 30. [Le migliorie di PaganRebuild](30-migliorie-da-paganrebuild.md): l'elenco delle 32 migliorie in ordine di difficoltà (filtri, illuminazione, vista ruotabile, poi le altre), quelle lasciate fuori (l'editor) e le regole.
 31. [Sessione 19: l'illuminazione](31-sessione-19-illuminazione.md): luce del giorno e della notte, sottoterra, lampade, fuochi e lava, altezze, stanze delle case, ombre delle pareti (porting di `lighting.rs` di PaganRebuild); opzioni Luci (tasto L) e Ombre delle lampade.
+32. [Sessione 20: la vista ruotabile](32-sessione-20-vista-ruotabile.md): il mondo visto dai quattro lati, girando di un quarto con Virgola e Punto; muri e pavimenti in cubetti, alberi in piedi, persone girate (porting di `turnview.rs` di PaganRebuild); opzione Vista ruotabile, spenta di serie.
 
 ## Flusso di lavoro
 
