@@ -149,6 +149,9 @@ class WorldView(
     val camera = Camera()
 
     /** Mouse e tasti che guidano l'Avatar. */
+    /** Le figure che scivolano da un passo all'altro (docs/47). */
+    internal val glides = Glides()
+
     val controls = Controls().also { c -> c.aimAt = { x, y -> aimPoint(x, y) } }
 
     /** Il pad (docs/27): i suoi tasti e stick arrivano dove arrivano mouse e tastiera. */
@@ -288,6 +291,7 @@ class WorldView(
             OptionsPanel.Setting.SHOW_ARMOUR -> on(o.showArmour)
             OptionsPanel.Setting.SHOW_HELM -> on(o.showHelm)
             OptionsPanel.Setting.MAGIC_GLOW -> on(o.magicGlow)
+            OptionsPanel.Setting.SMOOTH_MOVES -> on(o.smoothMoves)
             OptionsPanel.Setting.BETTER_SOUND -> on(o.betterSound)
             OptionsPanel.Setting.BETTER_MUSIC -> on(o.betterMusic)
             OptionsPanel.Setting.SPATIAL_SOUND -> on(o.spatialSound)
@@ -359,6 +363,7 @@ class WorldView(
             OptionsPanel.Setting.SHOW_ARMOUR -> o.copy(showArmour = !o.showArmour)
             OptionsPanel.Setting.SHOW_HELM -> o.copy(showHelm = !o.showHelm)
             OptionsPanel.Setting.MAGIC_GLOW -> o.copy(magicGlow = !o.magicGlow)
+            OptionsPanel.Setting.SMOOTH_MOVES -> o.copy(smoothMoves = !o.smoothMoves)
             OptionsPanel.Setting.BETTER_SOUND -> o.copy(betterSound = !o.betterSound)
             OptionsPanel.Setting.BETTER_MUSIC -> o.copy(betterMusic = !o.betterMusic)
             OptionsPanel.Setting.SPATIAL_SOUND -> o.copy(spatialSound = !o.spatialSound)
@@ -850,13 +855,25 @@ class WorldView(
         }
         // La vista va dove la porta il gioco quando la sua telecamera si sposta (l'Avatar, una scena); in mezzo si
         // può guardare in giro con i tasti.
+        val now = nowMs()
+        // (Il movimento morbido, docs/47: non con la vista girata.)
+        val smooth = options.smoothMoves && q == 0 && !turn.turning(now)
+        if (smooth) glides.note(live.world, now) else glides.clear()
         val focus = live.focus()
+        // (Con la vista sull'Avatar che scivola, la vista va dove si vede lui.)
+        val gliding = if (smooth) live.world.get(AVATAR)?.takeIf { focus == Triple(it.x, it.y, it.z) }?.let { glides.shownScreen(AVATAR, now) } else null
+        if (gliding != null) {
+            camera.centreX = gliding.first
+            camera.centreY = gliding.second
+            gameFocus = focus
+            return true
+        }
         if (focus != null && focus != gameFocus) {
             camera.lookAt(focus.first, focus.second, focus.third)
             gameFocus = focus
             return true
         }
-        return changed || turn.turning(nowMs()) // (mentre la vista gira si ridisegna a ogni immagine)
+        return changed || (smooth && glides.active(now)) || turn.turning(now) // (mentre la vista gira si ridisegna a ogni immagine)
     }
 
     /**
@@ -1515,7 +1532,11 @@ class WorldView(
             scene,
             { i -> session.world.let { w -> w.overlay(w.id(i)) } },
             { i -> session.game?.fadeIn(session.world.id(i)) ?: 256 }, // (le creature che compaiono piano, docs/39)
-        ) { sheet(it) }
+        ) { sheet(it) }.also { p ->
+            // (Il movimento morbido, docs/47: solo le figure che scivolano.)
+            p.nudge = { i -> if (glides.isEmpty) null else glides.offset(session.world.id(i), nowMs()) }
+        }
+        glides.clear()
         val bounds = scene.bounds()
         limits = bounds?.let { ScreenRect(it.x - MARGIN, it.y - MARGIN, it.width + 2 * MARGIN, it.height + 2 * MARGIN) }
         val focus = session.world.get(AVATAR)?.takeIf { !session.world.isVoid(AVATAR) }

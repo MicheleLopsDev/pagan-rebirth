@@ -30,6 +30,7 @@ class OptionsPanel(private val fonts: (Int) -> GameFont?) {
         SHOW_ARMOUR("Armatura sull'Avatar"),
         SHOW_HELM("Elmo sull'Avatar"),
         MAGIC_GLOW("Bagliore delle cose magiche"),
+        SMOOTH_MOVES("Movimento morbido"),
         AVATAR_OUTLINE("Contorno dell'Avatar"),
         MUSIC("Musica"),
         VOLUME("Volume"),
@@ -262,7 +263,7 @@ class OptionsPanel(private val fonts: (Int) -> GameFont?) {
 
         val TABS = listOf("Grafica", "Suono", "Comandi", "Gioco", "Tasti", "Pad")
         val ON_TAB: List<List<Setting>> = listOf(
-            listOf(Setting.ZOOM, Setting.FULLSCREEN, Setting.BRIGHTNESS, Setting.FILTER, Setting.LIGHTS, Setting.LAMP_SHADOWS, Setting.TURN_VIEW, Setting.STORM, Setting.ENEMY_HEALTH, Setting.AVATAR_OUTLINE, Setting.MINIMAP, Setting.SHADOWS, Setting.SHOW_ARMOUR, Setting.SHOW_HELM, Setting.MAGIC_GLOW),
+            listOf(Setting.ZOOM, Setting.FULLSCREEN, Setting.BRIGHTNESS, Setting.FILTER, Setting.LIGHTS, Setting.LAMP_SHADOWS, Setting.TURN_VIEW, Setting.STORM, Setting.ENEMY_HEALTH, Setting.AVATAR_OUTLINE, Setting.MINIMAP, Setting.SHADOWS, Setting.SHOW_ARMOUR, Setting.SHOW_HELM, Setting.MAGIC_GLOW, Setting.SMOOTH_MOVES),
             listOf(Setting.MUSIC, Setting.VOLUME, Setting.EFFECTS, Setting.FOOTSTEPS, Setting.VOICES, Setting.AMBIENCE, Setting.FANFARE, Setting.BETTER_SOUND, Setting.BETTER_MUSIC, Setting.SPATIAL_SOUND),
             listOf(Setting.BUTTONS, Setting.PAD, Setting.PAD_SPEED, Setting.PAD_DEADZONE, Setting.PAD_SWAP, Setting.ROAD_KEYS, Setting.AIMED_JUMP) + PAD_BUTTONS.keys + Setting.PAD_RESET,
             listOf(Setting.CLIMBING, Setting.LANGUAGE, Setting.NOTICE_FAR, Setting.TALK_TRUCE, Setting.MAP_FIXES, Setting.HIDDEN_KEYS, Setting.RECALL_ABOVE, Setting.BARK_SHADE, Setting.BARK_PACE, Setting.HOVER, Setting.TEXT_SIZE, Setting.PRACTICE, Setting.SLEEP_UNTIL, Setting.MONSTER_FADE, Setting.AVOID_FLAMES, Setting.PATH_REVEAL, Setting.PUZZLE_SPOTS, Setting.PENTACLE_REACH, Setting.PENTACLE_SNAP),

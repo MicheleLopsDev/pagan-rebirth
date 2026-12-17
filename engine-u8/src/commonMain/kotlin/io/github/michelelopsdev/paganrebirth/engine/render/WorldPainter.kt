@@ -16,6 +16,9 @@ class WorldPainter(
     private val strength: (Int) -> Int = { 256 },
     private val sprites: (Int) -> SpriteSheet?,
 ) {
+    /** Di quanti pixel spostare il disegno di una voce (il movimento morbido, docs/47); null: dove sta. */
+    var nudge: ((Int) -> Pair<Int, Int>?)? = null
+
 
     /**
      * Disegna in [target] il pezzo di mondo [view] (target e view hanno le stesse misure). Con [maxZ] lo spaccato:
@@ -29,8 +32,9 @@ class WorldPainter(
         for (entry in order) {
             val item = entry.item
             val sheet = sprites(item.shape) ?: continue
-            val x = Projection.screenX(item.x, item.y) - view.x
-            val y = Projection.screenY(item.x, item.y, item.z) - view.y
+            val moved = nudge?.invoke(entry.index)
+            val x = Projection.screenX(item.x, item.y) - view.x + (moved?.first ?: 0)
+            val y = Projection.screenY(item.x, item.y, item.z) - view.y + (moved?.second ?: 0)
             val id = marks?.add(entry, x, y) ?: 0
             val s = strength(entry.index)
             sheet.draw(item.frame, x, y, item.flags and ItemFlag.FLIPPED != 0, target, ids, id, s)
