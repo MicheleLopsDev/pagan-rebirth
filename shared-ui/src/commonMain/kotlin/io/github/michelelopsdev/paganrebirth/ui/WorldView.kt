@@ -7,7 +7,10 @@ import io.github.michelelopsdev.paganrebirth.engine.game.WorldAt
 import io.github.michelelopsdev.paganrebirth.engine.game.applyExtra
 import io.github.michelelopsdev.paganrebirth.engine.game.backpack
 import io.github.michelelopsdev.paganrebirth.engine.game.extra
+import io.github.michelelopsdev.paganrebirth.engine.game.GameTick
 import io.github.michelelopsdev.paganrebirth.engine.game.foesOfAvatar
+import io.github.michelelopsdev.paganrebirth.engine.game.noteworthy
+import io.github.michelelopsdev.paganrebirth.engine.usecode.lookName
 import io.github.michelelopsdev.paganrebirth.engine.world.Monsters
 import io.github.michelelopsdev.paganrebirth.engine.light.LightFinder
 import io.github.michelelopsdev.paganrebirth.engine.light.Lighting
@@ -87,6 +90,13 @@ class WorldView(
 
     /** Le barre della salute dei nemici (docs/33); prima di start(), che le azzera. */
     private val healthBars = HealthBars()
+
+    /** Quello che c'è sotto il puntatore (docs/36), e il nome che si mostra adesso (la cosa, nascosto in guardia). */
+    private val hovering = Hover()
+    private var hoverShown: Pair<Int?, Boolean>? = null
+
+    /** La cosa sotto il puntatore con il contorno all'ultima immagine e il suo nome (per le prove). */
+    val pointedThing: Pair<Int?, String?> get() = hovering.id to hovering.name
     /** La prima partenza del programma (solo allora si propone il diario). */
     private var firstStart = true
 
@@ -231,6 +241,7 @@ class WorldView(
             OptionsPanel.Setting.MAP_FIXES -> on(o.mapFixes)
             OptionsPanel.Setting.BARK_SHADE -> on(o.barkShade)
             OptionsPanel.Setting.BARK_PACE -> PACE_NAMES[o.barkPace]
+            OptionsPanel.Setting.HOVER -> HOVER_NAMES[o.hoverMode]
             OptionsPanel.Setting.FANFARE -> on(o.fanfare)
             OptionsPanel.Setting.ROAD_KEYS -> on(o.roadKeys)
             OptionsPanel.Setting.MUSIC -> on(o.music)
@@ -277,6 +288,7 @@ class WorldView(
             OptionsPanel.Setting.TALK_TRUCE -> o.copy(talkTruce = !o.talkTruce)
             OptionsPanel.Setting.MAP_FIXES -> o.copy(mapFixes = !o.mapFixes)
             OptionsPanel.Setting.BARK_SHADE -> o.copy(barkShade = !o.barkShade)
+            OptionsPanel.Setting.HOVER -> o.copy(hoverMode = (o.hoverMode + if (d < 0) -1 else 1).mod(HOVER_NAMES.size))
             OptionsPanel.Setting.BARK_PACE -> o.copy(barkPace = (o.barkPace + if (d < 0) -1 else 1).mod(PACE_NAMES.size))
             OptionsPanel.Setting.ROAD_KEYS -> o.copy(roadKeys = !o.roadKeys)
             OptionsPanel.Setting.MUSIC -> o.copy(music = !o.music)
@@ -492,13 +504,15 @@ class WorldView(
         // (Le barre della salute dei nemici: non girata, come nel riferimento; servono i segni per vedere chi si vede.)
         val play = live?.game?.takeIf { options.enemyHealth && xf == null && !peeking }
         val foes = play?.foesOfAvatar()?.toSet().orEmpty()
-        if (xf == null) painter.paint(view, target, cutaway, if (lit || foes.isNotEmpty()) marks else null)
+        val pointing = live?.game?.takeIf { options.hoverMode > 0 && !peeking && worldFree && carried == null }
+        if (xf == null) painter.paint(view, target, cutaway, if (lit || foes.isNotEmpty() || pointing != null) marks else null)
         else turnRenderer.render(target, xf, scene, cutaway, ::personFrame, marks)
         if (lit) live?.let { light(target, view, it, xf) }
         if (play != null && foes.isNotEmpty()) {
             val w = play.world
             healthBars.draw(target, marks, foes, w::id, { play.stats[it]?.hp ?: 0 }, { id -> w.get(id)?.let { Monsters[it.shape]?.hp?.first } ?: 0 })
         }
+        if (live != null && pointing != null) pointed(target, live, pointing) else showHover(live, null, false)
         // (Finestre, frasi e domande sono della mappa dove si gioca: guardando un'altra mappa non si mostrano.)
         live?.takeIf { !peeking }?.let { s ->
             s.viewSize = view.width to view.height
@@ -510,6 +524,28 @@ class WorldView(
         // I colori del gioco e lo schermo capovolto, su tutto come nel fork.
         live?.colours()?.let { FadePainter.apply(target, it) }
         live?.let { FadePainter.invert(target, it.inverted()) }
+    }
+
+    /** Il contorno e il nome di quello che c'è sotto il puntatore (docs/36), dai segni dell'immagine appena disegnata. */
+    private fun pointed(target: FrameBuffer, s: GameSession, play: GameTick) {
+        val p = hovering.point?.takeIf { (bx, by) -> s.windowHit(bx, by) == null }
+        val entry = p?.let { Hover.entryAt(marks, target.width, it) } ?: 0
+        val id = marks.items.getOrNull(entry - 1)?.let { s.idOf(it.index) }
+        hovering.change(id, play::noteworthy) { if (options.hoverMode >= 2) play.vm.lookName(it) else null }
+        val shown = hovering.id ?: return showHover(s, null, false)
+        Hover.outline(target, marks, entry)
+        // (In guardia niente nome su persone e creature: lampeggerebbe mentre si muovono; le barre bastano.)
+        val actor = play.world.index(shown)?.let { play.world.entry(it).traits.actor } == true
+        showHover(s, shown, fighting && actor)
+    }
+
+    /** Il nome sopra [id] (null: nessuno), nascosto con [hidden]; si rifà solo quando cambia. */
+    private fun showHover(s: GameSession?, id: Int?, hidden: Boolean) {
+        if (id == null && hovering.id != null) hovering.change(null, { false }) { null }
+        val now = id to hidden
+        if (now == hoverShown) return
+        hoverShown = now
+        s?.overlay?.hoverName(id ?: 0, hovering.name.takeIf { id != null && !hidden })
     }
 
     /** Si vede un filmato o scorrono i titoli: un tasto o un clic li salta. */
@@ -759,6 +795,7 @@ class WorldView(
     fun hover(x: Float, y: Float): Boolean {
         val live = liveSession() ?: return false
         val (bx, by) = bufferPoint(x, y) ?: return false
+        hovering.point = bx to by
         panel?.let { return it.hover(bx, by) }
         if (menu.isOpen) return menu.hover(bx, by)
         lastView?.let { controls.pointAt(bx, by, it.width, it.height) }
@@ -1270,6 +1307,9 @@ class WorldView(
 
         /** Il ritmo delle frasi, nell'ordine del valore di `frasi`. */
         val PACE_NAMES = listOf("A tasto", "Normali", "Lente")
+
+        /** Quello che si vede sotto il puntatore, nell'ordine del valore di `sotto_puntatore`. */
+        val HOVER_NAMES = listOf("Niente", "Contorno", "Contorno e nome")
 
         /** Il puntatore del pad fuori dal gioco (menu, Opzioni): il puntino di U8MOUSE.SHP, come mouse::DOT del fork. */
         const val PAD_DOT = 24

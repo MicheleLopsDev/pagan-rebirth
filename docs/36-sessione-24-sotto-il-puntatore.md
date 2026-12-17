@@ -46,3 +46,11 @@ Perché solo due misure e non 1, 1,5 e 2: il testo si disegna nei pixel del gioc
 - `UsecodeHeap.save/restore`; `UsecodeVm`: `intrinsic` passa dal filtro quando c'è una prova, `hasEvent(id, event)`, `run` e `nextPid` interni.
 - `Items.kt`: `GameTick.noteworthy(id)` (actor diverso dall'Avatar, cosa che si sposta anche se lontana, o cosa con l'evento USE).
 - `RealLookNameTest`: nella casa di Devon escono nomi come tree, campfire, boat, rope, pot, fish, flask, bedroll, man; dopo le prove la VM è uguale a prima, senza errori. 455 test, prova completa 18 [OK] (le tracce col fork non cambiano).
+
+## Blocco 24-2 (fatto)
+
+- `shared-ui/Hover.kt` (nuovo): il punto del puntatore nel buffer, la cosa sotto (`change`, il nome chiesto solo quando cambia), `entryAt` e `outline` (i pixel della cosa con accanto un pixel non suo vanno a metà verso il giallo).
+- `WorldView`: con l'opzione accesa, il mondo libero e niente in mano, il pittore riempie i segni; dopo luci e barre `pointed` trova la cosa sotto il puntatore (non sotto una finestra), la tiene se `noteworthy`, disegna il bordo e mette il nome (`lookName`, con la traduzione della lingua scelta) nella frase del puntatore; in guardia niente nome su persone e creature. `hover()` (mouse e pad) segna il punto. `pointedThing` per le prove.
+- `ScriptOverlay.hoverName`: il nome come una frase (stessi colori e sfondo), che non scade e non va allo script; non si mostra se quella cosa sta già parlando.
+- Opzione **Sotto il puntatore** (scheda Gioco, `sotto_puntatore`): *Niente*, *Contorno*, *Contorno e nome* (di serie).
+- `HoverTest`: sopra Devon contorno e nome ("man", che con l'italiano passa dal foglio), sopra l'Avatar niente, con *Contorno* niente nome. 456 test.

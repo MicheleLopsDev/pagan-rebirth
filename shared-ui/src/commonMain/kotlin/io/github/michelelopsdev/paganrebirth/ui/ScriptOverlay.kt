@@ -60,6 +60,14 @@ class ScriptOverlay(
     /** Il ritmo delle frasi: 0 restano finché non si passano, 1 i tempi dell'originale, 2 il doppio. */
     var pace = 1
 
+    /** Il nome di quello che c'è sotto il puntatore (docs/36): la cosa e l'immagine del nome. Non scade e non è dello script. */
+    private var named: Pair<Int, FrameBuffer>? = null
+
+    /** Il nome [text] sopra la cosa [item] (null toglie il nome). */
+    fun hoverName(item: Int, text: String?) {
+        named = text?.let { t -> item to (fonts(speechFont(item))?.let { f -> f.render(f.typeset(t, BARK_WIDTH, BARK_HEIGHT).first) } ?: FrameBuffer(1, 1)) }
+    }
+
     /** C'è almeno una frase. */
     val barking: Boolean get() = panels.any { it is Bark }
 
@@ -269,6 +277,13 @@ class ScriptOverlay(
             val at = placeBark(r.x + r.width / 2, r.y, r, w, h, vw, vh, taken)
             p.offset = (at.first - r.x - r.width / 2) to (at.second - r.y)
             taken += ScreenRect(at.first, at.second, w, h)
+        }
+        // Il nome sotto il puntatore, come una frase, se quella cosa non sta già parlando.
+        named?.takeIf { (item, _) -> panels.none { it is Bark && it.item == item } }?.let { (item, image) ->
+            val r = rectOf(item) ?: return@let
+            val at = placeBark(r.x + r.width / 2, r.y, r, image.width, image.height, vw, vh, taken)
+            if (shaded) TextPainter.shade(target, at.first - BARK_MARGIN, at.second - BARK_MARGIN / 2, image.width + 2 * BARK_MARGIN, image.height + BARK_MARGIN)
+            TextPainter.draw(target, image, at.first, at.second)
         }
         spoken.clear()
         for (p in panels) when (p) {

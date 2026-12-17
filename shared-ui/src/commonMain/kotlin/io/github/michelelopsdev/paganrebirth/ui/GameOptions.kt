@@ -58,6 +58,8 @@ data class GameOptions(
     /** Le frasi (docs/35): riquadro scuro dietro e ritmo (0 a tasto, 1 i tempi dell'originale, 2 il doppio). */
     val barkShade: Boolean = true,
     val barkPace: Int = 2,
+    /** Sotto il puntatore (docs/36): 0 niente, 1 il contorno, 2 il contorno e il nome. */
+    val hoverMode: Int = 2,
 ) {
     /** Le righe del file, nell'ordine del fork. */
     fun toText(): String = buildString {
@@ -72,7 +74,7 @@ data class GameOptions(
         append("filtro = ${filter.key}\nluci = $lights\nombre_lampade = $lampShadows\nvista_ruotabile = $turnView\n")
         append("tasti_strade = $roadKeys\nfanfara = $fanfare\ntempesta = $storm\nsalute_nemici = $enemyHealth\n")
         append("nemici_attenti = $noticeFar\ntregua = $talkTruce\ncorrezioni_mappe = $mapFixes\n")
-        append("sfondo_frasi = $barkShade\nfrasi = $barkPace\n")
+        append("sfondo_frasi = $barkShade\nfrasi = $barkPace\nsotto_puntatore = $hoverMode\n")
     }
 
     /** I 256 valori di ogni canale con la luminosità scelta (null con gamma 1: niente da fare). */
@@ -122,6 +124,7 @@ data class GameOptions(
                     "tregua" -> o.copy(talkTruce = on)
                     "correzioni_mappe" -> o.copy(mapFixes = on)
                     "sfondo_frasi" -> o.copy(barkShade = on)
+                    "sotto_puntatore" -> o.copy(hoverMode = v.toIntOrNull()?.coerceIn(0, 2) ?: o.hoverMode)
                     "frasi" -> o.copy(barkPace = v.toIntOrNull()?.coerceIn(0, 2) ?: o.barkPace)
                     "tempesta" -> o.copy(storm = v.toIntOrNull()?.coerceIn(0, 2) ?: o.storm)
                     else -> o
