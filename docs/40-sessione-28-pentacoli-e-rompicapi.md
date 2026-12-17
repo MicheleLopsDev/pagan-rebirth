@@ -30,3 +30,10 @@ Il nome è "Incavo a forma di teschio" in italiano, "Skull-shaped hollow" in ing
 | --- | --- |
 | 28-1 | Punti dei rompicapi: tabella, condizioni, nome, frase, bagliore, opzione; test |
 | 28-2 | Pentacolo a portata e al posto, opzioni; `RealPentacleTest`; prova completa; "Fine della sessione 28" |
+
+## Blocco 28-1 (fatto)
+
+- Motore `game/PuzzleSpots.kt`: `PuzzleSpot` e la tabella (l'incavo della necropoli, mappa 50), `GameTick.flag(nome)` (una globale degli script per nome), `carries(shape)` (anche dentro le borse), `puzzleSpot(id)`, `glowingSpots()`. `GameTick.puzzleSpots`, `pentacleReach`, `pentacleSnap`.
+- Finestra: `GameSession.look` di un punto fa dire il nome all'incavo invece dello script; sotto il puntatore il punto si indica e ha il suo nome; `shared-ui/SpotGlow.kt` il bagliore d'oro che respira, solo sui pixel del punto.
+- Opzioni nella scheda Gioco: **Punti dei rompicapi** (`punti_rompicapi`), **Pentacolo a portata** (`pentacolo_portata`), **Pentacolo al posto** (`pentacolo_posto`), accese; le ultime due si collegano nel blocco 28-2.
+- Test: `RealPuzzleSpotsTest` (punto, bagliore col teschio, niente dopo il terremoto, spento niente), `SpotGlowTest` (nella finestra il nome guardando e il bagliore col teschio, spento no).

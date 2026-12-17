@@ -109,6 +109,11 @@ class GameTick(
     var pathReveal = false
     val revealedPath = HashMap<Int, HashMap<Int, Int>>()
 
+    /** I punti dei rompicapi (docs/40); il pentacolo a portata e al posto. */
+    var puzzleSpots = false
+    var pentacleReach = false
+    var pentacleSnap = false
+
     /** Correzioni delle mappe (docs/34): la fila di pavimento che l'uovo delle catacombe lascia scoperta. */
     var mapFixes = false
 

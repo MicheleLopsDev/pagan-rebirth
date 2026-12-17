@@ -5,6 +5,7 @@ import io.github.michelelopsdev.paganrebirth.content.text.EngineTexts
 import io.github.michelelopsdev.paganrebirth.engine.data.SaveGame
 import io.github.michelelopsdev.paganrebirth.engine.game.AvatarInput
 import io.github.michelelopsdev.paganrebirth.engine.game.GameTick
+import io.github.michelelopsdev.paganrebirth.engine.game.puzzleSpot
 import io.github.michelelopsdev.paganrebirth.engine.game.WorldAt
 import io.github.michelelopsdev.paganrebirth.engine.game.load
 import io.github.michelelopsdev.paganrebirth.engine.game.nearAvatar
@@ -382,8 +383,12 @@ class GameSession(
         game?.stats?.get(AVATAR)?.let { w.drawGauge(target, it.hp, it.maxHp(), it.mana, it.maxMana(), data.colours) }
     }
 
-    /** Il giocatore guarda [id] (un clic): parte il suo evento look. */
-    fun look(id: Int) = event(id, UsecodeEvent.LOOK)
+    /** Il giocatore guarda [id] (un clic): parte il suo evento look; un punto di un rompicapo (docs/40) dice il suo nome. */
+    fun look(id: Int) {
+        val spot = game?.takeIf { !overlay.blocking && !peeking }?.puzzleSpot(id)
+        if (spot != null) game?.vm?.events?.addLast(UiEvent.Bark(0, id, if (italian) spot.italian else spot.english))
+        else event(id, UsecodeEvent.LOOK)
+    }
 
     /** Il giocatore usa [id] (un doppio clic): porte, leve, cartelli, libri, dialoghi. */
     fun use(id: Int) = event(id, UsecodeEvent.USE)

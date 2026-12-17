@@ -74,6 +74,10 @@ data class GameOptions(
     val monsterFade: Boolean = true,
     val avoidFlames: Boolean = true,
     val pathReveal: Boolean = true,
+    /** I punti dei rompicapi, il pentacolo a portata e al posto (docs/40). */
+    val puzzleSpots: Boolean = true,
+    val pentacleReach: Boolean = true,
+    val pentacleSnap: Boolean = true,
     /** Chiavi quasi nascoste che si vedono e si prendono; la domanda del richiamo sopra l'Avatar (docs/34). */
     val hiddenKeys: Boolean = true,
     val recallAbove: Boolean = true,
@@ -96,6 +100,7 @@ data class GameOptions(
         for (b in REMAPPABLE) append("pad_${b.name.lowercase()} = ${(padActions[b] ?: DEFAULT_ACTIONS.getValue(b)).key}\n")
         append("chiavi_nascoste = $hiddenKeys\nrichiamo_avatar = $recallAbove\n")
         append("mostri_sfumati = $monsterFade\nevita_fiamme = $avoidFlames\nsentiero = $pathReveal\n")
+        append("punti_rompicapi = $puzzleSpots\npentacolo_portata = $pentacleReach\npentacolo_posto = $pentacleSnap\n")
     }
 
     /** I 256 valori di ogni canale con la luminosità scelta (null con gamma 1: niente da fare). */
@@ -154,6 +159,9 @@ data class GameOptions(
                     "mostri_sfumati" -> o.copy(monsterFade = on)
                     "evita_fiamme" -> o.copy(avoidFlames = on)
                     "sentiero" -> o.copy(pathReveal = on)
+                    "punti_rompicapi" -> o.copy(puzzleSpots = on)
+                    "pentacolo_portata" -> o.copy(pentacleReach = on)
+                    "pentacolo_posto" -> o.copy(pentacleSnap = on)
                     "contorno_avatar" -> o.copy(avatarOutline = v.toIntOrNull()?.coerceIn(0, AvatarOutline.SHARES.size - 1) ?: o.avatarOutline)
                     "testo" -> o.copy(textSize = v.toIntOrNull()?.coerceIn(1, 2) ?: o.textSize)
                     "sotto_puntatore" -> o.copy(hoverMode = v.toIntOrNull()?.coerceIn(0, 2) ?: o.hoverMode)

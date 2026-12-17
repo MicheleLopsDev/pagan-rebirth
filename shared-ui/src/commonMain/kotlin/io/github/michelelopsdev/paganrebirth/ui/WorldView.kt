@@ -10,7 +10,9 @@ import io.github.michelelopsdev.paganrebirth.engine.game.extra
 import io.github.michelelopsdev.paganrebirth.engine.game.GameTick
 import io.github.michelelopsdev.paganrebirth.engine.game.fadeIn
 import io.github.michelelopsdev.paganrebirth.engine.game.foesOfAvatar
+import io.github.michelelopsdev.paganrebirth.engine.game.glowingSpots
 import io.github.michelelopsdev.paganrebirth.engine.game.noteworthy
+import io.github.michelelopsdev.paganrebirth.engine.game.puzzleSpot
 import io.github.michelelopsdev.paganrebirth.engine.usecode.lookName
 import io.github.michelelopsdev.paganrebirth.engine.game.canPickUp
 import io.github.michelelopsdev.paganrebirth.engine.world.Monsters
@@ -101,6 +103,10 @@ class WorldView(
 
     /** Quanti pixel del sentiero invisibile ha colorato l'ultima immagine (docs/39; per le prove). */
     internal var shadedPath = 0
+        private set
+
+    /** Quanti pixel dei punti dei rompicapi ha fatto brillare l'ultima immagine (docs/40; per le prove). */
+    internal var glowingPixels = 0
         private set
 
     /** Quanti pixel del contorno dell'Avatar ha disegnato l'ultima immagine (per le prove). */
@@ -264,6 +270,9 @@ class WorldView(
             OptionsPanel.Setting.MONSTER_FADE -> on(o.monsterFade)
             OptionsPanel.Setting.AVOID_FLAMES -> on(o.avoidFlames)
             OptionsPanel.Setting.PATH_REVEAL -> on(o.pathReveal)
+            OptionsPanel.Setting.PUZZLE_SPOTS -> on(o.puzzleSpots)
+            OptionsPanel.Setting.PENTACLE_REACH -> on(o.pentacleReach)
+            OptionsPanel.Setting.PENTACLE_SNAP -> on(o.pentacleSnap)
             OptionsPanel.Setting.TEXT_SIZE -> if (o.textSize == 2) "Grande" else "Originale"
             OptionsPanel.Setting.HIDDEN_KEYS -> on(o.hiddenKeys)
             OptionsPanel.Setting.RECALL_ABOVE -> if (o.recallAbove) "Sull'Avatar" else "Sull'oggetto"
@@ -323,6 +332,9 @@ class WorldView(
             OptionsPanel.Setting.MONSTER_FADE -> o.copy(monsterFade = !o.monsterFade)
             OptionsPanel.Setting.AVOID_FLAMES -> o.copy(avoidFlames = !o.avoidFlames)
             OptionsPanel.Setting.PATH_REVEAL -> o.copy(pathReveal = !o.pathReveal)
+            OptionsPanel.Setting.PUZZLE_SPOTS -> o.copy(puzzleSpots = !o.puzzleSpots)
+            OptionsPanel.Setting.PENTACLE_REACH -> o.copy(pentacleReach = !o.pentacleReach)
+            OptionsPanel.Setting.PENTACLE_SNAP -> o.copy(pentacleSnap = !o.pentacleSnap)
             OptionsPanel.Setting.HOVER -> o.copy(hoverMode = (o.hoverMode + if (d < 0) -1 else 1).mod(HOVER_NAMES.size))
             OptionsPanel.Setting.BARK_PACE -> o.copy(barkPace = (o.barkPace + if (d < 0) -1 else 1).mod(PACE_NAMES.size))
             OptionsPanel.Setting.HIDDEN_KEYS -> o.copy(hiddenKeys = !o.hiddenKeys)
@@ -364,6 +376,7 @@ class WorldView(
         session.game?.monsterFade = options.monsterFade
         session.game?.world?.avoidFlames = options.avoidFlames
         session.game?.pathReveal = options.pathReveal
+        session.game?.let { it.puzzleSpots = options.puzzleSpots; it.pentacleReach = options.pentacleReach; it.pentacleSnap = options.pentacleSnap }
         // (Le mappe già caricate restano come sono: la correzione vale per quelle caricate da adesso.)
         game.mapFixes = options.mapFixes
         session.recallAbove = options.recallAbove
@@ -564,10 +577,13 @@ class WorldView(
         val outlineGame = live?.game?.takeIf { options.avatarOutline > 0 && xf == null && !peeking }
         // (Il sentiero invisibile mostrato, docs/39: non girata, solo dove si gioca e se ce n'è sulla mappa.)
         val pathGame = live?.game?.takeIf { g -> options.pathReveal && xf == null && !peeking && g.revealedPath[g.world.map]?.isNotEmpty() == true }
-        val marked = lit || foes.isNotEmpty() || pointing != null || keysGame != null || outlineGame != null || pathGame != null
+        // (I punti dei rompicapi che brillano, docs/40: non girata, solo dove si gioca.)
+        val spotGame = live?.game?.takeIf { g -> options.puzzleSpots && xf == null && !peeking && g.glowingSpots().isNotEmpty() }
+        val marked = lit || foes.isNotEmpty() || pointing != null || keysGame != null || outlineGame != null || pathGame != null || spotGame != null
         if (xf == null) painter.paint(view, target, cutaway, if (marked) marks else null)
         else turnRenderer.render(target, xf, scene, cutaway, ::personFrame, marks)
         shadedPath = pathGame?.let { PathShade.draw(target, view, marks, it) } ?: 0
+        glowingPixels = spotGame?.let { g -> SpotGlow.draw(target, view, marks, g, g.world::id) } ?: 0
         if (lit) live?.let { light(target, view, it, xf) }
         if (play != null && foes.isNotEmpty()) {
             val w = play.world
@@ -605,7 +621,10 @@ class WorldView(
         val p = hovering.point?.takeIf { (bx, by) -> s.windowHit(bx, by) == null }
         val entry = p?.let { Hover.entryAt(marks, target.width, it) } ?: 0
         val id = marks.items.getOrNull(entry - 1)?.let { s.idOf(it.index) }
-        hovering.change(id, play::noteworthy) { if (options.hoverMode >= 2) play.vm.lookName(it) else null }
+        // (Un punto di un rompicapo, docs/40, si indica col suo nome.)
+        hovering.change(id, { play.noteworthy(it) || play.puzzleSpot(it) != null }) {
+            if (options.hoverMode < 2) null else play.puzzleSpot(it)?.let { p -> if (s.italian) p.italian else p.english } ?: play.vm.lookName(it)
+        }
         val shown = hovering.id ?: return showHover(s, null, false)
         Hover.outline(target, marks, entry)
         // (In guardia niente nome su persone e creature: lampeggerebbe mentre si muovono; le barre bastano.)
