@@ -64,6 +64,9 @@ data class GameOptions(
     val textSize: Int = 1,
     /** Quello che fanno gli otto tasti del pad che si cambiano (docs/37). */
     val padActions: Map<Btn, PadAction> = DEFAULT_ACTIONS,
+    /** Chiavi quasi nascoste che si vedono e si prendono; la domanda del richiamo sopra l'Avatar (docs/34). */
+    val hiddenKeys: Boolean = true,
+    val recallAbove: Boolean = true,
 ) {
     /** Le righe del file, nell'ordine del fork. */
     fun toText(): String = buildString {
@@ -80,6 +83,7 @@ data class GameOptions(
         append("nemici_attenti = $noticeFar\ntregua = $talkTruce\ncorrezioni_mappe = $mapFixes\n")
         append("sfondo_frasi = $barkShade\nfrasi = $barkPace\nsotto_puntatore = $hoverMode\ntesto = $textSize\n")
         for (b in REMAPPABLE) append("pad_${b.name.lowercase()} = ${(padActions[b] ?: DEFAULT_ACTIONS.getValue(b)).key}\n")
+        append("chiavi_nascoste = $hiddenKeys\nrichiamo_avatar = $recallAbove\n")
     }
 
     /** I 256 valori di ogni canale con la luminosità scelta (null con gamma 1: niente da fare). */
@@ -136,6 +140,8 @@ data class GameOptions(
                     "testo" -> o.copy(textSize = v.toIntOrNull()?.coerceIn(1, 2) ?: o.textSize)
                     "sotto_puntatore" -> o.copy(hoverMode = v.toIntOrNull()?.coerceIn(0, 2) ?: o.hoverMode)
                     "frasi" -> o.copy(barkPace = v.toIntOrNull()?.coerceIn(0, 2) ?: o.barkPace)
+                    "chiavi_nascoste" -> o.copy(hiddenKeys = on)
+                    "richiamo_avatar" -> o.copy(recallAbove = on)
                     "tempesta" -> o.copy(storm = v.toIntOrNull()?.coerceIn(0, 2) ?: o.storm)
                     else -> o
                 }

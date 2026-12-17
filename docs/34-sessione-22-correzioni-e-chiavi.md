@@ -65,3 +65,21 @@ In `GameSession`, quando arriva una frase (`UiEvent.Bark`) dell'oggetto con shap
 - `ExtractedGame.mapFixes` (spento di serie) usato da `world(map)`; `GameTick.mapFixes` guarda la fila ogni 30 tick. La finestra li accende dalle Opzioni, prima di caricare la prima mappa; cambiando l'opzione vale per le mappe caricate da quel momento.
 - Opzione **Correzioni delle mappe** (scheda Gioco, `correzioni_mappe`, accesa).
 - Test: `RealMapFixesTest` (grotte: buco chiuso, due volte uguale; catacombe: 32 pezzi a 48 nei dati, 0 dopo; la fila si stende una volta sola).
+
+## Blocco 22-2 (fatto)
+
+*Ripreso dopo le sessioni 23-25 (i problemi trovati giocando).*
+
+- `shared-ui/HiddenKeys.kt` (porting di `hidden.rs`): `find` sui `PaintMarks` (chiavi a portata viste per al massimo metà), `draw` (bordo verso l'oro chiaro dove sono coperte), `pick` (il clic sulla cosa che copre, entro 2 pixel, prende la chiave se è più piccola).
+- `WorldView`: le chiavi si cercano dopo luci e barre, non girata e solo dove si gioca; `hiddenUnder` per clic, doppio clic e trascinare (`ItemDrag.Where.hidden`).
+- `GameSession.shownAt`: la frase "What is your destination..." dell'oggetto 833 (`RECALL`) va sopra l'Avatar con l'opzione accesa.
+- Opzioni nella scheda Gioco: **Chiavi nascoste** (`chiavi_nascoste`, accesa) e **Domanda del richiamo** (`richiamo_avatar`, *Sull'Avatar* di serie).
+- `HiddenKeyTest`: la chiave si cerca dietro le cose intorno all'Avatar (non persone) finché una la copre davvero; il bordo si vede, spenta l'opzione no, il clic sulla cosa che copre prende la chiave, lontana niente; la domanda del richiamo va sopra l'Avatar, le altre frasi no. 462 test, prova completa 18 [OK].
+
+## Fine della sessione 22
+
+Prova per il maintainer (una sola, con la configurazione **finestra** o con la versione per il PC):
+
+1. **Grotte del vulcano** (mappa 62) e **catacombe** (mappa 50): il buco nel pavimento è chiuso, i corridoi hanno il pavimento giusto, la fila dopo l'uovo c'è. Opzione **Correzioni delle mappe** nella scheda Gioco.
+2. **Chiavi nascoste**: una chiave quasi coperta (per esempio sotto uno scheletro) e vicina all'Avatar ha un bordo d'oro chiaro attraverso quello che la copre; un clic lì sopra prende la chiave. Opzione **Chiavi nascoste**.
+3. **Domanda del richiamo**: usando l'oggetto del richiamo, "Dove vuoi andare?" compare sopra l'Avatar. Opzione **Domanda del richiamo**.

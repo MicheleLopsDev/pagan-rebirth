@@ -48,6 +48,15 @@ class GameSession(
 
     /** La partita (null senza script: allora si guarda soltanto il mondo com'è salvato). */
     val game: GameTick? = data.play(data.world(start))
+
+    /** La domanda del teletrasporto di richiamo sopra l'Avatar (docs/34, opzione `richiamo_avatar`). */
+    var recallAbove = false
+
+    /** La frase [e] dove si mostra: la domanda del richiamo, con l'opzione, sopra l'Avatar; le altre dove sono. */
+    fun shownAt(e: UiEvent): UiEvent {
+        if (!recallAbove || e !is UiEvent.Bark || world.get(e.item)?.shape != RECALL) return e
+        return if (e.text.trim().startsWith(RECALL_QUESTION)) e.copy(item = AVATAR) else e
+    }
     private var clock = 0f
 
     /** Il mondo che si vede: quello dove gioca l'Avatar, o un'altra mappa che si sta guardando. */
@@ -155,7 +164,7 @@ class GameSession(
             while (game.vm.events.isNotEmpty()) {
                 val e = game.vm.events.removeFirst()
                 audio?.on(e) { id -> world.get(id)?.shape }
-                overlay.push(e)
+                overlay.push(shownAt(e))
                 window(e, game)
                 when (e) {
                     is UiEvent.Slider -> slider = QuantitySlider.forScript(e.pid, e.min, e.max, e.step)
@@ -375,6 +384,10 @@ class GameSession(
     private fun onMap(w: World, i: Int): Boolean = w.entry(i).let { it.present() && it.parent == null }
 
     companion object {
+        /** Il teletrasporto di richiamo (shape) e l'inizio della sua domanda. */
+        const val RECALL = 833
+        const val RECALL_QUESTION = "What is your destination"
+
         /** Un tick: l'originale ne fa 30 al secondo. */
         const val TICK = 1f / 30
 

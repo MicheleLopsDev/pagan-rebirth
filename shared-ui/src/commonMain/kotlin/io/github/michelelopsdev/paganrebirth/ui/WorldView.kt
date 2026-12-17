@@ -11,6 +11,7 @@ import io.github.michelelopsdev.paganrebirth.engine.game.GameTick
 import io.github.michelelopsdev.paganrebirth.engine.game.foesOfAvatar
 import io.github.michelelopsdev.paganrebirth.engine.game.noteworthy
 import io.github.michelelopsdev.paganrebirth.engine.usecode.lookName
+import io.github.michelelopsdev.paganrebirth.engine.game.canPickUp
 import io.github.michelelopsdev.paganrebirth.engine.world.Monsters
 import io.github.michelelopsdev.paganrebirth.engine.light.LightFinder
 import io.github.michelelopsdev.paganrebirth.engine.light.Lighting
@@ -102,6 +103,9 @@ class WorldView(
 
     /** Il diario dell'avvio è aperto: chiuso senza scegliere, comincia la partita nuova. */
     private var choosing = false
+
+    /** Le chiavi quasi nascoste (docs/34). */
+    internal val hiddenKeys = HiddenKeys()
     private val clockStart = TimeSource.Monotonic.markNow()
     private fun nowMs(): Long = clockStart.elapsedNow().inWholeMilliseconds
     private var gammaTable: IntArray? = options.gammaTable()
@@ -243,6 +247,8 @@ class WorldView(
             OptionsPanel.Setting.BARK_PACE -> PACE_NAMES[o.barkPace]
             OptionsPanel.Setting.HOVER -> HOVER_NAMES[o.hoverMode]
             OptionsPanel.Setting.TEXT_SIZE -> if (o.textSize == 2) "Grande" else "Originale"
+            OptionsPanel.Setting.HIDDEN_KEYS -> on(o.hiddenKeys)
+            OptionsPanel.Setting.RECALL_ABOVE -> if (o.recallAbove) "Sull'Avatar" else "Sull'oggetto"
             OptionsPanel.Setting.FANFARE -> on(o.fanfare)
             OptionsPanel.Setting.ROAD_KEYS -> on(o.roadKeys)
             OptionsPanel.Setting.MUSIC -> on(o.music)
@@ -295,6 +301,8 @@ class WorldView(
             OptionsPanel.Setting.TEXT_SIZE -> o.copy(textSize = 3 - o.textSize)
             OptionsPanel.Setting.HOVER -> o.copy(hoverMode = (o.hoverMode + if (d < 0) -1 else 1).mod(HOVER_NAMES.size))
             OptionsPanel.Setting.BARK_PACE -> o.copy(barkPace = (o.barkPace + if (d < 0) -1 else 1).mod(PACE_NAMES.size))
+            OptionsPanel.Setting.HIDDEN_KEYS -> o.copy(hiddenKeys = !o.hiddenKeys)
+            OptionsPanel.Setting.RECALL_ABOVE -> o.copy(recallAbove = !o.recallAbove)
             OptionsPanel.Setting.ROAD_KEYS -> o.copy(roadKeys = !o.roadKeys)
             OptionsPanel.Setting.MUSIC -> o.copy(music = !o.music)
             OptionsPanel.Setting.VOLUME -> o.copy(volume = by(o.volume, 0.05f, 0f, 1f))
@@ -331,6 +339,7 @@ class WorldView(
         session.game?.let { it.noticeFar = options.noticeFar; it.talkTruce = options.talkTruce; it.mapFixes = options.mapFixes }
         // (Le mappe già caricate restano come sono: la correzione vale per quelle caricate da adesso.)
         game.mapFixes = options.mapFixes
+        session.recallAbove = options.recallAbove
         controls.roadKeys = options.roadKeys
         session.overlay.shaded = options.barkShade
         session.overlay.pace = options.barkPace
@@ -519,7 +528,9 @@ class WorldView(
         val play = live?.game?.takeIf { options.enemyHealth && xf == null && !peeking }
         val foes = play?.foesOfAvatar()?.toSet().orEmpty()
         val pointing = live?.game?.takeIf { options.hoverMode > 0 && !peeking && worldFree && carried == null }
-        if (xf == null) painter.paint(view, target, cutaway, if (lit || foes.isNotEmpty() || pointing != null) marks else null)
+        // (Le chiavi nascoste, docs/34: anche loro non girata e solo dove si gioca.)
+        val keysGame = live?.game?.takeIf { options.hiddenKeys && xf == null && !peeking }
+        if (xf == null) painter.paint(view, target, cutaway, if (lit || foes.isNotEmpty() || pointing != null || keysGame != null) marks else null)
         else turnRenderer.render(target, xf, scene, cutaway, ::personFrame, marks)
         if (lit) live?.let { light(target, view, it, xf) }
         if (play != null && foes.isNotEmpty()) {
@@ -527,6 +538,12 @@ class WorldView(
             healthBars.draw(target, marks, foes, w::id, { play.stats[it]?.hp ?: 0 }, { id -> w.get(id)?.let { Monsters[it.shape]?.hp?.first } ?: 0 })
         }
         if (live != null && pointing != null) pointed(target, live, pointing) else showHover(live, null, false)
+        if (keysGame != null) {
+            hiddenKeys.find(marks, target.width, target.height, ::sheet, keysGame.world::id) { id -> keysGame.canPickUp(id) == null }
+            hiddenKeys.draw(target)
+        } else {
+            hiddenKeys.clear()
+        }
         // (Finestre, frasi e domande sono della mappa dove si gioca: guardando un'altra mappa non si mostrano.)
         live?.takeIf { !peeking }?.let { s ->
             s.viewSize = view.width to view.height
@@ -767,9 +784,19 @@ class WorldView(
         }
         val view = lastView ?: return false
         val hit = (if (turned != null) turnedPick(bx, by) else Picker.pick(live.scene, ::sheet, view.x + bx, view.y + by, cutaway)) ?: return false
-        val id = live.idOf(hit.index)
+        val id = hiddenUnder(bx, by, live.idOf(hit.index))
         if (double) live.use(id) else live.look(id)
         return true
+    }
+
+    /** La chiave nascosta sotto la cosa [top] nel punto ([bx], [by]), se c'è (docs/34); altrimenti [top]. Mai sotto una persona. */
+    internal fun hiddenUnder(bx: Int, by: Int, top: Int): Int {
+        if (hiddenKeys.keys.isEmpty()) return top
+        val w = session.world
+        val e = w.index(top)?.let { w.entry(it) } ?: return top
+        if (e.traits.actor) return top
+        val size = sheet(e.item.shape)?.framePixels(e.item.frame)?.argb?.count { it ushr 24 != 0 } ?: return top
+        return hiddenKeys.pick(bx, by, top, size)
     }
 
     /**
@@ -894,7 +921,7 @@ class WorldView(
     }
 
     /** Il pezzo di mondo dell'ultima immagine, con lo spaccato e gli atlanti (null prima della prima immagine). */
-    private fun where(): ItemDrag.Where? = lastView?.takeIf { turned == null }?.let { ItemDrag.Where(it, cutaway, ::sheet) }
+    private fun where(): ItemDrag.Where? = lastView?.takeIf { turned == null }?.let { ItemDrag.Where(it, cutaway, ::sheet, ::hiddenUnder) }
 
     /** Con la vista girata: la cosa della scena disegnata nel punto ([bx], [by]) dell'ultima immagine (dai segni del disegno). */
     private fun turnedPick(bx: Int, by: Int): SceneItem? {
