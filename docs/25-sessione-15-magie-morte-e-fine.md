@@ -112,3 +112,10 @@ Se un blocco viene grosso si divide in due pezzi (a e b).
 - Il programma di confronto del fork ha le stesse cose; le tracce e i salvataggi di tutte le prove restano uguali (nessuna delle prove fa esplodere qualcosa né porta una persona su una piastra).
 - **Test**: `RealExplodeTest` (2): lo scoppio ferisce chi è vicino e non chi è lontano e toglie la cosa; senza distruggere la cosa resta e lo scoppio si vede. 387 test; prova completa 18 `[OK]`.
 
+## Blocco 2i-2: fatto
+
+- `game/Fireball.kt`: le palle di fuoco di `TonysBalls` come BALLS.C nel fork. La palla (260, il fotogramma è il tipo) nasce nel primo punto libero intorno al punto dato, con la scia di fiamme (261) se la varietà lo chiede, e insegue l'Avatar accelerando di uno per tick fino a 25. Contro una persona: i tipi 1 e 4 bruciano (da 5 a 10 di fuoco) e scoppiano, il tipo 2 si ferma 3 secondi e poi si divide, gli altri rimbalzano. Due palle che si incontrano scoppiano se una è calda; contro il resto rimbalzano, e una volta su 20 scoppiano. Lo scoppio dura 7 tick, poi palla e fiamme spariscono.
+- La richiesta `Fireball` degli script ora fa partire la palla; un cambio di mappa le toglie tutte. Le palle volano dopo la cura e prima dei bagliori, nello stesso punto del tick del fork.
+- Il programma di confronto del fork ha le palle (`inc/fireball.rs`); tracce e salvataggi delle prove restano uguali.
+- **Test**: `RealFireballTest` (1): la palla con la scia insegue l'Avatar, lo brucia o scoppia, e alla fine non resta niente. 388 test; prova completa 18 `[OK]`.
+

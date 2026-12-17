@@ -154,6 +154,9 @@ class GameTick(
     /** I morti che si rialzeranno (Spawn.kt). */
     internal val rising = mutableListOf<Rising>()
 
+    /** Le palle di fuoco che inseguono l'Avatar (Fireball.kt). */
+    internal val fireballs = mutableListOf<Fireball>()
+
     init {
         world.classic = true // (arrampicarsi come il DOS, la scelta predefinita del fork)
         world.clearFlag(ItemFlag.GUMP_OPEN) // (le finestre aperte di un salvataggio non tornano)
@@ -291,6 +294,7 @@ class GameTick(
         loiter()
         rise()
         heal()
+        flyFireballs()
         tickFlares()
         world.tickSprites()
         finishEnded()
@@ -372,6 +376,7 @@ class GameTick(
                 is Request.Hatch -> hatchMonster(r.egg)
                 is Request.Explode -> explode(r.id, r.destroy)
                 is Request.Ignite -> ignite(r.x, r.y)
+                is Request.Fireball -> tonysBall(r.kind, r.variety, r.at)
                 is Request.Created -> madeActor(r.id)
                 is Request.Loiter -> startLoitering(r.id)
                 is Request.SetHour -> {
