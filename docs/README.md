@@ -30,6 +30,7 @@ Ogni aspetto del progetto ha il suo documento. Leggere nell'ordine:
 24. [Sessione 14: combattimento](24-sessione-14-combattimento.md): colpi, danni, morte dei nemici, nemici che combattono e mostri che nascono, `--run-combat` confrontato col fork; una scelta per il maintainer.
 25. [Sessione 15: magie del motore, morte dell'Avatar e fine del gioco](25-sessione-15-magie-morte-e-fine.md): esplosioni, palle di fuoco, Grant Peace, il mirino, la lapide, il filmato finale, salvataggio rapido e tasti che mancano, il file accanto al salvataggio; niente da scegliere.
 26. [Sessione 16: l'italiano nel gioco](26-sessione-16-italiano-nel-gioco.md): fase 3, il foglio tradotto dentro il motore con la scelta della lingua e l'inglese dove manca la traduzione; stringhe a due lati; due scelte (accenti di lapidi e targhe, scritte del menu).
+27. [Sessione 17: il pad sul PC](27-sessione-17-il-pad.md): il controller con la disposizione del fork, letto con LWJGL (GLFW); stick per camminare e per il puntatore, tasti come mouse e tastiera, quattro voci nelle Opzioni.
 
 ## Flusso di lavoro
 

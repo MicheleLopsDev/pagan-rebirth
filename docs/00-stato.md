@@ -36,6 +36,7 @@
 | 2026-12-13 | Sessione 5, blocco 1e-3: `AudioExtractor`, `--extract-only audio`, configurazione **estrai audio**, prova completa con l'audio (sette righe). Fine della sessione 5 | [Sessione 5](15-sessione-5-suoni-parlato-musica.md#blocco-1e-3-fatto-da-provare-con-prova-completa) |
 | 2026-12-15 | Documento della sessione 6 (filmati, armi, catalogo, `--extract`): 294 + 410 immagini dei filmati, 15 armi in `U8.EXE`; `--compare` tolto, prova sul telefono spostata alla fase 4 | [Sessione 6](16-sessione-6-filmati-armi-catalogo.md) |
 | 2026-12-15 | Sessione 6, blocco 1f-1: `Skf`, `FilmScreen`, `WeaponTable`; i due filmati e le 15 armi si leggono | [Sessione 6](16-sessione-6-filmati-armi-catalogo.md#blocco-1f-1-fatto) |
+| 2026-12-17 | Documento della sessione 17 (il pad sul PC, scelto dal maintainer prima della partita lunga, che diventa la sessione 18): logica del fork in Kotlin, lettura con LWJGL GLFW, blocchi 17-1..17-3, nessuna scelta per il maintainer | [Sessione 17](27-sessione-17-il-pad.md) |
 | 2026-12-17 | Sessione 16, blocco 3a-3: la finestra in italiano (Lingua nelle Opzioni, inglese dove manca la traduzione, testi del motore e sottotitoli, accenti di lapidi e targhe come apostrofi); 404 test, prova completa 18 `[OK]`. **Sessione 16 finita nel codice** | [Sessione 16](26-sessione-16-italiano-nel-gioco.md#fine-della-sessione-16) |
 | 2026-12-17 | Sessione 16, blocco 3a-2: le stringhe degli script con due lati (inglese per gli script, italiano da mostrare); tutte le prove uguali al fork con la traduzione accesa; 401 test, prova completa 18 `[OK]` | [Sessione 16](26-sessione-16-italiano-nel-gioco.md#blocco-3a-2-fatto) |
 | 2026-12-17 | Sessione 16, blocco 3a-1: la tabella della traduzione dal foglio (per indirizzo, poi per testo, se no inglese); nel foglio anche i 5 sottotitoli dell'introduzione e 14 testi del motore, tradotti; 399 test | [Sessione 16](26-sessione-16-italiano-nel-gioco.md#blocco-3a-1-fatto) |
@@ -120,7 +121,7 @@
 
 ## Prossimi passi
 
-1. Prova del maintainer delle sessioni 14 e 15 insieme (passi in [Sessione 15](25-sessione-15-magie-morte-e-fine.md#fine-della-sessione-15)); prova della sessione 16, l'italiano nel gioco (passi in [Sessione 16](26-sessione-16-italiano-nel-gioco.md#fine-della-sessione-16)); poi sessione 17, una prova lunga di una partita intera; poi fase 4 (Android).
+1. Prova del maintainer delle sessioni 14 e 15 insieme (passi in [Sessione 15](25-sessione-15-magie-morte-e-fine.md#fine-della-sessione-15)); prova della sessione 16, l'italiano nel gioco (passi in [Sessione 16](26-sessione-16-italiano-nel-gioco.md#fine-della-sessione-16)); sessione 17 = il pad sul PC ([documento](27-sessione-17-il-pad.md)); poi sessione 18, una prova lunga di una partita intera; poi fase 4 (Android).
 
 ## Decisioni aperte
 

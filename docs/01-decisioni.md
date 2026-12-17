@@ -6,6 +6,7 @@ Ogni scelta con data e motivo, le più recenti in cima. Una scelta superata rest
 
 | Data | Scelta | Motivo |
 | --- | --- | --- |
+| 2026-12-17 | **Il pad sul PC si fa adesso**, prima della partita lunga (sessione 17, che sposta la partita lunga alla 18), con LWJGL (GLFW) e la disposizione dei tasti del fork (vedi [Sessione 17](27-sessione-17-il-pad.md)) | Scelta del maintainer; libreria dell'assistente, la più semplice e aggiornata |
 | 2026-12-17 | **Regola generale: si fa sempre la cosa più semplice**, a meno di vantaggi evidenti di una soluzione più complessa | Indicazione del maintainer |
 | 2026-12-17 | **Sessione 16: lingua nelle Opzioni con l'inglese dove manca la traduzione; sulle lapidi e sulle targhe l'accento diventa apostrofo; le scritte nelle immagini del menu restano in inglese** (vedi [Sessione 16](26-sessione-16-italiano-nel-gioco.md)) | Richiesta del maintainer; per lapidi e menu la soluzione più semplice |
 | 2026-12-16 | **Sessione 13: nella partita nuova il filmato iniziale e il nome dell'Avatar come l'originale** ("Give thy name:"), anche caricando "The Beginning..." (vedi [Sessione 13](23-sessione-13-inventario-e-menu.md#33-da-scegliere-per-il-maintainer)) | Scelta del maintainer: la consigliata (A) |
@@ -42,6 +43,5 @@ Ogni scelta con data e motivo, le più recenti in cima. Una scelta superata rest
 | Dove avviene l'estrazione per chi gioca | Nell'app; solo sul PC | **Nell'app** ([Fase 1](05-fase-1-estrazione-risorse.md#64-dove-avviene-lestrazione-per-chi-gioca)) |
 | Musica su Android | Sintetizzatore in Kotlin; lettore MIDI di sistema; musica convertita in audio | **Sintetizzatore in Kotlin**, dopo il PC ([Fattibilità](04-fattibilita-tutto-kotlin.md#51-musica-su-android)) |
 | Upscaler | Solo su CPU; anche shader SkSL/AGSL | **Solo su CPU** ([Fattibilità](04-fattibilita-tutto-kotlin.md#52-upscaler-sulla-scheda-video)) |
-| Gamepad sul PC | Niente all'inizio; libreria nativa | **Niente all'inizio** ([Fattibilità](04-fattibilita-tutto-kotlin.md#53-gamepad-sul-pc)) |
 | Foglio di traduzione | CSV, una riga per testo diverso (con eccezioni per indirizzo); CSV, una riga per indirizzo; JSON | **CSV, una riga per testo diverso**, già scritto così nel blocco 1d-3 in attesa della conferma ([Sessione 4](14-sessione-4-usecode-e-testi.md#3-scelte-da-fare)) |
 | Quale copia del gioco è supportata | Copia del maintainer (CD in tre lingue, inglese scompattato); GOG Gold Edition | **La copia del maintainer**, dalle [impronte dei singoli file](08-la-copia-del-maintainer.md#6-impronte-sha-256), poi GOG |
