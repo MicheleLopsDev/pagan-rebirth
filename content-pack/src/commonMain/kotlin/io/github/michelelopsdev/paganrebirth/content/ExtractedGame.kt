@@ -203,6 +203,9 @@ class ExtractedGame private constructor(
     /** Il mondo vivo della mappa [map] nella partita (nuova o del salvataggio aperto). */
     fun world(map: Int): World = World.build(worldLayers(map), worldShapes)
 
+    /** L'azione [action] della shape da anim.json (null se non c'è): la vista girata la usa per le persone (docs/32). */
+    fun anim(shape: Int, action: Int): AnimAction? = anims[shape]?.get(action)
+
     /** Se la shape si anima, come MapScene.animates (servono i fotogrammi, dal suo JSON). */
     fun animates(shape: Int): Boolean {
         return MapScene.animates(typeFlags[shape], frames(shape).size)

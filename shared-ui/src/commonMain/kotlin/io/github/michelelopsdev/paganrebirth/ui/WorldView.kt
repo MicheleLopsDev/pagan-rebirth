@@ -24,6 +24,8 @@ import io.github.michelelopsdev.paganrebirth.engine.render.Projection
 import io.github.michelelopsdev.paganrebirth.engine.render.ScreenRect
 import io.github.michelelopsdev.paganrebirth.engine.render.SpriteSheet
 import io.github.michelelopsdev.paganrebirth.engine.render.WorldPainter
+import io.github.michelelopsdev.paganrebirth.engine.render.turn.TurnPeople
+import io.github.michelelopsdev.paganrebirth.engine.render.turn.TurnRenderer
 import io.github.michelelopsdev.paganrebirth.engine.render.turn.TurnView
 import io.github.michelelopsdev.paganrebirth.engine.render.turn.Xform
 import io.github.michelelopsdev.paganrebirth.engine.world.World.Companion.AVATAR
@@ -33,6 +35,10 @@ import io.github.michelelopsdev.paganrebirth.engine.world.container
 import io.github.michelelopsdev.paganrebirth.engine.world.contents
 import io.github.michelelopsdev.paganrebirth.engine.world.isVoid
 import io.github.michelelopsdev.paganrebirth.engine.world.root
+import io.github.michelelopsdev.paganrebirth.engine.data.ItemFlag
+import io.github.michelelopsdev.paganrebirth.engine.render.SceneItem
+import io.github.michelelopsdev.paganrebirth.engine.world.facing
+import kotlin.math.abs
 import kotlin.math.floor
 import kotlin.time.TimeSource
 
@@ -207,6 +213,7 @@ class WorldView(
             OptionsPanel.Setting.FILTER -> o.filter.label
             OptionsPanel.Setting.LIGHTS -> on(o.lights)
             OptionsPanel.Setting.LAMP_SHADOWS -> on(o.lampShadows)
+            OptionsPanel.Setting.TURN_VIEW -> on(o.turnView)
             OptionsPanel.Setting.MUSIC -> on(o.music)
             OptionsPanel.Setting.VOLUME -> percent(o.volume)
             OptionsPanel.Setting.EFFECTS -> on(o.effects)
@@ -243,6 +250,7 @@ class WorldView(
             OptionsPanel.Setting.FILTER -> o.copy(filter = o.filter.next(if (d < 0) -1 else 1))
             OptionsPanel.Setting.LIGHTS -> o.copy(lights = !o.lights)
             OptionsPanel.Setting.LAMP_SHADOWS -> o.copy(lampShadows = !o.lampShadows)
+            OptionsPanel.Setting.TURN_VIEW -> o.copy(turnView = !o.turnView)
             OptionsPanel.Setting.MUSIC -> o.copy(music = !o.music)
             OptionsPanel.Setting.VOLUME -> o.copy(volume = by(o.volume, 0.05f, 0f, 1f))
             OptionsPanel.Setting.EFFECTS -> o.copy(effects = !o.effects)
@@ -371,21 +379,26 @@ class WorldView(
     private val walls by lazy { Walls(game.typeFlags) }
 
     /** Illumina il mondo appena disegnato in [target] (pezzo [view]), come l'ora e il posto dell'Avatar vogliono. */
-    private fun light(target: FrameBuffer, view: ScreenRect, live: GameSession) {
+    private fun light(target: FrameBuffer, view: ScreenRect, live: GameSession, xf: Xform? = null) {
         val play = live.game ?: return
         val avatar = play.world.get(AVATAR) ?: return
         val sky = skyWatch.skyHere(play.world, avatar.x, avatar.y)
         val ambient = skyWatch.ease(Sky.ambient(Sky.hour(play.clock), sky), play.tick)
         // (Le luci appena fuori dalla vista illuminano dentro: si cercano in un rettangolo più grande.)
         val around = ScreenRect(view.x - LIGHT_MARGIN, view.y - LIGHT_MARGIN, view.width + 2 * LIGHT_MARGIN, view.height + 2 * LIGHT_MARGIN)
-        val lights = lightFinder.lights(scene.near(around), view, play.world, play.tick)
+        // (Girata: le luci vicino alla camera, senza stanze né ombre delle pareti, come nel riferimento.)
+        val lights = if (xf == null) lightFinder.lights(scene.near(around), view, play.world, play.tick) else {
+            val reach = 2 * view.width + 4 * view.height + 1024
+            val near = scene.entries.filter { !it.gone && abs(it.item.x - xf.camX) <= reach && abs(it.item.y - xf.camY) <= reach }
+            lightFinder.lights(near, view, play.world, play.tick) { x, y, z -> xf.toScreen(x, y, z) }
+        }
         // In una casa sotto il cielo: le stanze hanno la loro luce, che entra ed esce piano.
-        val roomK = skyWatch.room(sky && walls.underRoof(play.world, avatar), play.tick)
+        val roomK = if (xf != null) 0f else skyWatch.room(sky && walls.underRoof(play.world, avatar), play.tick)
         val indoor = Sky.indoor(ambient)
         val inner = if (sky && roomK > 0.01f) FloatArray(3) { ambient[it] + (indoor[it] - ambient[it]) * roomK } else null
         val rooms = if (inner != null) walls.rooms(marks, play.world) else null
         // Le pareti fanno ombra alla luce delle lampade (si può spegnere per i PC lenti).
-        val shadows = if (options.lampShadows && lights.isNotEmpty()) Lighting.Shadows(
+        val shadows = if (xf == null && options.lampShadows && lights.isNotEmpty()) Lighting.Shadows(
             walls, lights.map { walls.sight(play.world, it) }, -view.x, -view.y,
         ) { sx, sy, z -> toWorld(view.x + sx, view.y + sy, z) } else null
         lighting.apply(
@@ -411,12 +424,39 @@ class WorldView(
     /** F2: il filtro dopo (e si scrive nelle opzioni). */
     fun nextFilter() = changeOptions(options.copy(filter = options.filter.next()))
 
+    /** La vista girata dell'ultima immagine (docs/32); null se si vede dal lato originale. */
+    private var turned: Xform? = null
+    private val turnRenderer by lazy { TurnRenderer(::sheet, platformCores(), ::platformBands).also { it.black = game.colours[0] } }
+    private val turnPeople by lazy { TurnPeople { shape, action -> game.anim(shape, action) } }
+
+    /** La vista girata di [angle] gradi attorno al mezzo di [view], all'altezza dell'Avatar. */
+    private fun turnedView(view: ScreenRect, live: GameSession, angle: Float): Xform {
+        val z = live.world.get(AVATAR)?.z ?: 0
+        val sx = view.x + view.width / 2
+        val s = view.y + view.height / 2 + z
+        return Xform(2 * sx + 4 * s, 4 * s - 2 * sx, z, angle, view.width, view.height)
+    }
+
+    /** Il fotogramma di una persona vista dal lato girato di [quarter] (null: quello di sempre). */
+    private fun personFrame(e: SceneItem, quarter: Int): Pair<Int, Boolean>? {
+        val w = session.world
+        val dir = w.facing(w.id(e.index)) ?: return null
+        return turnPeople.frame(e.item.shape, e.item.frame, e.item.flags and ItemFlag.FLIPPED != 0, dir, quarter)
+    }
+
     /** Il mondo con finestre, frasi, domande e la cosa portata, nei colori del gioco. */
     private fun drawWorld(view: ScreenRect, target: FrameBuffer, live: GameSession?) {
+        // Girata (opzione accesa, non guardando un'altra mappa) il mondo lo disegna la vista girata.
+        val now = nowMs()
+        turn.settle(now)
+        val angle = if (options.turnView && !peeking && live != null) turn.angle(now) else 0f
+        val xf = if (angle != 0f && live != null) turnedView(view, live, angle) else null
+        turned = xf
         // (Le luci sono della mappa dove si gioca: guardando un'altra mappa no.)
         val lit = options.lights && !peeking && live != null
-        painter.paint(view, target, cutaway, if (lit) marks else null)
-        if (lit) live?.let { light(target, view, it) }
+        if (xf == null) painter.paint(view, target, cutaway, if (lit) marks else null)
+        else turnRenderer.render(target, xf, scene, cutaway, ::personFrame, marks)
+        if (lit) live?.let { light(target, view, it, xf) }
         // (Finestre, frasi e domande sono della mappa dove si gioca: guardando un'altra mappa non si mostrano.)
         live?.takeIf { !peeking }?.let { s ->
             s.viewSize = view.width to view.height
@@ -539,7 +579,10 @@ class WorldView(
         if (s.world.container(id) != null) {
             s.windows?.itemRect(s.world, id)?.let { return ScreenRect(it.x, it.y - 2, it.width, it.height + 2) }
         }
-        return s.rectOf(s.world.root(id))?.let { ScreenRect(it.x - view.x, it.y - view.y, it.width, it.height) }
+        val r = s.rectOf(s.world.root(id)) ?: return null
+        // (Girata: lo stesso riquadro, con il piede dove la cosa cade adesso.)
+        turned?.let { xf -> turnedPoint(xf, s.world.root(id))?.let { (fx, fy) -> return ScreenRect(fx - r.width / 2, fy - r.height, r.width, r.height) } }
+        return ScreenRect(r.x - view.x, r.y - view.y, r.width, r.height)
     }
 
     /** Passa il tempo del gioco ([seconds] veri). True se c'è da ridisegnare. */
@@ -589,7 +632,7 @@ class WorldView(
             gameFocus = focus
             return true
         }
-        return changed
+        return changed || turn.turning(nowMs()) // (mentre la vista gira si ridisegna a ogni immagine)
     }
 
     /**
@@ -631,7 +674,7 @@ class WorldView(
             null -> Unit
         }
         val view = lastView ?: return false
-        val hit = Picker.pick(live.scene, ::sheet, view.x + bx, view.y + by, cutaway) ?: return false
+        val hit = (if (turned != null) turnedPick(bx, by) else Picker.pick(live.scene, ::sheet, view.x + bx, view.y + by, cutaway)) ?: return false
         val id = live.idOf(hit.index)
         if (double) live.use(id) else live.look(id)
         return true
@@ -646,7 +689,7 @@ class WorldView(
         val view = lastView ?: return
         val inWindow = live.windowHit(bx, by)
         if (inWindow is GumpWindows.Hit.Item) return live.endTargeting(inWindow.id)
-        if (inWindow == null && !inDosView(live, view.x + bx, view.y + by)) return
+        if (inWindow == null && turned == null && !inDosView(live, view.x + bx, view.y + by)) return
         live.endTargeting(if (inWindow == null) mapThingAt(bx, by) ?: 0 else 0)
     }
 
@@ -753,11 +796,25 @@ class WorldView(
     /** La cosa della mappa disegnata più in alto nel punto ([bx], [by]) del buffer dell'ultima immagine (null: niente). */
     fun mapThingAt(bx: Int, by: Int): Int? {
         val view = lastView ?: return null
-        return Picker.pick(session.scene, ::sheet, view.x + bx, view.y + by, cutaway)?.let { session.idOf(it.index) }
+        val hit = if (turned != null) turnedPick(bx, by) else Picker.pick(session.scene, ::sheet, view.x + bx, view.y + by, cutaway)
+        return hit?.let { session.idOf(it.index) }
     }
 
     /** Il pezzo di mondo dell'ultima immagine, con lo spaccato e gli atlanti (null prima della prima immagine). */
-    private fun where(): ItemDrag.Where? = lastView?.let { ItemDrag.Where(it, cutaway, ::sheet) }
+    private fun where(): ItemDrag.Where? = lastView?.takeIf { turned == null }?.let { ItemDrag.Where(it, cutaway, ::sheet) }
+
+    /** Con la vista girata: la cosa della scena disegnata nel punto ([bx], [by]) dell'ultima immagine (dai segni del disegno). */
+    private fun turnedPick(bx: Int, by: Int): SceneItem? {
+        val w = lastView?.width ?: return null
+        if (bx < 0 || by < 0 || bx >= w || by * w + bx >= marks.ids.size) return null
+        return marks.items.getOrNull(marks.ids[by * w + bx] - 1)
+    }
+
+    /** Il punto del buffer dove cade la cosa [id] (sulla sua posizione, mezza cella più in là), con la vista girata [xf]. */
+    private fun turnedPoint(xf: Xform, id: Int): Pair<Int, Int>? {
+        val it = session.world.get(id) ?: return null
+        return xf.toScreen(it.x - 16, it.y - 16, it.z)
+    }
 
     /** L'Avatar era in guardia all'ultimo aggiornamento. */
     private var wasFighting = false
@@ -1056,6 +1113,7 @@ class WorldView(
         val s = liveSession()?.takeIf { guiding } ?: return null
         val view = lastView ?: return null
         val r = s.rectOf(AVATAR) ?: return null
+        turned?.let { xf -> turnedPoint(xf, AVATAR)?.let { (fx, fy) -> return windowPoint(fx, fy - r.height / 2) } }
         return windowPoint(r.x + r.width / 2 - view.x, r.y + r.height / 2 - view.y)
     }
 

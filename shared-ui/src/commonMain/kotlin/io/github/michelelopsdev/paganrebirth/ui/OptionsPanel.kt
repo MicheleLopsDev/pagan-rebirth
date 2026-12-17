@@ -22,6 +22,7 @@ class OptionsPanel(private val fonts: (Int) -> GameFont?) {
         FILTER("Filtro"),
         LIGHTS("Luci"),
         LAMP_SHADOWS("Ombre delle lampade"),
+        TURN_VIEW("Vista ruotabile"),
         MUSIC("Musica"),
         VOLUME("Volume"),
         EFFECTS("Effetti sonori"),
@@ -215,7 +216,7 @@ class OptionsPanel(private val fonts: (Int) -> GameFont?) {
     companion object {
         val TABS = listOf("Grafica", "Suono", "Comandi", "Gioco", "Tasti", "Pad")
         val ON_TAB: List<List<Setting>> = listOf(
-            listOf(Setting.ZOOM, Setting.FULLSCREEN, Setting.BRIGHTNESS, Setting.FILTER, Setting.LIGHTS, Setting.LAMP_SHADOWS),
+            listOf(Setting.ZOOM, Setting.FULLSCREEN, Setting.BRIGHTNESS, Setting.FILTER, Setting.LIGHTS, Setting.LAMP_SHADOWS, Setting.TURN_VIEW),
             listOf(Setting.MUSIC, Setting.VOLUME, Setting.EFFECTS, Setting.FOOTSTEPS, Setting.VOICES, Setting.AMBIENCE),
             listOf(Setting.BUTTONS, Setting.PAD, Setting.PAD_SPEED, Setting.PAD_DEADZONE, Setting.PAD_SWAP),
             listOf(Setting.CLIMBING, Setting.LANGUAGE),
@@ -235,6 +236,7 @@ class OptionsPanel(private val fonts: (Int) -> GameFont?) {
             "F7, F8" to "salva e carica al volo",
             "F2" to "filtro grafico: Pixel, xBR, CRT",
             "L" to "luci accese o spente",
+            "Virgola, Punto" to "girano la vista (se accesa)",
             "I" to "apre lo zaino",
             "Z" to "la paperdoll",
             "K" to "usa il portachiavi",
@@ -278,6 +280,7 @@ class OptionsPanel(private val fonts: (Int) -> GameFont?) {
             "RB" to "estrae o ripone l'arma",
             "Start" to "il menu del gioco",
             "Back" to "il diario",
+            "Back + LB, RB" to "girano la vista",
             "Back + Y" to "luci accese o spente",
             "Back + X" to "filtro grafico",
             "L3" to "la vista torna all'Avatar",

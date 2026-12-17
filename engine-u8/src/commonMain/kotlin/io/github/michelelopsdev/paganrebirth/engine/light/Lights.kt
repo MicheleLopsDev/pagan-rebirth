@@ -45,9 +45,10 @@ class LightFinder(private val typeFlags: TypeFlags) {
 
     /**
      * Le luci in [near] (le cose della scena vicino alla vista [view]) come stanno per essere disegnate; [world] serve
-     * a sapere se una luce è coperta da un pavimento o sta a un piano di sopra.
+     * a sapere se una luce è coperta da un pavimento o sta a un piano di sopra. Con la vista girata (docs/32)
+     * [turned] dà dove cade sullo schermo un punto del mondo.
      */
-    fun lights(near: List<SceneItem>, view: ScreenRect, world: World, tick: Int): List<Light> {
+    fun lights(near: List<SceneItem>, view: ScreenRect, world: World, tick: Int, turned: ((Int, Int, Int) -> Pair<Int, Int>)? = null): List<Light> {
         if (coveredMap != world.map) {
             coveredSeen.clear()
             coveredMap = world.map
@@ -56,8 +57,8 @@ class LightFinder(private val typeFlags: TypeFlags) {
         val h = view.height.toFloat()
         val t = tick.toFloat()
         fun onScreen(x: Float, y: Float, r: Float) = x >= -r && x <= w + r && y >= -r && y <= h + r
-        fun screen(x: Int, y: Int, z: Int) =
-            (Projection.screenX(x, y) - view.x).toFloat() to (Projection.screenY(x, y, z) - view.y).toFloat()
+        fun screen(x: Int, y: Int, z: Int) = turned?.invoke(x, y, z)?.let { (sx, sy) -> sx.toFloat() to sy.toFloat() }
+            ?: ((Projection.screenX(x, y) - view.x).toFloat() to (Projection.screenY(x, y, z) - view.y).toFloat())
         val out = ArrayList<Light>()
         for (e in near) {
             if (e.gone) continue
