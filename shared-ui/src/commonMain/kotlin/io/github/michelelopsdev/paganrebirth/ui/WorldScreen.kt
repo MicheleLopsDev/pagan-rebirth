@@ -354,7 +354,7 @@ fun WorldScreen(view: WorldView) {
                                         // Tutti e due i tasti: salta (e non è un clic).
                                         pressed = null
                                         view.moveButton(true)
-                                        view.controls.jump()
+                                        view.controls.jump(view.options.aimedJump)
                                     } else if (rightDown) {
                                         if (view.hover(pointer.position.x, pointer.position.y)) changed()
                                         view.rightPress(pointer.uptimeMillis)

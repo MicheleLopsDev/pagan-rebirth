@@ -108,11 +108,14 @@ class PadInput(private val view: WorldView, private val reader: () -> PadReader?
             view.controls.padWalk = walk
             changed = true
         }
+        // (Camminando il salto va avanti; mosso il puntatore dopo, mira lì: pad.rs del fork.)
+        if (walk != null) pad.pointed = false
         // Lo stick del puntatore: più si inclina più va veloce.
         val s = pad.pointerStick()
         if (s != Stick.STILL && width > 0 && height > 0) {
             val (x, y) = pointer
             point(movePointer(x, y, s, dt, pad.speed, width.toDouble(), height.toDouble()))
+            pad.pointed = true
             changed = true
         }
         return changed || walk != null
@@ -262,7 +265,7 @@ class PadInput(private val view: WorldView, private val reader: () -> PadReader?
             }
             Act.UseOrStrike -> if (view.fighting && view.combatKey('F')) strikeAt = now else view.click(x, y, true) // (col mirino sceglie)
             Act.JumpOrKick -> if (view.guiding && !view.asking) {
-                if (view.fighting) view.combatKey('G') else view.controls.jump()
+                if (view.fighting) view.combatKey('G') else view.controls.jump(view.options.aimedJump && pad.pointed)
             }
             Act.Idle -> Unit
             Act.Home -> pointAt(view.avatarPoint())

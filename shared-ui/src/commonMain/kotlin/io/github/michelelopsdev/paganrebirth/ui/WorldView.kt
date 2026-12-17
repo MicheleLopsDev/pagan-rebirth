@@ -2,7 +2,9 @@ package io.github.michelelopsdev.paganrebirth.ui
 
 import io.github.michelelopsdev.paganrebirth.content.ExtractedGame
 import io.github.michelelopsdev.paganrebirth.content.text.Translation
+import io.github.michelelopsdev.paganrebirth.engine.game.Aim
 import io.github.michelelopsdev.paganrebirth.engine.game.Extra
+import io.github.michelelopsdev.paganrebirth.engine.world.Point
 import io.github.michelelopsdev.paganrebirth.engine.game.WorldAt
 import io.github.michelelopsdev.paganrebirth.engine.game.applyExtra
 import io.github.michelelopsdev.paganrebirth.engine.game.backpack
@@ -146,7 +148,7 @@ class WorldView(
     val camera = Camera()
 
     /** Mouse e tasti che guidano l'Avatar. */
-    val controls = Controls()
+    val controls = Controls().also { c -> c.aimAt = { x, y -> aimPoint(x, y) } }
 
     /** Il pad (docs/27): i suoi tasti e stick arrivano dove arrivano mouse e tastiera. */
     val padInput = PadInput(this, pads)
@@ -292,6 +294,7 @@ class WorldView(
             OptionsPanel.Setting.RECALL_ABOVE -> if (o.recallAbove) "Sull'Avatar" else "Sull'oggetto"
             OptionsPanel.Setting.FANFARE -> on(o.fanfare)
             OptionsPanel.Setting.ROAD_KEYS -> on(o.roadKeys)
+            OptionsPanel.Setting.AIMED_JUMP -> on(o.aimedJump)
             OptionsPanel.Setting.MUSIC -> on(o.music)
             OptionsPanel.Setting.VOLUME -> percent(o.volume)
             OptionsPanel.Setting.EFFECTS -> on(o.effects)
@@ -359,6 +362,7 @@ class WorldView(
             OptionsPanel.Setting.HIDDEN_KEYS -> o.copy(hiddenKeys = !o.hiddenKeys)
             OptionsPanel.Setting.RECALL_ABOVE -> o.copy(recallAbove = !o.recallAbove)
             OptionsPanel.Setting.ROAD_KEYS -> o.copy(roadKeys = !o.roadKeys)
+            OptionsPanel.Setting.AIMED_JUMP -> o.copy(aimedJump = !o.aimedJump)
             OptionsPanel.Setting.MUSIC -> o.copy(music = !o.music)
             OptionsPanel.Setting.VOLUME -> o.copy(volume = by(o.volume, 0.05f, 0f, 1f))
             OptionsPanel.Setting.EFFECTS -> o.copy(effects = !o.effects)
@@ -630,6 +634,9 @@ class WorldView(
             outlinedPixels = 0
             avatarOutline.reset()
         }
+        // (L'anello del salto mirato, docs/45: dove atterrerebbe un salto da fermo verso il puntatore.)
+        leapRing = if (live != null && options.aimedJump && guiding && !fighting) leapRingAt(live) else null
+        leapRing?.let { (rx, ry) -> drawLeapRing(target, rx, ry) }
         // (La minimappa, docs/43: dove si gioca, sotto le finestre.)
         val mapGame = live?.game?.takeIf { options.minimap && !peeking }
         if (live != null && mapGame != null) {
@@ -1029,6 +1036,30 @@ class WorldView(
         }
     }
 
+    /**
+     * Il punto del mondo sotto il punto ([bx], [by]) del buffer, per il salto mirato (docs/45; aim_point e point_on del
+     * fork): sulla cima della cosa disegnata lì se il punto ci cade sopra (allora [Aim.on] è lei), se no a terra davanti
+     * a lei; niente con la vista girata.
+     */
+    internal fun aimPoint(bx: Int, by: Int): Aim? {
+        val view = lastView ?: return null
+        if (turned != null) return null
+        val sx = view.x + bx
+        val sy = view.y + by
+        val w = session.world
+        val on = mapThingAt(bx, by)
+        val b = on?.let { w.index(it) }?.let { w.entry(it).bounds() }
+            ?: return Aim(Point(2 * sx + 4 * sy, 4 * sy - 2 * sx, 0), 0)
+        val x = 2 * sx + 4 * (sy + b.z1)
+        val y = 4 * (sy + b.z1) - 2 * sx
+        val d = maxOf(x - b.x1, y - b.y1)
+        return when {
+            d < 0 -> Aim(Point(x, y, b.z1), on)
+            b.z1 >= d shr 2 -> Aim(Point(x - d, y - d, b.z1 - (d shr 2)), 0)
+            else -> Aim(Point(x, y, b.z1), 0)
+        }
+    }
+
     /** La cosa della mappa disegnata più in alto nel punto ([bx], [by]) del buffer dell'ultima immagine (null: niente). */
     fun mapThingAt(bx: Int, by: Int): Int? {
         val view = lastView ?: return null
@@ -1350,6 +1381,36 @@ class WorldView(
 
     /** Il punto della finestra nel buffer dell'ultima immagine (pixel del gioco); null se non c'è ancora un'immagine. */
     /** Il puntatore del pad (docs/27): disegnato da noi dove quello del sistema non si può mettere (che è nascosto). */
+    /** Dove è disegnato l'anello del salto mirato nell'ultima immagine (pixel del buffer), o null. */
+    internal var leapRing: Pair<Int, Int>? = null
+
+    /** Il punto del buffer dell'anello: il punto sotto il puntatore, se un salto mirato ci arriva; null se no. */
+    private fun leapRingAt(live: GameSession): Pair<Int, Int>? {
+        val (bx, by) = controls.pointerAt ?: return null
+        val view = lastView ?: return null
+        if (live.windowHit(bx, by) != null || minimap.contains(bx, by)) return null
+        val game = live.game ?: return null
+        val avatar = game.avatar ?: return null
+        val aim = aimPoint(bx, by) ?: return null
+        if (!avatar.leapReaches(game.world, aim)) return null
+        return Projection.screenX(aim.at.x, aim.at.y) - view.x to Projection.screenY(aim.at.x, aim.at.y, aim.at.z) - view.y
+    }
+
+    /** Un anello giallo schiacciato (a terra, come si vede di sbieco) con il bordo scuro, centrato in ([cx], [cy]). */
+    private fun drawLeapRing(target: FrameBuffer, cx: Int, cy: Int) {
+        for (dy in -6..6) for (dx in -12..12) {
+            val r = (dx * dx) / 144f + (dy * dy) / 36f
+            val colour = when {
+                r in 0.55f..0.9f -> LEAP_YELLOW
+                r in 0.4f..0.55f || r in 0.9f..1.1f -> LEAP_EDGE
+                else -> continue
+            }
+            val x = cx + dx
+            val y = cy + dy
+            if (x in 0 until target.width && y in 0 until target.height) target.argb[y * target.width + x] = colour
+        }
+    }
+
     private fun drawPadPointer(target: FrameBuffer) {
         if (!padInput.ownsPointer) return
         val (x, y) = padInput.pointer
@@ -1464,6 +1525,10 @@ class WorldView(
 
     companion object {
         /** Oltre questa distanza dall'Avatar un effetto non si sente col suono nello spazio (docs/42). */
+        /** I colori dell'anello del salto mirato (docs/45). */
+        private const val LEAP_YELLOW = 0xFFFFD83A.toInt()
+        private const val LEAP_EDGE = 0xFF3A2A00.toInt()
+
         const val SOUND_REACH = 1600f
 
         /** I colori della tempesta (opzione tempesta 0, 1, 2: docs/33). */

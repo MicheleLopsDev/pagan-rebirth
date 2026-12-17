@@ -450,10 +450,7 @@ class Avatar private constructor(var dir: Int, first: Boolean, combat: Boolean) 
             // Atterra con l'angolo 32 più in là del punto (ANIM.C: il lato lontano della sua impronta).
             val target = aim?.let { Aim(Point(it.at.x + 32, it.at.y + 32, it.at.z), it.on) }
             val me = world.get(AVATAR)
-            fun reach(a: Aim, it: MapItem): Boolean {
-                val far = maxOf(kotlin.math.abs(a.at.x - it.x), kotlin.math.abs(a.at.y - it.y)) shr 5
-                return strength >= far && world.index(a.on)?.let { i -> world.entry(i).traits.land } == true
-            }
+            fun reach(a: Aim, it: MapItem): Boolean = leapReach(world, a, it)
             if (target != null && me != null && !reach(target, me)) {
                 // (Il salto trova l'Avatar occupato ad alzare le spalle: non lo fa mai.)
                 val s = ActorAction.STAND
@@ -464,6 +461,18 @@ class Avatar private constructor(var dir: Int, first: Boolean, combat: Boolean) 
             }
         }
         queue(ActorAction.STAND, null)
+    }
+
+    /** Il salto da fermo arriva al punto [a] (già spostato di 32 come in [jump]) da [it]: forza abbastanza e terra sotto. */
+    private fun leapReach(world: World, a: Aim, it: MapItem): Boolean {
+        val far = maxOf(kotlin.math.abs(a.at.x - it.x), kotlin.math.abs(a.at.y - it.y)) shr 5
+        return strength >= far && world.index(a.on)?.let { i -> world.entry(i).traits.land } == true
+    }
+
+    /** Un salto mirato a [aim] (il punto sotto il puntatore) ci atterrerebbe: per l'anello del salto mirato (docs/45). */
+    fun leapReaches(world: World, aim: Aim): Boolean {
+        val me = world.get(AVATAR) ?: return false
+        return leapReach(world, Aim(Point(aim.at.x + 32, aim.at.y + 32, aim.at.z), aim.on), me)
     }
 
     /** Si gira verso [d] dove sta (doAnim(stand, dir) di ScummVM), se non è occupato. */

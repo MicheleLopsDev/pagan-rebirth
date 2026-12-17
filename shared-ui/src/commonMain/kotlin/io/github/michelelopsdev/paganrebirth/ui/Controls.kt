@@ -1,5 +1,6 @@
 package io.github.michelelopsdev.paganrebirth.ui
 
+import io.github.michelelopsdev.paganrebirth.engine.game.Aim
 import io.github.michelelopsdev.paganrebirth.engine.game.AvatarInput
 
 /** Quanto è lontano il puntatore: passi cauti, camminata, corsa. */
@@ -80,10 +81,18 @@ class Controls {
         view = width to height
     }
 
-    /** Salta: vale per il prossimo tick soltanto (come i due tasti premuti insieme nell'originale). */
-    fun jump() {
+    /**
+     * Salta: vale per il prossimo tick soltanto (come i due tasti premuti insieme nell'originale). [aimed]: verso il
+     * puntatore, atterrando sul punto sotto di lui se ci arriva (il salto mirato, docs/45; frame.rs del fork).
+     */
+    fun jump(aimed: Boolean = false) {
         jumpAsked = true
+        aimAsked = aimed
     }
+
+    /** Il punto del mondo sotto il punto ([x], [y]) della vista, per il salto mirato (lo dà la vista). */
+    var aimAt: ((Int, Int) -> Aim?)? = null
+    private var aimAsked = false
 
     /** C: estrae o ripone l'arma. */
     fun toggleCombat() {
@@ -147,6 +156,9 @@ class Controls {
     }
 
     /** Dove punta il mouse adesso: (settore dello schermo, quanto è lontano); null se è fuori dalla vista. */
+    /** Il puntatore in pixel del gioco dentro la vista (null: fuori). */
+    val pointerAt: Pair<Int, Int>? get() = pointer
+
     fun aimNow(): Pair<Int, Reach>? = pointer?.let { (x, y) -> aim(x, y, view.first, view.second) }
 
     /** In guardia, la direzione del puntatore quando l'Avatar non guarda lì (non vicino a lui, non mentre para). */
@@ -182,8 +194,16 @@ class Controls {
      */
     fun input(avatarDir: Int? = null, blocking: Boolean = false): AvatarInput {
         val jump = jumpAsked
+        val aimed = jump && aimAsked
         jumpAsked = false
-        val base = walking()
+        aimAsked = false
+        var base = walking()
+        val p = pointer
+        if (aimed && p != null) {
+            // (Mirato: la direzione e la distanza del puntatore, e il punto su cui atterrare.)
+            val (sector, reach) = aim(p.first, p.second, view.first, view.second)
+            base = AvatarInput(dir = facing(sector), run = reach == Reach.LONG, careful = reach == Reach.SHORT, aim = aimAt?.invoke(p.first, p.second))
+        }
         var attack = attackAsked
         var kick = kickAsked
         val block = blockKey || blockButton
@@ -200,7 +220,7 @@ class Controls {
                 kick = false
             }
         }
-        return base.copy(jump = jump, combat = combat, attack = attack, kick = kick, block = block, face = face)
+        return base.copy(jump = jump, aim = base.aim, combat = combat, attack = attack, kick = kick, block = block, face = face)
     }
 
     /** Il movimento: i tasti, altrimenti il destro tenuto verso il puntatore (dopo l'attesa di un doppio clic). */
