@@ -9,7 +9,6 @@ import androidx.compose.ui.graphics.asSkiaBitmap
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.IntSize
-import io.github.michelelopsdev.paganrebirth.engine.render.Xbr
 import java.util.stream.IntStream
 import org.jetbrains.skia.FilterMipmap
 import org.jetbrains.skia.FilterMode
@@ -22,10 +21,9 @@ import org.jetbrains.skia.RuntimeEffect
 import org.jetbrains.skia.RuntimeShaderBuilder
 import org.jetbrains.skia.Shader
 
-actual fun platformXbr(): Xbr {
-    val cores = Runtime.getRuntime().availableProcessors().coerceIn(1, 16)
-    return Xbr(cores) { n, job -> IntStream.range(0, n).parallel().forEach { job(it) } }
-}
+actual fun platformCores(): Int = Runtime.getRuntime().availableProcessors().coerceIn(1, 16)
+
+actual fun platformBands(n: Int, job: (Int) -> Unit) = IntStream.range(0, n).parallel().forEach { job(it) }
 
 actual fun DrawScope.drawCrt(image: ImageBitmap, offset: IntOffset, size: IntSize): Boolean = runCatching {
     val picture = Image.makeFromBitmap(image.asSkiaBitmap())

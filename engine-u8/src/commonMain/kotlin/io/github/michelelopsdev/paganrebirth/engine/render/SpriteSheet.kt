@@ -34,7 +34,10 @@ class SpriteSheet(val width: Int, val height: Int, private val argb: IntArray, v
      * Disegna il fotogramma [frame] con il punto di aggancio in ([originX], [originY]) del buffer, specchiato se [flip].
      * Ciò che esce dal buffer non si disegna.
      */
-    fun draw(frame: Int, originX: Int, originY: Int, flip: Boolean, target: FrameBuffer) {
+    fun draw(frame: Int, originX: Int, originY: Int, flip: Boolean, target: FrameBuffer) = draw(frame, originX, originY, flip, target, null, 0)
+
+    /** Come [draw]; in più scrive [id] in [ids] (una voce per pixel di [target]) dove il fotogramma ha un pixel. */
+    fun draw(frame: Int, originX: Int, originY: Int, flip: Boolean, target: FrameBuffer, ids: IntArray?, id: Int) {
         val f = frames.getOrNull(frame)?.takeUnless { it.isEmpty } ?: return
         val top = originY - f.yoff
         val left = originX + f.left(flip)
@@ -51,6 +54,7 @@ class SpriteSheet(val width: Int, val height: Int, private val argb: IntArray, v
                 val alpha = src ushr 24
                 if (alpha == 0) continue
                 target.argb[row + x] = if (alpha == 255) src else over(src, target.argb[row + x])
+                if (ids != null) ids[row + x] = id
             }
         }
     }

@@ -55,8 +55,8 @@ Per velocità, come nel riferimento: la luce si somma su una griglia di un punto
 | Blocco | Cosa si fa |
 | --- | --- |
 | 19-1 | `Sky.kt`: ora, cielo aperto o no, luce generale e tabelle; l'opzione **Luci** e il tasto L; il mondo si scurisce di notte e sottoterra (ancora senza lampade) |
-| 19-2 | `ids` nel disegno, `Lights.kt`, `Lighting.kt` senza ombre delle pareti: lampade, fuochi, lava, altezze, stanze delle case |
-| 19-3 | `WallShadows.kt` e l'opzione **Ombre delle lampade**; schermate; **prova del maintainer** |
+| 19-2 | `ids` nel disegno, `Lights.kt`, `Lighting.kt` senza ombre delle pareti: lampade, fuochi, lava, altezze |
+| 19-3 | Le stanze delle case e `WallShadows.kt` con l'opzione **Ombre delle lampade** (tutte e due guardano i muri della mappa); schermate; **prova del maintainer** |
 
 ## Blocco 19-1 (fatto)
 
@@ -65,3 +65,14 @@ Per velocità, come nel riferimento: la luce si somma su una griglia di un punto
 - `World.itemsAt(x, y, range)`: le cose il cui punto sta vicino, come `items_near` del riferimento.
 - `WorldView`: dopo il disegno del mondo e prima di finestre e frasi, `light()` (solo sulla mappa dove si gioca). Opzioni, scheda Grafica: **Luci** e **Ombre delle lampade** (la seconda servirà nel 19-3); chiavi `luci` e `ombre_lampade`; tasto **L**.
 - `SkyTest` (4 test): luce a otto ore del giorno, all'aperto e sottoterra, stanze e tabelle **uguali bit per bit** al Rust (righe e impronta nel test, calcolate nel container con le funzioni di `lighting.rs`); ora dall'orologio; luce che scivola; di notte il mondo si scurisce verso il blu e di giorno resta com'era. 430 test.
+
+## Blocco 19-2 (fatto)
+
+- `WorldPainter.paint(..., marks)` e `SpriteSheet.draw(..., ids, id)`: con `PaintMarks` il disegno annota per ogni pixel la cosa che lo copre e per ogni cosa il suo punto di appoggio sullo schermo. Senza luci non si passa.
+- `MapScene.near(rect)`: le cose vicino alla vista, anche nascoste; le luci si cercano 340 pixel oltre i bordi.
+- `engine/light/Lights.kt`: `LightFinder` (tabella `lightOf` con lampade, fuochi, candele, lava, esplosioni; tremolio, lava che pulsa, cuore dei dardi di fuoco, terreno sotto i lampioni, luce coperta da un pavimento ricordata per qualche secondo, piano di sopra), `Light`, `glows`, `isLava`. Il tremolio usa il posto nella scena al posto del numero dell'oggetto (stesso effetto: ogni fuoco al suo ritmo).
+- `engine/light/Lighting.kt`: classe con la griglia ogni 4 pixel per altezza di luce, altezza di ogni pixel, `share` (sopra la luce, tetti, piano di sotto, luce piatta che sfuma), luce massima, colore aggiunto; righe a bande su tutti i core (`platformCores`, `platformBands`, ora usati anche da xBR).
+- Tempo misurato nel container: circa **3-8 ms** per un'immagine di 641x382 con il fuoco di Devon, dopo il primo giro.
+- `LightingTest` (3 test): tabella delle luci; una luce schiarisce intorno a sé; un tetto sopra la luce resta al buio e il fuoco tiene i suoi colori. 432 test.
+- Schermata: `immagini/luci-notte-fuoco-di-devon.png` (scena iniziale fatta alle 22 con una prova a mano, il fuoco che illumina Devon e la radura).
+- Le **stanze delle case** passano al 19-3, con le ombre: tutte e due guardano i muri della mappa.

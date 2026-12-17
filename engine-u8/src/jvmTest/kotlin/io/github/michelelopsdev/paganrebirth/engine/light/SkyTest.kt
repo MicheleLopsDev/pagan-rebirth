@@ -50,7 +50,7 @@ class SkyTest {
         val target = io.github.michelelopsdev.paganrebirth.engine.render.FrameBuffer(2, 1)
         target.argb[0] = 0xFF808080.toInt()
         target.argb[1] = 0xFF101010.toInt()
-        Lighting.apply(target, Sky.unlitTable(Sky.ambient(0f, true)))
+        Lighting(io.github.michelelopsdev.paganrebirth.engine.data.TypeFlags(ByteArray(0))).apply(target, emptyList(), Look(Sky.ambient(0f, true)), Sky.unlitTable(Sky.ambient(0f, true)), null)
         val c = target.argb[0]
         val r = (c shr 16) and 0xFF
         val b = c and 0xFF
@@ -61,7 +61,7 @@ class SkyTest {
         assertTrue(dark.toFloat() / 0x10 >= b.toFloat() / 0x80 - 0.07f)
         // Di giorno all'aperto resta tutto com'era.
         val day = io.github.michelelopsdev.paganrebirth.engine.render.FrameBuffer(1, 1).apply { argb[0] = 0xFF345678.toInt() }
-        Lighting.apply(day, Sky.unlitTable(Sky.ambient(12f, true)))
+        Lighting(io.github.michelelopsdev.paganrebirth.engine.data.TypeFlags(ByteArray(0))).apply(day, emptyList(), Look(Sky.ambient(12f, true)), Sky.unlitTable(Sky.ambient(12f, true)), null)
         assertEquals(0xFF345678.toInt(), day.argb[0])
     }
 

@@ -36,6 +36,7 @@
 | 2026-12-13 | Sessione 5, blocco 1e-3: `AudioExtractor`, `--extract-only audio`, configurazione **estrai audio**, prova completa con l'audio (sette righe). Fine della sessione 5 | [Sessione 5](15-sessione-5-suoni-parlato-musica.md#blocco-1e-3-fatto-da-provare-con-prova-completa) |
 | 2026-12-15 | Documento della sessione 6 (filmati, armi, catalogo, `--extract`): 294 + 410 immagini dei filmati, 15 armi in `U8.EXE`; `--compare` tolto, prova sul telefono spostata alla fase 4 | [Sessione 6](16-sessione-6-filmati-armi-catalogo.md) |
 | 2026-12-15 | Sessione 6, blocco 1f-1: `Skf`, `FilmScreen`, `WeaponTable`; i due filmati e le 15 armi si leggono | [Sessione 6](16-sessione-6-filmati-armi-catalogo.md#blocco-1f-1-fatto) |
+| 2026-12-17 | Sessione 19, blocco 19-2: lampade, fuochi, candele e lava illuminano intorno a sé nel loro colore, con le altezze; 432 test | [Sessione 19](31-sessione-19-illuminazione.md#blocco-19-2-fatto) |
 | 2026-12-17 | Sessione 19, blocco 19-1: luce del giorno, della notte e sottoterra (uguale al Rust di PaganRebuild), opzione **Luci** e tasto L; 430 test | [Sessione 19](31-sessione-19-illuminazione.md#blocco-19-1-fatto) |
 | 2026-12-17 | Documento della sessione 19: l'illuminazione di PaganRebuild in tre blocchi (luce del giorno, lampade e lava, ombre delle pareti) | [Sessione 19](31-sessione-19-illuminazione.md) |
 | 2026-12-17 | Elenco delle migliorie di PaganRebuild in ordine di difficoltà, senza l'editor | [Migliorie](30-migliorie-da-paganrebuild.md) |

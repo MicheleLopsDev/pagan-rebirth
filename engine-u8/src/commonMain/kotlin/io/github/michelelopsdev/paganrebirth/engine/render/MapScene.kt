@@ -85,6 +85,10 @@ class MapScene(
         return DrawOrder.order(visible.map { it.box }, visible.map { it.rect!! }).map { visible[it] }
     }
 
+    /** Le cose (anche nascoste dai tetti o invisibili) il cui sprite tocca [view], nell'ordine della scena (luci, docs/31). */
+    fun near(view: ScreenRect): List<SceneItem> =
+        index.within(view).map { list[it] }.filter { !it.gone && it.rect?.overlaps(view) == true }
+
     private fun entry(i: Int, item: MapItem, gone: Boolean): SceneItem {
         val info = typeFlags[item.shape]
         val shapeFrames = frames(item.shape)

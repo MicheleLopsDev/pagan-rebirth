@@ -29,7 +29,13 @@ enum class GameFilter(val key: String, val label: String) {
 }
 
 /** Il filtro xBR di questa piattaforma (sul PC a bande su tutti i core). */
-expect fun platformXbr(): Xbr
+fun platformXbr(): Xbr = Xbr(platformCores(), ::platformBands)
+
+/** In quante bande dividere il lavoro sui pixel (sul PC: i core). */
+expect fun platformCores(): Int
+
+/** Chiama `job(0)`..`job(n-1)`, anche insieme su più core. */
+expect fun platformBands(n: Int, job: (Int) -> Unit)
 
 /**
  * Disegna [image] nel rettangolo ([offset], [size], pixel della finestra) come un monitor a tubo; false se la

@@ -7,7 +7,10 @@ import io.github.michelelopsdev.paganrebirth.engine.game.WorldAt
 import io.github.michelelopsdev.paganrebirth.engine.game.applyExtra
 import io.github.michelelopsdev.paganrebirth.engine.game.backpack
 import io.github.michelelopsdev.paganrebirth.engine.game.extra
+import io.github.michelelopsdev.paganrebirth.engine.light.LightFinder
 import io.github.michelelopsdev.paganrebirth.engine.light.Lighting
+import io.github.michelelopsdev.paganrebirth.engine.light.Look
+import io.github.michelelopsdev.paganrebirth.engine.render.PaintMarks
 import io.github.michelelopsdev.paganrebirth.engine.light.Sky
 import io.github.michelelopsdev.paganrebirth.engine.light.SkyWatch
 import io.github.michelelopsdev.paganrebirth.engine.render.Camera
@@ -30,6 +33,9 @@ import io.github.michelelopsdev.paganrebirth.engine.world.root
 import kotlin.math.floor
 
 /** Un'immagine della vista: il buffer, dove va nella finestra (in pixel della finestra, anche negativo) e lo zoom. */
+/** Le luci si cercano fin qui fuori dalla vista (pixel del gioco): il raggio più grande con il suo allungo. */
+private const val LIGHT_MARGIN = 340
+
 class ViewFrame(
     val buffer: FrameBuffer,
     val offsetX: Float,
@@ -350,14 +356,20 @@ class WorldView(
 
     /** Quello che l'illuminazione tiene da un'immagine all'altra (docs/31). */
     private val skyWatch = SkyWatch()
+    private val lightFinder by lazy { LightFinder(game.typeFlags) }
+    private val lighting by lazy { Lighting(game.typeFlags, platformCores(), ::platformBands) }
+    private val marks = PaintMarks()
 
-    /** Illumina il mondo appena disegnato in [target], come l'ora e il posto dell'Avatar vogliono. */
-    private fun light(target: FrameBuffer, live: GameSession) {
-        val game = live.game ?: return
-        val avatar = game.world.get(AVATAR) ?: return
-        val sky = skyWatch.skyHere(game.world, avatar.x, avatar.y)
-        val ambient = skyWatch.ease(Sky.ambient(Sky.hour(game.clock), sky), game.tick)
-        Lighting.apply(target, skyWatch.unlit(ambient))
+    /** Illumina il mondo appena disegnato in [target] (pezzo [view]), come l'ora e il posto dell'Avatar vogliono. */
+    private fun light(target: FrameBuffer, view: ScreenRect, live: GameSession) {
+        val play = live.game ?: return
+        val avatar = play.world.get(AVATAR) ?: return
+        val sky = skyWatch.skyHere(play.world, avatar.x, avatar.y)
+        val ambient = skyWatch.ease(Sky.ambient(Sky.hour(play.clock), sky), play.tick)
+        // (Le luci appena fuori dalla vista illuminano dentro: si cercano in un rettangolo più grande.)
+        val around = ScreenRect(view.x - LIGHT_MARGIN, view.y - LIGHT_MARGIN, view.width + 2 * LIGHT_MARGIN, view.height + 2 * LIGHT_MARGIN)
+        val lights = lightFinder.lights(scene.near(around), view, play.world, play.tick)
+        lighting.apply(target, lights, Look(ambient), skyWatch.unlit(ambient), marks)
     }
 
     /** F2: il filtro dopo (e si scrive nelle opzioni). */
@@ -365,9 +377,10 @@ class WorldView(
 
     /** Il mondo con finestre, frasi, domande e la cosa portata, nei colori del gioco. */
     private fun drawWorld(view: ScreenRect, target: FrameBuffer, live: GameSession?) {
-        painter.paint(view, target, cutaway)
         // (Le luci sono della mappa dove si gioca: guardando un'altra mappa no.)
-        if (options.lights && !peeking) live?.let { light(target, it) }
+        val lit = options.lights && !peeking && live != null
+        painter.paint(view, target, cutaway, if (lit) marks else null)
+        if (lit) live?.let { light(target, view, it) }
         // (Finestre, frasi e domande sono della mappa dove si gioca: guardando un'altra mappa non si mostrano.)
         live?.takeIf { !peeking }?.let { s ->
             s.viewSize = view.width to view.height

@@ -19,22 +19,52 @@ class WorldPainter(
      * Disegna in [target] il pezzo di mondo [view] (target e view hanno le stesse misure). Con [maxZ] lo spaccato:
      * ciò che sta sopra quell'altezza non c'è. Restituisce quanti oggetti ha disegnato.
      */
-    fun paint(view: ScreenRect, target: FrameBuffer, maxZ: Int? = null): Int {
+    fun paint(view: ScreenRect, target: FrameBuffer, maxZ: Int? = null, marks: PaintMarks? = null): Int {
         require(target.width == view.width && target.height == view.height) { "buffer ${target.width}x${target.height}, vista ${view.width}x${view.height}" }
         target.fill(BACKGROUND)
         val order = scene.drawOrder(view, maxZ)
+        val ids = marks?.start(target.width * target.height)
         for (entry in order) {
             val item = entry.item
             val sheet = sprites(item.shape) ?: continue
             val x = Projection.screenX(item.x, item.y) - view.x
             val y = Projection.screenY(item.x, item.y, item.z) - view.y
-            sheet.draw(item.frame, x, y, item.flags and ItemFlag.FLIPPED != 0, target)
-            overlay(entry.index)?.let { o -> sprites(o.shape)?.draw(o.frame, x + o.dx, y + o.dy, o.flip, target) }
+            val id = marks?.add(entry, x, y) ?: 0
+            sheet.draw(item.frame, x, y, item.flags and ItemFlag.FLIPPED != 0, target, ids, id)
+            overlay(entry.index)?.let { o -> sprites(o.shape)?.draw(o.frame, x + o.dx, y + o.dy, o.flip, target, ids, id) }
         }
         return order.size
     }
 
     companion object {
         const val BACKGROUND = 0xFF000000.toInt()
+    }
+}
+
+/**
+ * Quello che il disegno annota per l'illuminazione (docs/31): per ogni pixel, quale cosa disegnata lo copre ([ids]:
+ * posto in [items] + 1, 0 niente) e, per ogni cosa disegnata, dove sta sullo schermo il suo punto di appoggio
+ * ([originX], [originY]).
+ */
+class PaintMarks {
+    var ids = IntArray(0)
+        private set
+    val items = ArrayList<SceneItem>()
+    val originX = ArrayList<Int>()
+    val originY = ArrayList<Int>()
+
+    internal fun start(size: Int): IntArray {
+        if (ids.size != size) ids = IntArray(size) else ids.fill(0)
+        items.clear()
+        originX.clear()
+        originY.clear()
+        return ids
+    }
+
+    internal fun add(entry: SceneItem, x: Int, y: Int): Int {
+        items += entry
+        originX += x
+        originY += y
+        return items.size
     }
 }
