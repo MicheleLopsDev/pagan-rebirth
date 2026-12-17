@@ -13,6 +13,7 @@ import io.github.michelelopsdev.paganrebirth.engine.light.Look
 import io.github.michelelopsdev.paganrebirth.engine.render.PaintMarks
 import io.github.michelelopsdev.paganrebirth.engine.light.Sky
 import io.github.michelelopsdev.paganrebirth.engine.light.SkyWatch
+import io.github.michelelopsdev.paganrebirth.engine.light.Walls
 import io.github.michelelopsdev.paganrebirth.engine.render.Camera
 import io.github.michelelopsdev.paganrebirth.engine.render.FadePainter
 import io.github.michelelopsdev.paganrebirth.engine.render.FrameBuffer
@@ -359,6 +360,7 @@ class WorldView(
     private val lightFinder by lazy { LightFinder(game.typeFlags) }
     private val lighting by lazy { Lighting(game.typeFlags, platformCores(), ::platformBands) }
     private val marks = PaintMarks()
+    private val walls by lazy { Walls(game.typeFlags) }
 
     /** Illumina il mondo appena disegnato in [target] (pezzo [view]), come l'ora e il posto dell'Avatar vogliono. */
     private fun light(target: FrameBuffer, view: ScreenRect, live: GameSession) {
@@ -369,7 +371,25 @@ class WorldView(
         // (Le luci appena fuori dalla vista illuminano dentro: si cercano in un rettangolo più grande.)
         val around = ScreenRect(view.x - LIGHT_MARGIN, view.y - LIGHT_MARGIN, view.width + 2 * LIGHT_MARGIN, view.height + 2 * LIGHT_MARGIN)
         val lights = lightFinder.lights(scene.near(around), view, play.world, play.tick)
-        lighting.apply(target, lights, Look(ambient), skyWatch.unlit(ambient), marks)
+        // In una casa sotto il cielo: le stanze hanno la loro luce, che entra ed esce piano.
+        val roomK = skyWatch.room(sky && walls.underRoof(play.world, avatar), play.tick)
+        val indoor = Sky.indoor(ambient)
+        val inner = if (sky && roomK > 0.01f) FloatArray(3) { ambient[it] + (indoor[it] - ambient[it]) * roomK } else null
+        val rooms = if (inner != null) walls.rooms(marks, play.world) else null
+        // Le pareti fanno ombra alla luce delle lampade (si può spegnere per i PC lenti).
+        val shadows = if (options.lampShadows && lights.isNotEmpty()) Lighting.Shadows(
+            walls, lights.map { walls.sight(play.world, it) }, -view.x, -view.y,
+        ) { sx, sy, z -> toWorld(view.x + sx, view.y + sy, z) } else null
+        lighting.apply(
+            target, lights, Look(ambient), skyWatch.unlit(ambient), marks,
+            rooms, inner?.let(::Look), inner?.let(skyWatch::unlit), shadows,
+        )
+    }
+
+    /** Il punto del mondo all'altezza [z] che si vede nel pixel (sx, sy) del mondo disegnato. */
+    private fun toWorld(sx: Int, sy: Int, z: Int): Pair<Int, Int> {
+        val s = sy + z
+        return (2 * sx + 4 * s) to (4 * s - 2 * sx)
     }
 
     /** F2: il filtro dopo (e si scrive nelle opzioni). */

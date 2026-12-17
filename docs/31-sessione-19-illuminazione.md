@@ -76,3 +76,26 @@ Per velocità, come nel riferimento: la luce si somma su una griglia di un punto
 - `LightingTest` (3 test): tabella delle luci; una luce schiarisce intorno a sé; un tetto sopra la luce resta al buio e il fuoco tiene i suoi colori. 432 test.
 - Schermata: `immagini/luci-notte-fuoco-di-devon.png` (scena iniziale fatta alle 22 con una prova a mano, il fuoco che illumina Devon e la radura).
 - Le **stanze delle case** passano al 19-3, con le ombre: tutte e due guardano i muri della mappa.
+
+## Blocco 19-3 (fatto)
+
+- `engine/light/WallShadows.kt`: `Walls` guarda i muri della mappa (sonde intorno all'Avatar e intorno a ogni cosa vista) e dice se un punto è sotto un tetto, dentro una casa, contro un muro; `Sight` è la linea di vista dalla luce su quadretti di 8 unità, ferma ai muri più alti della luce.
+- **Stanze delle case**: quando l'Avatar entra sotto un tetto la luce di fuori sfuma piano verso la luce di dentro (`SkyWatch.room`); le cose dentro la casa prendono la luce di dentro, quelle fuori la luce del cielo.
+- **Ombre delle pareti**: una lampada non schiarisce più quello che c'è dietro un muro; il bordo dell'ombra è morbido. La griglia della luce è ancorata al mondo, così l'ombra non trema quando la vista scorre.
+- Opzione **Ombre delle lampade** (scheda Grafica, chiave `ombre_lampade`, accesa di serie): spenta, le lampade illuminano senza guardare i muri (più veloce sui PC lenti).
+- `World.itemsTouching`: le cose che toccano un rettangolo (per i muri vicino alle luci).
+- Tempo misurato nel container: circa **16 ms** con sei lampade e ombre a 640x400 su 4 core; senza lampade vicino resta come al 19-2.
+- `LightingTest` (4 test): in più, un muro tra la lampada e il punto lo lascia al buio. 433 test.
+- Schermata: `immagini/luci-notte-lampioni-mura-tenebrae.png` (lampioni sulle mura di notte, disegnati senza finestra).
+
+## Fine della sessione 19
+
+Prova di Michele, una sola, con la configurazione **finestra**:
+
+1. Partita nuova (o un salvataggio): di giorno il mondo è come prima.
+2. Dormire o aspettare la sera (o caricare un salvataggio di notte): il mondo diventa blu scuro, i libri e le finestre restano chiari.
+3. Vicino a un fuoco o a un lampione la luce è calda e tremola; dietro un muro resta buio.
+4. Entrare in una casa: la luce cambia piano, senza scatti.
+5. Sottoterra o vicino alla lava: buio con la lava che pulsa.
+6. Tasto **L**: luci spente e accese. Opzioni, scheda Grafica: **Luci** e **Ombre delle lampade** si salvano e restano alla partita dopo.
+7. Se il gioco va a scatti con le ombre, spegnere **Ombre delle lampade** e dirmelo.

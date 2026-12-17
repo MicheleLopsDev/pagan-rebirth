@@ -264,6 +264,13 @@ class World internal constructor(val map: Int, internal val shapes: WorldShapes)
             e.present() && kotlin.math.abs(e.item.x - x) <= range && kotlin.math.abs(e.item.y - y) <= range
         }.toSortedSet().map { entries[it].item }
 
+    /** Le cose presenti la cui impronta tocca il rettangolo da (x0, y0) a (x1, y1), in ordine di indice (luci, docs/31). */
+    fun itemsTouching(x0: Int, y0: Int, x1: Int, y1: Int): List<MapItem> =
+        near(x0, y0, x1, y1).filter { i ->
+            val e = entries[i]
+            e.present() && e.x0 <= x1 && x0 <= e.item.x && e.y0 <= y1 && y0 <= e.item.y
+        }.toSortedSet().map { entries[it].item }
+
     /** Un numero a caso sotto [n] (0 per 0). */
     fun roll(n: Int): Int = if (n <= 0) 0 else ((random().toLong() and 0xFFFFFFFFL) % n).toInt()
 

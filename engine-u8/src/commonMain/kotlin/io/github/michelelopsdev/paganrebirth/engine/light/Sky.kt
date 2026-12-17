@@ -155,6 +155,18 @@ class SkyWatch {
         return rgb
     }
 
+    private var roomNow = 0f
+    private var roomAt = 0
+
+    /** Quanto conta la luce delle stanze (0 fuori, 1 in casa): ci va piano, in circa un quinto di secondo. */
+    fun room(inHouse: Boolean, tick: Int): Float {
+        val dt = (tick - roomAt).toFloat()
+        val k = if (dt > 90f || dt < 0f) 1f else 1f - exp(-dt / 6f)
+        roomNow += ((if (inHouse) 1f else 0f) - roomNow) * k
+        roomAt = tick
+        return roomNow
+    }
+
     /** La tabella dei pixel non raggiunti per [ambient] (si tengono le ultime quattro: la luce cambia piano). */
     fun unlit(ambient: FloatArray): ByteArray {
         val key = ambient.toList()

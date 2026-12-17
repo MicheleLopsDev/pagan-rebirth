@@ -57,6 +57,20 @@ class LightingTest {
         assertEquals(GREY, target.argb[10 * 40 + 22], "il fuoco tiene i suoi colori")
     }
 
+    @Test
+    fun `un muro tra la lampada e il pavimento fa ombra`() {
+        // Quadretti di 8 unita da (0, 0), 40 per lato; un muro alto 80 lungo x = 160 (la colonna 20).
+        val n = 40
+        val tops = IntArray(n * n) { Int.MIN_VALUE }
+        for (cy in 0 until n) tops[cy * n + 20] = 80
+        val sight = Sight(0, 0, n, tops, 100, 160, 160, 0, 168, 320)
+        assertTrue(sight.sees(Target.Point(140, 200, 0)), "dallo stesso lato si vede")
+        assertTrue(!sight.sees(Target.Point(220, 160, 0)), "dietro al muro no")
+        assertTrue(sight.sees(Target.Point(220, 160, 90)), "sopra la cima del muro arriva")
+        // Il lato visto di un muro rivolto verso +x si illumina solo da luci con x maggiore.
+        assertTrue(!sight.sees(Target.Face(300, 160, 0, true, 300)))
+    }
+
     private fun grey(w: Int, h: Int) = FrameBuffer(w, h).apply { fill(GREY) }
     private fun red(c: Int) = (c shr 16) and 0xFF
 
