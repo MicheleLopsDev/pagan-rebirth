@@ -175,6 +175,11 @@ fun WorldScreen(view: WorldView) {
                         changed()
                         return@onKeyEvent true
                     }
+                    if (event.type == KeyEventType.KeyDown && event.key == Key.L && view.panel == null && !view.menu.isOpen) {
+                        view.toggleLights()
+                        changed()
+                        return@onKeyEvent true
+                    }
                     if (event.type == KeyEventType.KeyDown && event.key == Key.F2) {
                         view.nextFilter()
                         changed()

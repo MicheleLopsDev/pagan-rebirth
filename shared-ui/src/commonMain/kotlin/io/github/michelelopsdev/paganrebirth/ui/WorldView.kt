@@ -7,6 +7,9 @@ import io.github.michelelopsdev.paganrebirth.engine.game.WorldAt
 import io.github.michelelopsdev.paganrebirth.engine.game.applyExtra
 import io.github.michelelopsdev.paganrebirth.engine.game.backpack
 import io.github.michelelopsdev.paganrebirth.engine.game.extra
+import io.github.michelelopsdev.paganrebirth.engine.light.Lighting
+import io.github.michelelopsdev.paganrebirth.engine.light.Sky
+import io.github.michelelopsdev.paganrebirth.engine.light.SkyWatch
 import io.github.michelelopsdev.paganrebirth.engine.render.Camera
 import io.github.michelelopsdev.paganrebirth.engine.render.FadePainter
 import io.github.michelelopsdev.paganrebirth.engine.render.FrameBuffer
@@ -187,6 +190,8 @@ class WorldView(
             OptionsPanel.Setting.FULLSCREEN -> on(o.fullscreen)
             OptionsPanel.Setting.BRIGHTNESS -> (kotlin.math.round(o.gamma * 10) / 10f).toString()
             OptionsPanel.Setting.FILTER -> o.filter.label
+            OptionsPanel.Setting.LIGHTS -> on(o.lights)
+            OptionsPanel.Setting.LAMP_SHADOWS -> on(o.lampShadows)
             OptionsPanel.Setting.MUSIC -> on(o.music)
             OptionsPanel.Setting.VOLUME -> percent(o.volume)
             OptionsPanel.Setting.EFFECTS -> on(o.effects)
@@ -221,6 +226,8 @@ class WorldView(
             OptionsPanel.Setting.FULLSCREEN -> o.copy(fullscreen = !o.fullscreen)
             OptionsPanel.Setting.BRIGHTNESS -> o.copy(gamma = by(o.gamma, 0.1f, 0.3f, 3f))
             OptionsPanel.Setting.FILTER -> o.copy(filter = o.filter.next(if (d < 0) -1 else 1))
+            OptionsPanel.Setting.LIGHTS -> o.copy(lights = !o.lights)
+            OptionsPanel.Setting.LAMP_SHADOWS -> o.copy(lampShadows = !o.lampShadows)
             OptionsPanel.Setting.MUSIC -> o.copy(music = !o.music)
             OptionsPanel.Setting.VOLUME -> o.copy(volume = by(o.volume, 0.05f, 0f, 1f))
             OptionsPanel.Setting.EFFECTS -> o.copy(effects = !o.effects)
@@ -338,12 +345,29 @@ class WorldView(
         return big
     }
 
+    /** L: luci accese o spente (e si scrive nelle opzioni). */
+    fun toggleLights() = changeOptions(options.copy(lights = !options.lights))
+
+    /** Quello che l'illuminazione tiene da un'immagine all'altra (docs/31). */
+    private val skyWatch = SkyWatch()
+
+    /** Illumina il mondo appena disegnato in [target], come l'ora e il posto dell'Avatar vogliono. */
+    private fun light(target: FrameBuffer, live: GameSession) {
+        val game = live.game ?: return
+        val avatar = game.world.get(AVATAR) ?: return
+        val sky = skyWatch.skyHere(game.world, avatar.x, avatar.y)
+        val ambient = skyWatch.ease(Sky.ambient(Sky.hour(game.clock), sky), game.tick)
+        Lighting.apply(target, skyWatch.unlit(ambient))
+    }
+
     /** F2: il filtro dopo (e si scrive nelle opzioni). */
     fun nextFilter() = changeOptions(options.copy(filter = options.filter.next()))
 
     /** Il mondo con finestre, frasi, domande e la cosa portata, nei colori del gioco. */
     private fun drawWorld(view: ScreenRect, target: FrameBuffer, live: GameSession?) {
         painter.paint(view, target, cutaway)
+        // (Le luci sono della mappa dove si gioca: guardando un'altra mappa no.)
+        if (options.lights && !peeking) live?.let { light(target, it) }
         // (Finestre, frasi e domande sono della mappa dove si gioca: guardando un'altra mappa non si mostrano.)
         live?.takeIf { !peeking }?.let { s ->
             s.viewSize = view.width to view.height

@@ -20,6 +20,8 @@ class OptionsPanel(private val fonts: (Int) -> GameFont?) {
         FULLSCREEN("Schermo intero"),
         BRIGHTNESS("Luminosità"),
         FILTER("Filtro"),
+        LIGHTS("Luci"),
+        LAMP_SHADOWS("Ombre delle lampade"),
         MUSIC("Musica"),
         VOLUME("Volume"),
         EFFECTS("Effetti sonori"),
@@ -213,7 +215,7 @@ class OptionsPanel(private val fonts: (Int) -> GameFont?) {
     companion object {
         val TABS = listOf("Grafica", "Suono", "Comandi", "Gioco", "Tasti", "Pad")
         val ON_TAB: List<List<Setting>> = listOf(
-            listOf(Setting.ZOOM, Setting.FULLSCREEN, Setting.BRIGHTNESS, Setting.FILTER),
+            listOf(Setting.ZOOM, Setting.FULLSCREEN, Setting.BRIGHTNESS, Setting.FILTER, Setting.LIGHTS, Setting.LAMP_SHADOWS),
             listOf(Setting.MUSIC, Setting.VOLUME, Setting.EFFECTS, Setting.FOOTSTEPS, Setting.VOICES, Setting.AMBIENCE),
             listOf(Setting.BUTTONS, Setting.PAD, Setting.PAD_SPEED, Setting.PAD_DEADZONE, Setting.PAD_SWAP),
             listOf(Setting.CLIMBING, Setting.LANGUAGE),
@@ -232,6 +234,7 @@ class OptionsPanel(private val fonts: (Int) -> GameFont?) {
             "J" to "il diario: salvare e caricare",
             "F7, F8" to "salva e carica al volo",
             "F2" to "filtro grafico: Pixel, xBR, CRT",
+            "L" to "luci accese o spente",
             "I" to "apre lo zaino",
             "Z" to "la paperdoll",
             "K" to "usa il portachiavi",

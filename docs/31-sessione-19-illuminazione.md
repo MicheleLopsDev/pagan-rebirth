@@ -57,3 +57,11 @@ Per velocità, come nel riferimento: la luce si somma su una griglia di un punto
 | 19-1 | `Sky.kt`: ora, cielo aperto o no, luce generale e tabelle; l'opzione **Luci** e il tasto L; il mondo si scurisce di notte e sottoterra (ancora senza lampade) |
 | 19-2 | `ids` nel disegno, `Lights.kt`, `Lighting.kt` senza ombre delle pareti: lampade, fuochi, lava, altezze, stanze delle case |
 | 19-3 | `WallShadows.kt` e l'opzione **Ombre delle lampade**; schermate; **prova del maintainer** |
+
+## Blocco 19-1 (fatto)
+
+- `engine/light/Sky.kt`: `Sky` (tabella del cielo, `ambient`, `indoor`, `hour` dall'orologio, `outdoors`, `voidDirections`, `seesStars`, `dimFactor`, `unlitTable`), `Look`, `SkyWatch` (cielo con isteresi, luce che scivola, ultime quattro tabelle).
+- `engine/light/Lighting.kt`: per ora solo la luce generale su tutto il mondo disegnato.
+- `World.itemsAt(x, y, range)`: le cose il cui punto sta vicino, come `items_near` del riferimento.
+- `WorldView`: dopo il disegno del mondo e prima di finestre e frasi, `light()` (solo sulla mappa dove si gioca). Opzioni, scheda Grafica: **Luci** e **Ombre delle lampade** (la seconda servirà nel 19-3); chiavi `luci` e `ombre_lampade`; tasto **L**.
+- `SkyTest` (4 test): luce a otto ore del giorno, all'aperto e sottoterra, stanze e tabelle **uguali bit per bit** al Rust (righe e impronta nel test, calcolate nel container con le funzioni di `lighting.rs`); ora dall'orologio; luce che scivola; di notte il mondo si scurisce verso il blu e di giorno resta com'era. 430 test.

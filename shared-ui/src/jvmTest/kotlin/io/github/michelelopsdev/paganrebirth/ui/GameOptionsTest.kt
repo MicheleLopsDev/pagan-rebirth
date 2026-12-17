@@ -35,7 +35,7 @@ class GameOptionsTest {
 
     @Test
     fun `il file si rilegge uguale e i valori strani restano nei limiti`() {
-        val o = GameOptions(zoom = 3.5f, fullscreen = true, gamma = 1.4f, music = false, footsteps = false, volume = 0.55f, ambience = 0.3f, leftHanded = true, classicClimbing = false, filter = GameFilter.CRT)
+        val o = GameOptions(zoom = 3.5f, fullscreen = true, gamma = 1.4f, music = false, footsteps = false, volume = 0.55f, ambience = 0.3f, leftHanded = true, classicClimbing = false, filter = GameFilter.CRT, lights = false, lampShadows = false)
         assertEquals(o, GameOptions.parse(o.toText()))
         assertEquals(GameFilter.XBR, GameOptions.parse("filtro = xbr").filter)
         assertEquals(GameFilter.PIXEL, GameOptions.parse("filtro = boh").filter)

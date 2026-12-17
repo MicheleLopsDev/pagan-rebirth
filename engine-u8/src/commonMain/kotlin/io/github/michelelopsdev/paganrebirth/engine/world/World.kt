@@ -254,6 +254,16 @@ class World internal constructor(val map: Int, internal val shapes: WorldShapes)
         }.toSortedSet().map { ids[it] }
     }
 
+    /**
+     * Le cose presenti il cui punto (x, y) sta nel quadrato di lato 2 [range] intorno a (x, y), in ordine di indice:
+     * come `items_near` di PaganRebuild (luci, cielo aperto; docs/31).
+     */
+    fun itemsAt(x: Int, y: Int, range: Int): List<MapItem> =
+        near(x - range, y - range, x + range, y + range).filter { i ->
+            val e = entries[i]
+            e.present() && kotlin.math.abs(e.item.x - x) <= range && kotlin.math.abs(e.item.y - y) <= range
+        }.toSortedSet().map { entries[it].item }
+
     /** Un numero a caso sotto [n] (0 per 0). */
     fun roll(n: Int): Int = if (n <= 0) 0 else ((random().toLong() and 0xFFFFFFFFL) % n).toInt()
 
