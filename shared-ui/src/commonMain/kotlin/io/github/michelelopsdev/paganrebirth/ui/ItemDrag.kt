@@ -33,7 +33,13 @@ import io.github.michelelopsdev.paganrebirth.engine.world.slotOf
 class ItemDrag private constructor(val id: Int, private val grabX: Int, private val grabY: Int) {
 
     /** Il pezzo di mondo nel buffer ([view]), lo spaccato dei tetti e gli atlanti: servono per sapere cosa c'è sotto. */
-    class Where(val view: ScreenRect, val cutaway: Int?, val sheet: (Int) -> SpriteSheet?)
+    class Where(
+        val view: ScreenRect,
+        val cutaway: Int?,
+        val sheet: (Int) -> SpriteSheet?,
+        /** La chiave nascosta sotto la cosa più in alto nel punto (docs/34), o quella cosa. */
+        val hidden: (Int, Int, Int) -> Int = { _, _, top -> top },
+    )
 
     /** Cosa si mostra trascinando: la cosa dove andrebbe (nel buffer), oppure un puntatore dell'originale. */
     sealed interface Preview {
@@ -161,7 +167,7 @@ class ItemDrag private constructor(val id: Int, private val grabX: Int, private 
                 is GumpWindows.Hit.Window, GumpWindows.Hit.Gauge -> return null to null
                 null -> {
                     if (!s.hasAvatar) return null to null
-                    val id = targets(s, w, bx, by).firstOrNull() ?: return null to null
+                    val id = targets(s, w, bx, by).firstOrNull()?.let { w.hidden(bx, by, it) } ?: return null to null
                     val e = s.world.index(id)?.let { s.world.entry(it) } ?: return null to null
                     val dead = game.stats[id]?.dead == true
                     if (e.traits.actor && !dead) return null to null
