@@ -52,6 +52,7 @@ Ogni aspetto del progetto ha il suo documento. Leggere nell'ordine:
 46. [Sessione 34: armatura sull'Avatar e bagliore](46-sessione-34-armatura-e-bagliore.md): migliorie #26 e #13 di PaganRebuild.
 47. [Sessione 35: il movimento morbido](47-sessione-35-movimento-morbido.md): miglioria #28 di PaganRebuild.
 48. [Sessione 36: i comandi moderni col mouse](48-sessione-36-comandi-moderni-mouse.md): miglioria #29 di PaganRebuild, prima parte.
+49. [Sessione 37: i comandi moderni col pad](49-sessione-37-comandi-moderni-pad.md): miglioria #29 di PaganRebuild, seconda parte.
 
 ## Flusso di lavoro
 
