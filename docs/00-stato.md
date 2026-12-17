@@ -120,7 +120,7 @@
 
 ## Prossimi passi
 
-1. Prova del maintainer delle sessioni 14 e 15 insieme (passi in [Sessione 15](25-sessione-15-magie-morte-e-fine.md#fine-della-sessione-15)); prova della sessione 16, l'italiano nel gioco (passi in [Sessione 16](26-sessione-16-italiano-nel-gioco.md#fine-della-sessione-16), prima copiare il foglio tradotto sul PC); poi sessione 17, una prova lunga di una partita intera; poi fase 4 (Android).
+1. Prova del maintainer delle sessioni 14 e 15 insieme (passi in [Sessione 15](25-sessione-15-magie-morte-e-fine.md#fine-della-sessione-15)); prova della sessione 16, l'italiano nel gioco (passi in [Sessione 16](26-sessione-16-italiano-nel-gioco.md#fine-della-sessione-16)); poi sessione 17, una prova lunga di una partita intera; poi fase 4 (Android).
 
 ## Decisioni aperte
 

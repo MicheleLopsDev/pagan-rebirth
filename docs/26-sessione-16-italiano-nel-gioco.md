@@ -146,7 +146,7 @@ Se un blocco viene grosso si divide in due pezzi (a e b).
 
 La sessione 16 è finita nel codice. La prova del maintainer:
 
-1. **Copiare il foglio tradotto** sul PC: il file `traduzione.csv` dei file del progetto (6.065 righe, tutte tradotte) va in `C:\PERSONALE\pagan-rebirth\games\u8\traduzione.csv`, al posto di quello vecchio (6.046 righe).
+1. Il **foglio tradotto** (6.065 righe, tutte tradotte) è già stato copiato dall'assistente in `C:\PERSONALE\pagan-rebirth\games\u8\traduzione.csv` al posto di quello vecchio (6.046 righe, tutte uguali nel nuovo); la copia del vecchio è nei file del progetto in `traduzione-u8/backup/`.
 2. Allineare il repository (`git fetch` e `git reset --hard origin/main`) e lanciare **prova completa**: 404 test e 18 `[OK]`.
 3. Lanciare **finestra** con una partita nuova: i sottotitoli del filmato e la domanda del nome sono in italiano; nella scena di Devon frasi e risposte sono in italiano, la voce resta inglese.
 4. Esc → Opzioni → Gioco → **Lingua**: passare a *Inglese* e parlare con qualcuno (doppio clic): i testi tornano inglesi; ripassare a *Italiano*.
