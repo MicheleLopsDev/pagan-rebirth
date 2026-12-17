@@ -43,6 +43,7 @@ Ogni aspetto del progetto ha il suo documento. Leggere nell'ordine:
 37. [Sessione 25: i tasti del pad si cambiano](37-sessione-25-tasti-del-pad.md): otto tasti del pad con l'azione scelta nelle Opzioni, e lo schema di serie.
 38. [Sessione 26: contorno dell'Avatar, allenamento, dormire fino a un'ora](38-sessione-26-avatar-allenamento-sonno.md): migliorie #12, #15 e #16 di PaganRebuild.
 39. [Sessione 27: mostri che appaiono piano, fuggire dalle fiamme, il sentiero invisibile](39-sessione-27-mostri-fiamme-sentiero.md): migliorie #17 e #19 di PaganRebuild.
+40. [Sessione 28: pentacoli e punti dei rompicapi](40-sessione-28-pentacoli-e-rompicapi.md): miglioria #18 di PaganRebuild.
 
 ## Flusso di lavoro
 

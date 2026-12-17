@@ -36,6 +36,7 @@
 | 2026-12-13 | Sessione 5, blocco 1e-3: `AudioExtractor`, `--extract-only audio`, configurazione **estrai audio**, prova completa con l'audio (sette righe). Fine della sessione 5 | [Sessione 5](15-sessione-5-suoni-parlato-musica.md#blocco-1e-3-fatto-da-provare-con-prova-completa) |
 | 2026-12-15 | Documento della sessione 6 (filmati, armi, catalogo, `--extract`): 294 + 410 immagini dei filmati, 15 armi in `U8.EXE`; `--compare` tolto, prova sul telefono spostata alla fase 4 | [Sessione 6](16-sessione-6-filmati-armi-catalogo.md) |
 | 2026-12-15 | Sessione 6, blocco 1f-1: `Skf`, `FilmScreen`, `WeaponTable`; i due filmati e le 15 armi si leggono | [Sessione 6](16-sessione-6-filmati-armi-catalogo.md#blocco-1f-1-fatto) |
+| 2026-12-17 | Documento della sessione 28: pentacoli a portata e al posto, punti dei rompicapi | [Sessione 28](40-sessione-28-pentacoli-e-rompicapi.md) |
 | 2026-12-17 | Sessione 27 finita nel codice: mostri che appaiono piano, le persone evitano le fiamme, il sentiero invisibile; prova del maintainer in "Fine della sessione 27" | [Sessione 27](39-sessione-27-mostri-fiamme-sentiero.md#fine-della-sessione-27) |
 | 2026-12-17 | Documento della sessione 27: mostri che appaiono piano, fuggire dalle fiamme, il sentiero invisibile | [Sessione 27](39-sessione-27-mostri-fiamme-sentiero.md) |
 | 2026-12-17 | Sessione 26 finita nel codice: contorno dell'Avatar coperto, allenamento nella paperdoll, dormire fino a un'ora; prova del maintainer in "Fine della sessione 26" | [Sessione 26](38-sessione-26-avatar-allenamento-sonno.md#fine-della-sessione-26) |
