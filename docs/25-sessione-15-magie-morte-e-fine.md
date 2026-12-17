@@ -140,3 +140,16 @@ Se un blocco viene grosso si divide in due pezzi (a e b).
 - Nella prova l'Avatar muore per lo scheletro prima del tick 300, come nel fork: la prova copre così anche la morte. Lo scoppio ferisce la persona (da 40 a 33); Grant Peace su di lei non fa nulla (una volta su dieci uccide chi non è un non morto).
 - Nuove impronte: traccia `5f672457…`, salvataggio `febffec2…` e file accanto `6ba4c170…` (il programma di confronto ora scrive anche il `.ou8` come `extra.rs`), tutte uguali al fork. Riga del riepilogo aggiornata.
 - **Test**: 391, 0 falliti; prova completa 18 `[OK]`.
+
+## Blocco 2i-6: diviso in due
+
+Il blocco della finestra è grosso: **2i-6a** mirino, morte con la lapide, filmato finale e musica del combattimento; **2i-6b** F7 e F8, i tasti I, Z, K, B, R e Backspace, poi la prova del maintainer.
+
+## Blocco 2i-6a: fatto
+
+- **Mirino**: quando uno script chiede di scegliere qualcosa (`TargetGump::target`, anche Grant Peace) `GameSession.targeting` tiene il processo e il puntatore diventa il mirino (U8MOUSE 34). Un clic sceglie la cosa sotto (in una finestra o sulla mappa) se è nello schermo 320x200 dell'originale intorno all'Avatar, altrimenti il mirino resta; Esc o il tasto destro rinunciano (lo script riceve 0) e Esc non apre il menu. Col mirino non si prendono cose e non si combatte.
+- **Morte dell'Avatar** (`GameSession.Death`, come `frame.rs` del fork): mentre cade parte il lamento (MUSIC.FLX 44); 10 secondi dopo la caduta i colori tornano normali (`Fade.reset`) e compare la **lapide** (U8GUMPS 27, carattere 11, "HERE LIES*THE AVATAR*REST IN PEACE"), che va via solo con un tasto; poi il libro del menu, che resta aperto finché non si carica o comincia una partita. Con il menu aperto la lapide aspetta.
+- **Filmato finale**: con `playEndgame` i colori tornano normali e parte `films/endgame`, poi il menu.
+- **Musica**: in guardia suona la musica del combattimento (98) e quella degli script aspetta; un nemico che cade fa suonare la vittoria (109) una volta, poi di nuovo il combattimento (`AudioOut.music(midi, then)`, su Java Sound con il meta evento di fine brano).
+- **Correzione**: nel blocco 2h-5b i tasti **C, F, G** erano finiti per sbaglio dentro la gestione del pannello delle Opzioni, quindi nella finestra non facevano niente (i test chiamavano direttamente la funzione e non se ne accorgevano). Ora vanno con il mondo libero, come previsto.
+- **Test**: `TargetAndDeathTest` (3: mirino sceglie e rinuncia; morte, lapide che non va via con un clic, menu che resta; filmato finale) e un test nuovo in `GameAudioTest` (combattimento, vittoria, morte). 395 test.

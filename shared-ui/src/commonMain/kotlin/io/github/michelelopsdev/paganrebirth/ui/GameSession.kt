@@ -8,6 +8,7 @@ import io.github.michelelopsdev.paganrebirth.engine.game.WorldAt
 import io.github.michelelopsdev.paganrebirth.engine.game.load
 import io.github.michelelopsdev.paganrebirth.engine.game.nearAvatar
 import io.github.michelelopsdev.paganrebirth.engine.game.windowClosed
+import io.github.michelelopsdev.paganrebirth.engine.usecode.ReadKind
 import io.github.michelelopsdev.paganrebirth.engine.usecode.UiEvent
 import io.github.michelelopsdev.paganrebirth.engine.render.FrameBuffer
 import io.github.michelelopsdev.paganrebirth.engine.render.MapScene
@@ -18,6 +19,8 @@ import io.github.michelelopsdev.paganrebirth.engine.world.World
 import io.github.michelelopsdev.paganrebirth.engine.world.World.Companion.AVATAR
 import io.github.michelelopsdev.paganrebirth.engine.world.armourClass
 import io.github.michelelopsdev.paganrebirth.engine.world.contents
+import io.github.michelelopsdev.paganrebirth.engine.world.inCombat
+import io.github.michelelopsdev.paganrebirth.engine.world.isActing
 import io.github.michelelopsdev.paganrebirth.engine.world.weight
 import io.github.michelelopsdev.paganrebirth.engine.world.takeSounds
 
@@ -151,11 +154,18 @@ class GameSession(
                 audio?.on(e) { id -> world.get(id)?.shape }
                 overlay.push(e)
                 window(e, game)
-                if (e is UiEvent.Slider) slider = QuantitySlider.forScript(e.pid, e.min, e.max, e.step)
+                when (e) {
+                    is UiEvent.Slider -> slider = QuantitySlider.forScript(e.pid, e.min, e.max, e.step)
+                    is UiEvent.Target -> targeting = e.pid
+                    UiEvent.Endgame -> endgame = true
+                    else -> Unit
+                }
                 changed = true
             }
             for ((sfx, who, step) in game.world.takeSounds()) audio?.frameSound(sfx, who, step)
             changed = overlay.expire(game.vm, TICK) or changed
+            if (!game.avatarDead) audio?.combat(game.world.inCombat(AVATAR))
+            changed = dying(game) or changed
         }
         if (world !== game.world) {
             // L'Avatar è su un'altra mappa: la sessione passa con lui.
@@ -191,6 +201,67 @@ class GameSession(
             UiEvent.CloseItemGumps -> closeWindows()
             else -> Unit
         }
+    }
+
+    /** Uno script aspetta che il giocatore scelga qualcosa con il mirino (TargetGump::target): il suo processo. */
+    var targeting: Int? = null
+        private set
+
+    /** Il giocatore ha scelto [id] con il mirino (0: ha rinunciato, con Esc o il tasto destro). */
+    fun endTargeting(id: Int) {
+        val pid = targeting ?: return
+        targeting = null
+        game?.vm?.finish(pid, id)
+    }
+
+    /** Gli script hanno detto che il gioco è finito (playEndgame): il filmato finale, poi il menu. Si legge una volta. */
+    private var endgame = false
+
+    fun takeEndgame(): Boolean = endgame.also { endgame = false }
+
+    /** Dov'è arrivata la morte dell'Avatar (il gioco è finito finché non si carica una partita). */
+    enum class Death { ALIVE, FALLING, FALLEN, TOMBSTONE, OVER }
+
+    var death = Death.ALIVE
+        private set
+
+    /** Da quanti secondi l'Avatar è a terra, morto. */
+    private var fallenFor = 0f
+
+    /**
+     * Un tick della morte dell'Avatar, come il DOS (frame.rs del fork): il lamento mentre cade; 10 secondi dopo la
+     * caduta i colori tornano normali e compare la lapide, che si toglie solo con un tasto ([closeTombstone]); poi il
+     * libro del menu, che resta aperto finché non si carica o comincia una partita. True se c'è da ridisegnare.
+     */
+    private fun dying(game: GameTick): Boolean {
+        if (!game.avatarDead) return false
+        when (death) {
+            Death.ALIVE -> {
+                audio?.death()
+                death = Death.FALLING
+            }
+            Death.FALLING -> if (!game.world.isActing(AVATAR)) {
+                death = Death.FALLEN
+                fallenFor = 0f
+            }
+            Death.FALLEN -> {
+                fallenFor += TICK
+                if (fallenFor < DEATH_PAUSE) return false
+                game.vm.fade.reset()
+                overlay.push(UiEvent.Read(TOMBSTONE_PID, ReadKind.GRAVE, 0, TOMBSTONE_GUMP, TOMBSTONE_TEXT))
+                death = Death.TOMBSTONE
+                return true
+            }
+            Death.TOMBSTONE, Death.OVER -> Unit
+        }
+        return false
+    }
+
+    /** Un tasto con la lapide: va via, e viene il menu (che resta aperto). */
+    fun closeTombstone() {
+        if (death != Death.TOMBSTONE) return
+        overlay.closeRead(TOMBSTONE_PID)
+        death = Death.OVER
     }
 
     /** La barra della quantità aperta (un mucchio lasciato, o la domanda di uno script): finché c'è, il gioco è fermo. */
@@ -302,5 +373,15 @@ class GameSession(
         const val TICK = 1f / 30
 
         private const val MAX_CATCH_UP = 0.25f
+
+        /** La lapide viene così tanti secondi dopo la caduta (il DOS alla sua velocità: 9,8; ScummVM 5). */
+        const val DEATH_PAUSE = 10f
+
+        /** La lapide: la sua finestra (U8GUMPS 27, scritta nel carattere 11) e le parole, come AvatarDeathProcess. */
+        private const val TOMBSTONE_GUMP = 27
+        private const val TOMBSTONE_TEXT = "HERE LIES*THE AVATAR*REST IN PEACE"
+
+        /** Il processo finto della lapide (nessuno script la aspetta). */
+        private const val TOMBSTONE_PID = -1
     }
 }

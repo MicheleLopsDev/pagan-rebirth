@@ -163,6 +163,11 @@ class ScriptOverlay(private val fonts: (Int) -> GameFont?, private val gumps: (I
         return true
     }
 
+    /** Toglie le pagine del processo [pid] senza dirlo a nessuno script (la lapide della morte). */
+    fun closeRead(pid: Int) {
+        panels.removeAll { it is Read && it.pid == pid }
+    }
+
     /** Le frasi passano alla pagina dopo, o finiscono (BarkGump::onMouseDown di ScummVM). */
     fun skipBarks(vm: UsecodeVm) {
         val it = panels.iterator()

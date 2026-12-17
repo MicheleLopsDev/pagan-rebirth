@@ -60,12 +60,20 @@ class JvmAudio : AudioOut {
 
     override fun playing(voice: Int): Boolean = voice in live
 
-    override fun music(midi: ByteArray?) = onWorker {
+    override fun music(midi: ByteArray?, then: ByteArray?) = onWorker {
         val s = sequencer ?: openMusic()
         s.stop()
+        after = then
         if (midi == null) return@onWorker
+        start(s, midi, if (then == null) Sequencer.LOOP_CONTINUOUSLY else 0)
+    }
+
+    /** Il brano che viene dopo quello suonato una volta sola (solo sul filo dell'audio). */
+    private var after: ByteArray? = null
+
+    private fun start(s: Sequencer, midi: ByteArray, loops: Int) {
         s.sequence = MidiSystem.getSequence(ByteArrayInputStream(midi))
-        s.loopCount = Sequencer.LOOP_CONTINUOUSLY
+        s.loopCount = loops
         s.tickPosition = 0
         s.start()
     }
@@ -81,6 +89,16 @@ class JvmAudio : AudioOut {
         val sy = MidiSystem.getSynthesizer().also { it.open() }
         val s = MidiSystem.getSequencer(false).also { it.open() }
         s.transmitter.receiver = sy.receiver
+        // (Un brano suonato una volta sola è finito: parte quello dopo, in ripetizione.)
+        s.addMetaEventListener { m ->
+            if (m.type == END_OF_TRACK) {
+                onWorker {
+                    val next = after ?: return@onWorker
+                    after = null
+                    start(s, next, Sequencer.LOOP_CONTINUOUSLY)
+                }
+            }
+        }
         synth = sy
         sequencer = s
         sendVolume()
@@ -122,5 +140,10 @@ class JvmAudio : AudioOut {
     private fun onWorker(work: () -> Unit) {
         if (worker.isShutdown) return
         worker.execute { runCatching(work) }
+    }
+
+    private companion object {
+        /** Il meta evento MIDI di fine brano. */
+        const val END_OF_TRACK = 0x2F
     }
 }

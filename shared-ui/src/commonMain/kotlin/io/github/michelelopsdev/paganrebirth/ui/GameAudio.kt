@@ -24,8 +24,11 @@ interface AudioOut {
     /** Sta ancora suonando? */
     fun playing(voice: Int): Boolean
 
-    /** Suona [midi] in ripetizione al posto del brano di prima; null ferma la musica. */
-    fun music(midi: ByteArray?)
+    /**
+     * Suona [midi] in ripetizione al posto del brano di prima; null ferma la musica. Con [then] suona [midi] una volta
+     * sola e poi [then] in ripetizione (la musica della vittoria, poi di nuovo quella del combattimento).
+     */
+    fun music(midi: ByteArray?, then: ByteArray? = null)
 
     /** Il volume della musica (0-1), dove la piattaforma lo permette. */
     fun musicVolume(volume: Float) = Unit
@@ -38,7 +41,7 @@ interface AudioOut {
         override fun stop(voice: Int) = Unit
         override fun volume(voice: Int, volume: Float) = Unit
         override fun playing(voice: Int) = false
-        override fun music(midi: ByteArray?) = Unit
+        override fun music(midi: ByteArray?, then: ByteArray?) = Unit
         override fun close() = Unit
     }
 }
@@ -56,7 +59,15 @@ class GameAudio(private val game: ExtractedGame, private val out: AudioOut) {
     private val voices = mutableListOf<Voice>()
     private val sfxVolume = HashMap<Int, Float>()
     private val sounds = HashMap<Int, ByteArray?>()
+
+    /** Il brano che chiedono gli script (suona quando non si combatte). */
     private var song: Int? = null
+
+    /** Il brano che suona davvero (quello degli script, del combattimento, della morte). */
+    private var sounding: Int? = null
+
+    /** L'Avatar combatte (o è morto): suona la musica del combattimento (o della morte), quella degli script aspetta. */
+    private var combat = false
 
     /** Le opzioni del suono (Opzioni, scheda Suono). */
     private var options = GameOptions()
@@ -80,6 +91,7 @@ class GameAudio(private val game: ExtractedGame, private val out: AudioOut) {
             is UiEvent.StopSfx -> stopSfx(event.sfx, event.item)
             is UiEvent.SfxVolume -> setSfxVolume(event.sfx, event.volume)
             is UiEvent.Music -> music(event.track)
+            UiEvent.Victory -> fanfare()
             // 666 è sempre il Guardiano, che si sente da nessun posto in particolare (DSFXMAN.C playSpeech).
             is UiEvent.Bark -> speak(if (event.item == GUARDIAN) GUARDIAN else shapeOf(event.item) ?: return, event.text)
             else -> Unit
@@ -101,20 +113,20 @@ class GameAudio(private val game: ExtractedGame, private val out: AudioOut) {
         options = o
         out.musicVolume(o.volume)
         if (was.music != o.music) {
-            val track = song
-            song = null
+            val track = sounding
+            sounding = null
             if (o.music) {
-                track?.let(::music)
+                track?.let(::sound)
             } else {
                 out.music(null)
-                song = track
+                sounding = track
             }
         }
         if (!o.effects) voices.filter { it.sfx != null }.forEach { stop(it) }
         for (v in voices) out.volume(v.id, if (v.sfx != null) level(v.sfx, v.looping) else o.volume)
     }
 
-    /** Il brano che suona adesso (0: nessuno), per tornarci dopo un filmato o i titoli di coda. */
+    /** Il brano degli script (0: nessuno), per tornarci dopo un filmato o i titoli di coda. */
     val playing: Int get() = song ?: 0
 
     /** Quello che chiede un filmato: musica, effetti, battute registrate. */
@@ -130,11 +142,38 @@ class GameAudio(private val game: ExtractedGame, private val out: AudioOut) {
     /** Il brano [track] di MUSIC.FLX (0 ferma), dal menu (titoli di coda) o dopo un filmato. */
     fun playTrack(track: Int) = music(track)
 
+    /**
+     * L'Avatar entra in guardia o ne esce: la musica del combattimento (MUSIC.FLX 98, come MainActor::setInCombat di
+     * ScummVM), poi di nuovo quella degli script.
+     */
+    fun combat(on: Boolean) {
+        if (on == combat) return
+        combat = on
+        sound(if (on) COMBAT_SONG else song ?: 0)
+    }
+
+    /** Un nemico è caduto mentre l'Avatar combatte: la musica della vittoria (109) una volta, poi quella del combattimento. */
+    fun fanfare() {
+        if (!combat || !options.music) return
+        val fanfare = songs[FANFARE_SONG]?.let { game.read("music/$it.mid") } ?: return
+        val back = songs[COMBAT_SONG]?.let { game.read("music/$it.mid") } ?: return
+        sounding = COMBAT_SONG
+        out.music(fanfare, then = back)
+    }
+
+    /** L'Avatar è morto: il suo lamento (44); la musica degli script aspetta. */
+    fun death() {
+        combat = true
+        sound(DEATH_SONG)
+    }
+
     /** Ferma tutto (si cambia mappa: gli script della nuova scelgono la loro musica). */
     fun stopAll() {
         voices.forEach { out.stop(it.id) }
         voices.clear()
         song = null
+        sounding = null
+        combat = false
         out.music(null)
     }
 
@@ -171,12 +210,19 @@ class GameAudio(private val game: ExtractedGame, private val out: AudioOut) {
     private fun level(sfx: Int, looping: Boolean): Float =
         (sfxVolume[sfx] ?: 1f) * options.volume * if (looping || sfx in QUIETER) AMBIENT * options.ambience / 0.5f else 1f
 
-    /** Il brano [track] di MUSIC.FLX (0 ferma); se suona già, resta com'è. */
+    /** Il brano [track] di MUSIC.FLX chiesto dagli script (0 ferma); combattendo aspetta la fine del combattimento. */
     private fun music(track: Int) {
+        if (track != 0 && songs[track] == null) return
+        song = track
+        if (!combat) sound(track)
+    }
+
+    /** Suona il brano [track] (0 ferma); se suona già, resta com'è. */
+    private fun sound(track: Int) {
         val name = songs[track]
         if (track != 0 && name == null) return
-        if (song == track) return
-        song = track
+        if (sounding == track) return
+        sounding = track
         if (!options.music) return // (spenta: si ricorda il brano, per quando si riaccende)
         out.music(name?.let { game.read("music/$it.mid") })
     }
@@ -197,6 +243,11 @@ class GameAudio(private val game: ExtractedGame, private val out: AudioOut) {
         const val MUSIC_FILE = "music.json"
         const val SPEECH_FILE = "speech.json"
         const val GUARDIAN = 666
+
+        /** I brani del combattimento, della vittoria e della morte in MUSIC.FLX (come il fork). */
+        const val COMBAT_SONG = 98
+        const val FANFARE_SONG = 109
+        const val DEATH_SONG = 44
 
         /** Quanto sono bassi i suoni di sottofondo (che si ripetono) e i passi, camminando e correndo. */
         const val AMBIENT = 0.25f

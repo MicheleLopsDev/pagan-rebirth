@@ -25,6 +25,13 @@ class Fade {
         return true
     }
 
+    /** Tutto come all'inizio, colori normali (la lapide e il filmato finale mettono i loro colori). */
+    fun reset() {
+        matrix = IDENTITY.copyOf()
+        transform = 0
+        running = null
+    }
+
     /** La matrice della tinta su cui si ferma. */
     fun settled(): IntArray = transform(transform)
 

@@ -28,7 +28,7 @@ class GameOptionsTest {
         override fun stop(voice: Int) { playing.remove(voice) }
         override fun volume(voice: Int, volume: Float) { if (voice in playing) playing[voice] = volume }
         override fun playing(voice: Int) = voice in playing
-        override fun music(midi: ByteArray?) { music = midi }
+        override fun music(midi: ByteArray?, then: ByteArray?) { music = midi }
         override fun musicVolume(volume: Float) { musicLevel = volume }
         override fun close() = Unit
     }

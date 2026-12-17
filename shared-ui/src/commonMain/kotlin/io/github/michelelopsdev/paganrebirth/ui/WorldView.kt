@@ -11,6 +11,7 @@ import io.github.michelelopsdev.paganrebirth.engine.render.FrameBuffer
 import io.github.michelelopsdev.paganrebirth.engine.render.GameFont
 import io.github.michelelopsdev.paganrebirth.engine.render.MapScene
 import io.github.michelelopsdev.paganrebirth.engine.render.Picker
+import io.github.michelelopsdev.paganrebirth.engine.render.Projection
 import io.github.michelelopsdev.paganrebirth.engine.render.ScreenRect
 import io.github.michelelopsdev.paganrebirth.engine.render.SpriteSheet
 import io.github.michelelopsdev.paganrebirth.engine.render.WorldPainter
@@ -415,6 +416,12 @@ class WorldView(
         }
         if (panel != null) return false // (con le Opzioni aperte il gioco è fermo)
         val live = liveSession() ?: return false
+        // Dopo la morte e la lapide il libro del menu resta aperto: si carica una partita o si esce.
+        if (live.death == GameSession.Death.OVER && !menu.isOpen) {
+            controls.release()
+            menu.open(MenuBook.Page.MAIN)
+            return true
+        }
         if (menu.isOpen || peeking) return false // (con il menu aperto, o guardando un'altra mappa, il gioco è fermo)
         val changed = live.update(seconds) { live.game?.avatar.let { a -> controls.input(a?.dir, a?.blocking() == true) } }
         // Entrando in guardia la paperdoll si chiude (il DOS la chiude al primo colpo).
@@ -422,6 +429,12 @@ class WorldView(
         if (fighting && !wasFighting) live.closeWindow(AVATAR)
         wasFighting = fighting
         if (live.takeMapChange()) refreshView() // l'Avatar è su un'altra mappa: la vista va con lui
+        if (live.takeEndgame()) {
+            // (Lo script della porta ha lasciato il mondo al nero: il filmato e il menu hanno i loro colori.)
+            live.game?.vm?.fade?.reset()
+            playFilm(ENDGAME, FilmPlayer.After.MENU)
+            return true
+        }
         // La vista va dove la porta il gioco quando la sua telecamera si sposta (l'Avatar, una scena); in mezzo si
         // può guardare in giro con i tasti.
         val focus = live.focus()
@@ -454,6 +467,11 @@ class WorldView(
             return true
         }
         if (peeking) return false // (le altre mappe si guardano soltanto)
+        if (live.death == GameSession.Death.TOMBSTONE) return false // (la lapide va via solo con un tasto)
+        if (live.targeting != null) {
+            pickTarget(live, bx, by)
+            return true
+        }
         if (live.clickOverlay(bx, by)) return true
         when (val w = live.windowHit(bx, by)) {
             is GumpWindows.Hit.Item -> {
@@ -472,6 +490,36 @@ class WorldView(
         if (double) live.use(id) else live.look(id)
         return true
     }
+
+    /**
+     * Una scelta con il mirino nel punto ([bx], [by]) del buffer: la cosa sotto (in una finestra, o sulla mappa), se è
+     * sullo schermo 320x200 dell'originale intorno all'Avatar (TARGGUMP.C: oltre il suo mirino non arrivava), o niente
+     * (0) se lì non c'è niente; fuori da quello schermo non succede nulla e il mirino resta.
+     */
+    private fun pickTarget(live: GameSession, bx: Int, by: Int) {
+        val view = lastView ?: return
+        val inWindow = live.windowHit(bx, by)
+        if (inWindow is GumpWindows.Hit.Item) return live.endTargeting(inWindow.id)
+        if (inWindow == null && !inDosView(live, view.x + bx, view.y + by)) return
+        live.endTargeting(if (inWindow == null) mapThingAt(bx, by) ?: 0 else 0)
+    }
+
+    /** Il punto ([x], [y]) del mondo sullo schermo è dentro lo schermo 320x200 dell'originale, centrato sull'Avatar. */
+    private fun inDosView(live: GameSession, x: Int, y: Int): Boolean {
+        val a = live.world.get(AVATAR) ?: return false
+        val ax = Projection.screenX(a.x, a.y)
+        val ay = Projection.screenY(a.x, a.y, a.z)
+        return x in ax - DOS_WIDTH / 2 until ax + DOS_WIDTH / 2 && y in ay - DOS_HEIGHT / 2 until ay + DOS_HEIGHT / 2
+    }
+
+    /** Un tasto con la lapide della morte: va via e viene il menu. */
+    fun closeTombstone() = liveSession()?.closeTombstone()
+
+    /** C'è la lapide della morte: i tasti servono solo a toglierla. */
+    val tombstone: Boolean get() = liveSession()?.death == GameSession.Death.TOMBSTONE && worldShown
+
+    /** Si vede il mondo (niente menu, Opzioni o filmato davanti). */
+    private val worldShown: Boolean get() = !menu.isOpen && panel == null && !showing
 
     /**
      * Il mouse si è mosso sul punto ([x], [y]) della finestra: si illumina la risposta sotto, e il puntatore dice dove
@@ -506,7 +554,7 @@ class WorldView(
         if (slider != null || showing || panel != null) return true // (si trascina il cursore della barra, non la vista)
         if (combatPressed) return true // (in guardia il sinistro para: non prende niente e non sposta la vista)
         if (controls.moveButton) return false // (il tasto che guida l'Avatar non prende le cose)
-        val live = liveSession()?.takeIf { !menu.isOpen && !peeking && !it.overlay.blocking } ?: return false
+        val live = liveSession()?.takeIf { !menu.isOpen && !peeking && !it.overlay.blocking && it.targeting == null } ?: return false
         val (bx, by) = bufferPoint(x, y) ?: return false
         grabbed = live.grabWindow(bx, by)
         grabRest = 0f to 0f
@@ -576,7 +624,7 @@ class WorldView(
 
     /** Niente davanti al mondo: menu, Opzioni, filmato, barra, domanda o pagina aperta. */
     private val worldFree: Boolean
-        get() = !menu.isOpen && panel == null && !showing && slider == null && liveSession()?.overlay?.blocking != true
+        get() = worldShown && slider == null && liveSession()?.let { it.overlay.blocking || it.targeting != null } != true
 
     /**
      * Il sinistro premuto nel punto ([x], [y]) della finestra al tempo [now] (millisecondi): in guardia, fuori dalle
@@ -605,6 +653,7 @@ class WorldView(
      * (allora non cammina); altrimenti tenuto fa camminare, come [moveButton].
      */
     fun rightPress(now: Long) {
+        liveSession()?.takeIf { it.targeting != null && worldShown && slider == null }?.let { return it.endTargeting(0) } // (rinuncia)
         if (guiding && worldFree && controls.rightPress(now, fighting)) return
         moveButton(true)
     }
@@ -626,6 +675,7 @@ class WorldView(
      * rossa in guardia; null altrimenti (il puntatore del sistema).
      */
     fun pointerFrame(): Int? {
+        if (liveSession()?.targeting != null && worldShown && slider == null && !peeking) return TARGET_POINTER
         if (!guiding || !worldFree) return null
         val (sector, reach) = controls.aimNow() ?: return null
         return Controls.pointerFrame(sector, reach, fighting)
@@ -667,7 +717,8 @@ class WorldView(
         if (showing) return skipShow()
         if (slider != null) return sliderCancel()
         if (peeking) return backToAvatar()
-        if (liveSession() == null) return
+        val live = liveSession() ?: return
+        if (live.targeting != null && !menu.isOpen) return live.endTargeting(0) // (il mirino: rinuncia, non apre il menu)
         controls.release() // (l'Avatar si ferma: i tasti tenuti non contano più)
         menuAction(menu.escape())
     }
@@ -779,6 +830,9 @@ class WorldView(
         val roofs = cutaway?.let { "tagliati sopra ${it + 1}" } ?: "tutti"
         val empty = if (isEmpty) " · niente da mostrare" else ""
         val live = when {
+            liveSession()?.death == GameSession.Death.TOMBSTONE -> " · l'Avatar è morto: un tasto qualsiasi"
+            liveSession()?.death?.let { it != GameSession.Death.ALIVE } == true -> " · l'Avatar è morto"
+            liveSession()?.targeting != null -> " · scegli con il mirino: clic sceglie, Esc o tasto destro rinuncia"
             peeking -> " · guardi la mappa com'è adesso, gioco fermo (Avatar nella mappa ${session.playMap}) · PagSu e PagGiù: altre mappe · Home o Esc: torna all'Avatar"
             fighting -> " · in guardia: doppio clic o F colpisce, sinistro o Ctrl para, doppio destro o G calcia · C o doppio destro sull'Avatar: riponi l'arma"
             guiding -> " · C: arma · tasto destro o frecce: cammina (Maiuscolo: corre) · Spazio o due tasti: salta · clic: guarda, doppio clic: usa · Esc: menu · J: diario"
@@ -833,6 +887,16 @@ class WorldView(
 
         /** Il nome del filmato iniziale nella cartella estratta (films/intro.json). */
         const val INTRO = "intro"
+
+        /** Il filmato finale (films/endgame.json). */
+        const val ENDGAME = "endgame"
+
+        /** Il puntatore del mirino in U8MOUSE.SHP. */
+        const val TARGET_POINTER = 34
+
+        /** Lo schermo dell'originale, dove arrivava il suo mirino. */
+        private const val DOS_WIDTH = 320
+        private const val DOS_HEIGHT = 200
         private val CUTAWAYS = listOf(null, 39, 79, 119)
     }
 }

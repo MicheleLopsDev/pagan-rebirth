@@ -2,7 +2,9 @@ package io.github.michelelopsdev.paganrebirth.ui
 
 import io.github.michelelopsdev.paganrebirth.content.ExtractedGame
 import io.github.michelelopsdev.paganrebirth.content.Opening
+import io.github.michelelopsdev.paganrebirth.content.audio.MusicJson
 import io.github.michelelopsdev.paganrebirth.content.audio.WavFile
+import io.github.michelelopsdev.paganrebirth.content.graphics.GraphicsJson
 import io.github.michelelopsdev.paganrebirth.engine.audio.Sample
 import io.github.michelelopsdev.paganrebirth.engine.usecode.UiEvent
 import java.io.File
@@ -18,13 +20,14 @@ class GameAudioTest {
         val playing = linkedMapOf<Int, Pair<Boolean, Float>>()
         val started = mutableListOf<Int>()
         var music: ByteArray? = null
+        var after: ByteArray? = null
         var musicCalls = 0
         private var next = 1
         override fun play(wav: ByteArray, looping: Boolean, volume: Float) = next++.also { playing[it] = looping to volume; started += wav.size }
         override fun stop(voice: Int) { playing.remove(voice) }
         override fun volume(voice: Int, volume: Float) { playing[voice]?.let { playing[voice] = it.first to volume } }
         override fun playing(voice: Int) = voice in playing
-        override fun music(midi: ByteArray?) { music = midi; musicCalls++ }
+        override fun music(midi: ByteArray?, then: ByteArray?) { music = midi; after = then; musicCalls++ }
         override fun close() = Unit
     }
 
@@ -73,6 +76,29 @@ class GameAudioTest {
         assertNull(out.music, "0 ferma la musica")
         audio.on(UiEvent.Sfx(9999, 0, false)) { null }
         assertEquals(1, out.playing.size, "un suono che non c'è si salta")
+    }
+
+    @Test
+    fun `combattendo suona la musica del combattimento, la vittoria una volta, poi la morte`() {
+        val game = game() ?: return
+        val out = Recorder()
+        val audio = GameAudio(game, out)
+        val names = GraphicsJson.json.decodeFromString<MusicJson>(game.read(GameAudio.MUSIC_FILE)!!.decodeToString()).songs.associate { it.index to it.name }
+        fun song(n: Int) = game.read("music/${names[n]}.mid")
+        audio.on(UiEvent.Music(52)) { null }
+        audio.on(UiEvent.Victory) { null }
+        assertContentEquals(game.read("music/docks.mid"), out.music, "senza combattere niente vittoria")
+        audio.combat(true)
+        assertContentEquals(song(GameAudio.COMBAT_SONG), out.music)
+        audio.on(UiEvent.Music(52)) { null }
+        assertContentEquals(song(GameAudio.COMBAT_SONG), out.music, "il brano degli script aspetta")
+        audio.on(UiEvent.Victory) { null }
+        assertContentEquals(song(GameAudio.FANFARE_SONG), out.music)
+        assertContentEquals(song(GameAudio.COMBAT_SONG), out.after, "poi di nuovo il combattimento")
+        audio.combat(false)
+        assertContentEquals(game.read("music/docks.mid"), out.music, "finito il combattimento torna quello degli script")
+        audio.death()
+        assertContentEquals(song(GameAudio.DEATH_SONG), out.music)
     }
 
     @Test

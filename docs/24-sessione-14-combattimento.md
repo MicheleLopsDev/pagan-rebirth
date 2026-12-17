@@ -194,5 +194,7 @@ La sessione 14 è finita nel codice. La prova del maintainer, una sola:
    - **F1**, scheda **Tasti**: ci sono C e la parte "In guardia".
 4. Dire all'assistente cosa non va come nel gioco.
 
+*Nota del 17 dicembre*: fino al blocco 2i-6a della sessione 15 i tasti C, F e G nella finestra non facevano niente (erano finiti per sbaglio nella gestione delle Opzioni); il doppio clic destro sull'Avatar e il doppio clic sinistro andavano. Conviene fare questa prova insieme a quella della sessione 15.
+
 Dopo: sessione 15 (morte e resurrezione dell'Avatar, magie del motore, esplosioni, bersaglio delle magie, filmato finale, salvataggio rapido, tasti che mancano).
 

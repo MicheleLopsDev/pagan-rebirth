@@ -135,6 +135,14 @@ fun WorldScreen(view: WorldView) {
                 .focusRequester(focus)
                 .focusable()
                 .onKeyEvent { event ->
+                    if (view.tombstone) {
+                        // La lapide della morte: un tasto qualsiasi la toglie, e viene il menu.
+                        if (event.type == KeyEventType.KeyDown) {
+                            view.closeTombstone()
+                            changed()
+                        }
+                        return@onKeyEvent true
+                    }
                     if (view.showing) {
                         // Un filmato o i titoli di coda: un tasto qualsiasi li salta.
                         if (event.type == KeyEventType.KeyDown) {
@@ -161,14 +169,7 @@ fun WorldScreen(view: WorldView) {
                     view.panel?.let { panel ->
                         // Con le Opzioni aperte i tasti vanno solo a loro.
                         if (event.type == KeyEventType.KeyDown) {
-                            val combatKey = when (event.key) {
-                        Key.C -> 'C'
-                        Key.F -> 'F'
-                        Key.G -> 'G'
-                        else -> null
-                    }
-                    if (combatKey != null && view.combatKey(combatKey)) return@onKeyEvent true
-                    val number = NUMBER_KEYS.indexOf(event.key)
+                            val number = NUMBER_KEYS.indexOf(event.key)
                             when {
                                 event.key == Key.DirectionUp || event.key == Key.W -> panel.step(-1)
                                 event.key == Key.DirectionDown || event.key == Key.S -> panel.step(1)
@@ -234,6 +235,13 @@ fun WorldScreen(view: WorldView) {
                         view.controls.jump()
                         return@onKeyEvent true
                     }
+                    val combatKey = when (event.key) {
+                        Key.C -> 'C'
+                        Key.F -> 'F'
+                        Key.G -> 'G'
+                        else -> null
+                    }
+                    if (combatKey != null && view.combatKey(combatKey)) return@onKeyEvent true
                     val number = NUMBER_KEYS.indexOf(event.key)
                     if (number >= 0 && view.asking) {
                         if (view.answer(number)) changed()
