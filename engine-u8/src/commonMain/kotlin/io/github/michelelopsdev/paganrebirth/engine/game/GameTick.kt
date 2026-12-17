@@ -153,6 +153,9 @@ class GameTick(
     /** La crescita accumulata di forza, destrezza e intelligenza dell'Avatar. */
     internal val growth = IntArray(3)
 
+    /** I punti verso il prossimo di forza (0), destrezza (1) o intelligenza (2), su [STAT_GROWTH] (docs/38). */
+    fun practice(stat: Int): Int = growth[stat]
+
     /** Le armi della tabella di U8.EXE (vuota: i numeri approssimati del fork, [weapon]). */
     var weapons: List<Weapon> = emptyList()
 

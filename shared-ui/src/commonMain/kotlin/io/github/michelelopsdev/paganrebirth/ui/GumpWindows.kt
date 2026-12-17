@@ -8,6 +8,8 @@ import io.github.michelelopsdev.paganrebirth.engine.data.MapItem
 import io.github.michelelopsdev.paganrebirth.engine.data.ShapeFamily
 import io.github.michelelopsdev.paganrebirth.engine.data.ShapeFlag
 import io.github.michelelopsdev.paganrebirth.engine.data.TypeFlags
+import io.github.michelelopsdev.paganrebirth.engine.game.STAT_GROWTH
+import io.github.michelelopsdev.paganrebirth.engine.game.STAT_MAX
 import io.github.michelelopsdev.paganrebirth.engine.render.FrameBuffer
 import io.github.michelelopsdev.paganrebirth.engine.render.GameFont
 import io.github.michelelopsdev.paganrebirth.engine.render.ScreenRect
@@ -270,6 +272,60 @@ class GumpWindows(
         }
     }
 
+    /**
+     * L'allenamento dell'Avatar (docs/38): i punti verso il prossimo di forza, intelligenza e destrezza (su
+     * [STAT_GROWTH]; pieno al massimo), o null con l'opzione spenta.
+     */
+    var practice: IntArray? = null
+
+    /** La riga di forza (0), intelligenza (1) o destrezza (2) della paperdoll dell'Avatar nel punto ([x], [y]), se in cima; null fuori. */
+    fun practiceRow(x: Int, y: Int): Int? = practiceAt(x, y)?.second
+
+    private fun practiceAt(x: Int, y: Int): Pair<Win, Int>? {
+        if (practice == null) return null
+        val top = wins.lastOrNull { w -> size(w.gump).let { (gw, gh) -> x - w.x in 0 until gw && y - w.y in 0 until gh } } ?: return null
+        if (top.gump != PAPERDOLL || top.item != AVATAR) return null
+        val row = Math.floorDiv(y - top.y - 23 + 4, 9)
+        return if (x - top.x in 88 until 158 && row in 0..2) top to row else null
+    }
+
+    /** Col puntatore nel punto ([x], [y]) su una riga dell'allenamento: sotto la paperdoll (o sopra) quanto manca e cosa la fa crescere. */
+    fun drawPracticeHint(target: FrameBuffer, x: Int, y: Int, s: Stats) {
+        val (w, row) = practiceAt(x, y) ?: return
+        val done = practice?.getOrNull(row) ?: return
+        val value = listOf(s.str, s.int, s.dex)[row]
+        val font = fonts(STAT_NAMES) ?: return
+        val name = PRACTICE_NAMES[row]
+        val first = if (value >= STAT_MAX) "$name $value: il massimo" else "$name $value: $done punti su $STAT_GROWTH per il ${value + 1}, prima con la fortuna"
+        val lines = listOf(font.render(listOf(first)), font.render(listOf(PRACTICE_HOW[row])))
+        val width = lines.maxOf { it.width }
+        val height = lines.sumOf { it.height + 2 }
+        val (_, gh) = size(w.gump)
+        val top = if (w.y + gh + 4 + height <= target.height) w.y + gh + 4 else maxOf(0, w.y - 4 - height)
+        val left = w.x.coerceIn(2, maxOf(2, target.width - width - 2))
+        TextPainter.shade(target, left - 2, top - 2, width + 4, height + 2)
+        var ly = top
+        for (l in lines) {
+            TextPainter.draw(target, l, left, ly)
+            ly += l.height + 2
+        }
+    }
+
+    /** Una barretta 8 x 5 dopo il numero: bordo e solco scuri, oro fin dove arriva [part] su [STAT_GROWTH], oro chiaro se è piena. */
+    private fun drawPracticeGauge(target: FrameBuffer, x0: Int, y0: Int, part: Int) {
+        val full = part >= STAT_GROWTH
+        val filled = (part.coerceIn(0, STAT_GROWTH) * (PRACTICE_W - 2) + STAT_GROWTH - 1) / STAT_GROWTH
+        for (dy in 0 until PRACTICE_H) for (dx in 0 until PRACTICE_W) {
+            val rim = dx == 0 || dy == 0 || dx == PRACTICE_W - 1 || dy == PRACTICE_H - 1
+            val c = when {
+                rim -> 0xFF201810.toInt()
+                dx - 1 < filled -> if (full) 0xFFFFE890.toInt() else 0xFFD0A030.toInt()
+                else -> 0xFF403020.toInt()
+            }
+            put(target, x0 + dx, y0 + dy, c)
+        }
+    }
+
     /** I numeri della paperdoll: i nomi finiscono ai due punti della finestra (x 122), i numeri centrati tra lì e il bordo. */
     private fun drawStats(target: FrameBuffer, w: Win, s: Stats) {
         val rows = listOf("STR" to s.str, "INT" to s.int, "DEX" to s.dex, "ARMR" to maxOf(s.armour, 0), "HITS" to maxOf(s.hits, 0), "MANA" to maxOf(s.mana, 0), "WGHT" to s.weight)
@@ -279,6 +335,9 @@ class GumpWindows(
             val mid = w.y + 23 + k * 9
             names?.render(listOf(name))?.let { TextPainter.draw(target, it, w.x + 122 - it.width, mid - it.height / 2) }
             values?.render(listOf(value.toString()))?.let { TextPainter.draw(target, it, w.x + 136 - it.width / 2, mid - it.height / 2) }
+        }
+        practice?.takeIf { w.item == AVATAR }?.forEachIndexed { k, part ->
+            drawPracticeGauge(target, w.x + PRACTICE_X, w.y + 23 + k * 9 - PRACTICE_H / 2, if (listOf(s.str, s.int, s.dex)[k] >= STAT_MAX) STAT_GROWTH else part)
         }
         gumps(STATS_BUTTON_SHAPE)?.draw(0, w.x + STATS_BUTTON[0], w.y + STATS_BUTTON[1], false, target)
     }
@@ -351,6 +410,17 @@ class GumpWindows(
 
         /** I caratteri dei nomi e dei numeri della paperdoll. */
         private const val STAT_NAMES = 0
+
+        /** L'allenamento (docs/38): dove e quanto è grande la barretta, i nomi e cosa fa crescere ogni riga. */
+        private const val PRACTICE_X = 146
+        private const val PRACTICE_W = 8
+        private const val PRACTICE_H = 5
+        private val PRACTICE_NAMES = listOf("Forza", "Intelligenza", "Destrezza")
+        private val PRACTICE_HOW = listOf(
+            "Cresce colpendo con le armi",
+            "Cresce con le magie, le letture e i rompicapi",
+            "Cresce attaccando e saltando",
+        )
         private const val STAT_VALUES = 12
 
         /** L'indicatore di vita e mana (U8GUMPS 33): barre da x 6 (vita) e 13 (mana), fondo a y 19, alte 14 piene, in questi colori. */

@@ -47,10 +47,10 @@ import io.github.michelelopsdev.paganrebirth.engine.world.worn
 const val REACH_STEP = 32
 
 /** Le caratteristiche crescono con l'uso fino a qui. */
-internal const val STAT_MAX = 25
+const val STAT_MAX = 25
 
 /** Punti d'uso che fanno crescere una caratteristica (prima, a caso, più ci si avvicina). */
-internal const val STAT_GROWTH = 650
+const val STAT_GROWTH = 650
 
 /** Un colpo così forte non fa barcollare l'Avatar, lo ferma soltanto; una caduta così non lo stordisce (ITEM.C). */
 internal const val HEAVY = 6

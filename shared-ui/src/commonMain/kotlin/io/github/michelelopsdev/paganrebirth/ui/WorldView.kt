@@ -254,6 +254,7 @@ class WorldView(
             OptionsPanel.Setting.BARK_SHADE -> on(o.barkShade)
             OptionsPanel.Setting.BARK_PACE -> PACE_NAMES[o.barkPace]
             OptionsPanel.Setting.HOVER -> HOVER_NAMES[o.hoverMode]
+            OptionsPanel.Setting.PRACTICE -> on(o.practice)
             OptionsPanel.Setting.TEXT_SIZE -> if (o.textSize == 2) "Grande" else "Originale"
             OptionsPanel.Setting.HIDDEN_KEYS -> on(o.hiddenKeys)
             OptionsPanel.Setting.RECALL_ABOVE -> if (o.recallAbove) "Sull'Avatar" else "Sull'oggetto"
@@ -308,6 +309,7 @@ class WorldView(
             OptionsPanel.Setting.MAP_FIXES -> o.copy(mapFixes = !o.mapFixes)
             OptionsPanel.Setting.BARK_SHADE -> o.copy(barkShade = !o.barkShade)
             OptionsPanel.Setting.TEXT_SIZE -> o.copy(textSize = 3 - o.textSize)
+            OptionsPanel.Setting.PRACTICE -> o.copy(practice = !o.practice)
             OptionsPanel.Setting.HOVER -> o.copy(hoverMode = (o.hoverMode + if (d < 0) -1 else 1).mod(HOVER_NAMES.size))
             OptionsPanel.Setting.BARK_PACE -> o.copy(barkPace = (o.barkPace + if (d < 0) -1 else 1).mod(PACE_NAMES.size))
             OptionsPanel.Setting.HIDDEN_KEYS -> o.copy(hiddenKeys = !o.hiddenKeys)
@@ -353,6 +355,7 @@ class WorldView(
         session.overlay.shaded = options.barkShade
         session.overlay.pace = options.barkPace
         session.overlay.textScale = options.textSize
+        session.showPractice = options.practice
         hoverShown = null // (il nome sotto il puntatore si rifà, nella misura scelta e nella partita di adesso)
         padInput.apply(options)
     }
@@ -566,7 +569,7 @@ class WorldView(
         // (Finestre, frasi e domande sono della mappa dove si gioca: guardando un'altra mappa non si mostrano.)
         live?.takeIf { !peeking }?.let { s ->
             s.viewSize = view.width to view.height
-            s.drawWindows(target)
+            s.drawWindows(target, hovering.point)
             s.overlay.draw(target) { id -> speakerRect(s, id, view) }
             carried?.let { drag -> drawCarried(target, s, drag, view) }
             s.slider?.draw(target, ::gump, ::font)

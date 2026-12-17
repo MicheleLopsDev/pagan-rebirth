@@ -355,10 +355,16 @@ class GameSession(
         return GumpWindows.Stats(st.str, st.int, st.dex, armour, st.hp, st.mana, weight)
     }
 
+    /** L'allenamento nella paperdoll dell'Avatar (opzione `allenamento`, docs/38). */
+    var showPractice = false
+
     /** Disegna le finestre e l'indicatore di vita e mana dell'Avatar. */
-    fun drawWindows(target: FrameBuffer) {
+    fun drawWindows(target: FrameBuffer, pointer: Pair<Int, Int>? = null) {
         val w = windows?.takeIf { !peeking } ?: return
+        // L'allenamento (docs/38): forza, intelligenza, destrezza; i punti del motore sono forza, destrezza, intelligenza.
+        w.practice = game?.takeIf { showPractice }?.let { g -> intArrayOf(g.practice(0), g.practice(2), g.practice(1)) }
         w.draw(target, world, ::paperdollStats)
+        if (pointer != null) paperdollStats(AVATAR)?.let { w.drawPracticeHint(target, pointer.first, pointer.second, it) }
         game?.stats?.get(AVATAR)?.let { w.drawGauge(target, it.hp, it.maxHp(), it.mana, it.maxMana(), data.colours) }
     }
 
