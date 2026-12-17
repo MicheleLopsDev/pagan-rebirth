@@ -48,3 +48,17 @@ Quello che non cambia, perché serve a non restare bloccati: nei menu, nelle Opz
 - `PadInput`: l'azione in gioco viene da `pad.act(b)`, la navigazione dei menu da `bind(b).nav`; `apply` passa `padActions`.
 - `GameOptions.padActions`: righe `pad_a` ... `pad_rt`; un valore sconosciuto resta quello di serie.
 - Test: `PadTest` (azione scelta, menu e Start invariati), `GameOptionsTest` (righe scritte e rilette).
+
+## Blocco 25-2 (fatto)
+
+- Opzioni, scheda Comandi: le righe **Tasto A** ... **Tasto RT** (il valore è il nome dell'azione; sinistra e destra la fanno girare) e **Tasti del pad di serie** (dice "Sì" quando lo schema è quello di serie, "Rimetti" altrimenti; premuta lo rimette). `OptionsPanel.PAD_BUTTONS` lega le righe ai tasti.
+- La scheda Pad dice che lo schema elencato è quello di serie e che i tasti si cambiano nella scheda Comandi.
+- `PadPlayTest`: Y messo su Salta o calcia salta e non apre lo zaino; con A su Chiudi, Start apre il menu e B torna indietro; di serie rimette tutto, anche nel pad. 460 test, prova completa 18 [OK].
+
+## Fine della sessione 25
+
+Prova per il maintainer (una sola, con la configurazione **finestra** o con la versione per il PC):
+
+1. Opzioni (F1 o Start, poi Opzioni), scheda **Comandi**, in fondo: le righe **Tasto A** ... **Tasto RT** mostrano lo schema di oggi. Cambia per esempio **Tasto Y** in *Salta o calcia*: in gioco Y salta (in guardia calcia).
+2. Nei menu A conferma e B torna indietro comunque, qualunque cosa facciano in gioco.
+3. Chiudendo e riaprendo il gioco lo schema resta. **Tasti del pad di serie** lo rimette com'era.

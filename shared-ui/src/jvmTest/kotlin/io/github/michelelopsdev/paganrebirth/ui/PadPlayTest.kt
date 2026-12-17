@@ -298,4 +298,28 @@ class PadPlayTest {
         view.frame()
         assertTrue(!view.controls.blockKey, "X lasciato: smette di parare")
     }
+
+    @Test
+    fun `nelle Opzioni Y diventa il salto, A nei menu conferma ancora, di serie rimette tutto`() {
+        val pad = FakePad()
+        val view = view(pad) ?: return
+        view.free()
+        view.tap(pad, Btn.A) // (si segue questo pad)
+        // Y: da Zaino, due passi avanti (Paperdoll, Salta o calcia).
+        repeat(2) { view.changeSetting(OptionsPanel.Setting.PAD_Y, 1, true) }
+        assertEquals(PadAction.JUMP, view.options.padActions[Btn.Y])
+        assertTrue(view.read(pad, Raw.Press(Btn.Y)).jump, "Y salta")
+        view.read(pad, Raw.Release(Btn.Y))
+        view.run(1f)
+        assertTrue(view.session.windows!!.items().isEmpty(), "e non apre lo zaino")
+        view.changeSetting(OptionsPanel.Setting.PAD_A, 1, true)
+        assertEquals(PadAction.CLOSE, view.options.padActions[Btn.A])
+        view.tap(pad, Btn.START)
+        assertTrue(view.menu.isOpen, "Start: il menu")
+        view.tap(pad, Btn.B)
+        assertTrue(!view.menu.isOpen, "B nel menu torna indietro come sempre")
+        view.changeSetting(OptionsPanel.Setting.PAD_RESET, 1, true)
+        assertEquals(DEFAULT_ACTIONS, view.options.padActions, "di serie")
+        assertEquals(DEFAULT_ACTIONS, view.padInput.pad.actions, "e il pad le usa")
+    }
 }

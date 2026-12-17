@@ -47,6 +47,15 @@ class OptionsPanel(private val fonts: (Int) -> GameFont?) {
         PAD_SPEED("Velocità del puntatore"),
         PAD_DEADZONE("Zona morta degli stick"),
         PAD_SWAP("Cammina con"),
+        PAD_A("Tasto A"),
+        PAD_B("Tasto B"),
+        PAD_X("Tasto X"),
+        PAD_Y("Tasto Y"),
+        PAD_LB("Tasto LB"),
+        PAD_RB("Tasto RB"),
+        PAD_LT("Tasto LT"),
+        PAD_RT("Tasto RT"),
+        PAD_RESET("Tasti del pad di serie"),
     }
 
     /** Quello che ha fatto il giocatore: cambia una riga di un passo ([wrap]: oltre la fine si ricomincia), o chiude. */
@@ -225,11 +234,17 @@ class OptionsPanel(private val fonts: (Int) -> GameFont?) {
     }
 
     companion object {
+        /** Le righe dei tasti del pad che si cambiano (docs/37). */
+        val PAD_BUTTONS: Map<Setting, Btn> = mapOf(
+            Setting.PAD_A to Btn.A, Setting.PAD_B to Btn.B, Setting.PAD_X to Btn.X, Setting.PAD_Y to Btn.Y,
+            Setting.PAD_LB to Btn.LB, Setting.PAD_RB to Btn.RB, Setting.PAD_LT to Btn.LT, Setting.PAD_RT to Btn.RT,
+        )
+
         val TABS = listOf("Grafica", "Suono", "Comandi", "Gioco", "Tasti", "Pad")
         val ON_TAB: List<List<Setting>> = listOf(
             listOf(Setting.ZOOM, Setting.FULLSCREEN, Setting.BRIGHTNESS, Setting.FILTER, Setting.LIGHTS, Setting.LAMP_SHADOWS, Setting.TURN_VIEW, Setting.STORM, Setting.ENEMY_HEALTH),
             listOf(Setting.MUSIC, Setting.VOLUME, Setting.EFFECTS, Setting.FOOTSTEPS, Setting.VOICES, Setting.AMBIENCE, Setting.FANFARE),
-            listOf(Setting.BUTTONS, Setting.PAD, Setting.PAD_SPEED, Setting.PAD_DEADZONE, Setting.PAD_SWAP, Setting.ROAD_KEYS),
+            listOf(Setting.BUTTONS, Setting.PAD, Setting.PAD_SPEED, Setting.PAD_DEADZONE, Setting.PAD_SWAP, Setting.ROAD_KEYS) + PAD_BUTTONS.keys + Setting.PAD_RESET,
             listOf(Setting.CLIMBING, Setting.LANGUAGE, Setting.NOTICE_FAR, Setting.TALK_TRUCE, Setting.MAP_FIXES, Setting.BARK_SHADE, Setting.BARK_PACE, Setting.HOVER, Setting.TEXT_SIZE),
         )
         const val KEYS_TAB = 4
@@ -300,7 +315,8 @@ class OptionsPanel(private val fonts: (Int) -> GameFont?) {
             "B, Start, Back" to "indietro",
             "Croce" to "risposte, valori, pagine",
             "LB, RB" to "scheda delle Opzioni",
-            "" to "Le voci del pad: scheda Comandi",
+            "" to "Lo schema di serie: i tasti",
+            "" to "si cambiano nella scheda Comandi",
         )
 
         private const val TITLE = "Opzioni"

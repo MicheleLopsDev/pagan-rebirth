@@ -258,6 +258,9 @@ class WorldView(
             OptionsPanel.Setting.PAD_SPEED -> (kotlin.math.round(o.padSpeed * 10) / 10f).toString()
             OptionsPanel.Setting.PAD_DEADZONE -> (kotlin.math.round(o.padDeadzone * 100) / 100f).toString()
             OptionsPanel.Setting.PAD_SWAP -> if (o.padSwap) "Stick destro" else "Stick sinistro"
+            OptionsPanel.Setting.PAD_RESET -> if (o.padActions == DEFAULT_ACTIONS) "Sì" else "Rimetti"
+            OptionsPanel.Setting.PAD_A, OptionsPanel.Setting.PAD_B, OptionsPanel.Setting.PAD_X, OptionsPanel.Setting.PAD_Y,
+            OptionsPanel.Setting.PAD_LB, OptionsPanel.Setting.PAD_RB, OptionsPanel.Setting.PAD_LT, OptionsPanel.Setting.PAD_RT -> OptionsPanel.PAD_BUTTONS.getValue(s).let { b -> (o.padActions[b] ?: DEFAULT_ACTIONS.getValue(b)).label }
         }
     }
 
@@ -307,6 +310,13 @@ class WorldView(
             OptionsPanel.Setting.PAD_SPEED -> o.copy(padSpeed = by(o.padSpeed, 0.1f, 0.1f, 1f))
             OptionsPanel.Setting.PAD_DEADZONE -> o.copy(padDeadzone = by(o.padDeadzone, 0.05f, 0.05f, 0.5f))
             OptionsPanel.Setting.PAD_SWAP -> o.copy(padSwap = !o.padSwap)
+            OptionsPanel.Setting.PAD_RESET -> o.copy(padActions = DEFAULT_ACTIONS)
+            OptionsPanel.Setting.PAD_A, OptionsPanel.Setting.PAD_B, OptionsPanel.Setting.PAD_X, OptionsPanel.Setting.PAD_Y,
+            OptionsPanel.Setting.PAD_LB, OptionsPanel.Setting.PAD_RB, OptionsPanel.Setting.PAD_LT, OptionsPanel.Setting.PAD_RT -> OptionsPanel.PAD_BUTTONS.getValue(s).let { b ->
+                val now = o.padActions[b] ?: DEFAULT_ACTIONS.getValue(b)
+                val next = PadAction.entries[(now.ordinal + if (d < 0) -1 else 1).mod(PadAction.entries.size)]
+                o.copy(padActions = o.padActions + (b to next))
+            }
         }
         changeOptions(next)
     }
