@@ -50,4 +50,29 @@ class NewGameTest {
         assertTrue(!again.menu.isOpen)
         assertEquals("Michele", again.session.avatarName)
     }
+
+    private class Memory : SaveFolder {
+        val files = HashMap<String, ByteArray>()
+        override fun exists(name: String) = name in files
+        override fun read(name: String) = files[name]
+        override fun write(name: String, bytes: ByteArray) {
+            files[name] = bytes
+        }
+    }
+
+    @Test
+    fun `con un salvataggio all'avvio si sceglie dal diario`() {
+        if (!folder.resolve("catalog.json").isFile || !folder.resolve("films/intro.json").isFile) return
+        val game = (ExtractedGame.open { folder.resolve(it).takeIf(File::isFile)?.readBytes() } as Opening.Ready).game
+        val saves = Memory()
+        assertNotNull(WorldView(game, askName = true, saves = saves).film, "senza salvataggi il filmato")
+        SaveSlots(saves).write(3, "Prova", assertNotNull(WorldView(game).session.snapshot()))
+        val view = WorldView(game, askName = true, saves = saves)
+        assertNull(view.film, "con un salvataggio niente filmato")
+        assertEquals(MenuBook.Page.READ, view.menu.page, "il diario per caricare")
+        // Chiuso senza scegliere: la partita nuova, con il filmato.
+        view.escape()
+        if (view.menu.isOpen) view.escape()
+        assertNotNull(view.film, "chiuso il diario parte la partita nuova")
+    }
 }

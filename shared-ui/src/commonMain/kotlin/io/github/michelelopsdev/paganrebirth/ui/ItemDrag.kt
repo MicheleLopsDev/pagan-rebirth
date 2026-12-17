@@ -5,6 +5,7 @@ import io.github.michelelopsdev.paganrebirth.engine.game.DropKind
 import io.github.michelelopsdev.paganrebirth.engine.game.Place
 import io.github.michelelopsdev.paganrebirth.engine.game.canMerge
 import io.github.michelelopsdev.paganrebirth.engine.game.canPickUp
+import io.github.michelelopsdev.paganrebirth.engine.game.CANT_MOVE
 import io.github.michelelopsdev.paganrebirth.engine.game.dropKind
 import io.github.michelelopsdev.paganrebirth.engine.game.backpack
 import io.github.michelelopsdev.paganrebirth.engine.game.equip
@@ -170,7 +171,8 @@ class ItemDrag private constructor(val id: Int, private val grabX: Int, private 
                 }
             }
             val at = origin ?: return null to null
-            game.canPickUp(id)?.let { return null to it }
+            // (Il pavimento e le cose fisse non si trascinano e basta, senza avviso: docs/35.)
+            game.canPickUp(id)?.let { return null to it.takeIf { why -> why != CANT_MOVE } }
             return ItemDrag(id, bx - at.first, by - at.second) to null
         }
     }

@@ -1,14 +1,18 @@
 package io.github.michelelopsdev.paganrebirth.desktop
 
+import androidx.compose.ui.unit.DpSize
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.Window
 import androidx.compose.ui.window.WindowPlacement
+import androidx.compose.ui.window.WindowPosition
+import androidx.compose.ui.window.WindowState
 import androidx.compose.ui.window.application
 import androidx.compose.ui.window.rememberWindowState
 import io.github.michelelopsdev.paganrebirth.content.ExtractedGame
 import io.github.michelelopsdev.paganrebirth.engine.EngineInfo
 import io.github.michelelopsdev.paganrebirth.ui.FileSaveFolder
 import io.github.michelelopsdev.paganrebirth.ui.PaganApp
+import io.github.michelelopsdev.paganrebirth.ui.WindowPlace
 import java.io.File
 import java.io.OutputStream
 import java.io.PrintStream
@@ -24,19 +28,48 @@ fun main(args: Array<String>) {
     if (args.firstOrNull()?.startsWith("--") == true) return extract(args, home)
     val folder = (System.getProperty("u8.extracted.dir")?.let(::File) ?: File(home ?: File("."), "games/u8/estratto")).absoluteFile
     val opening = ExtractedGame.open { path -> folder.resolve(path).takeIf(File::isFile)?.readBytes() }
+    // La finestra torna com'era all'ultima uscita (docs/35).
+    val placeFile = folder.parentFile.resolve(WindowPlace.FILE)
+    val place = WindowPlace.parse(placeFile.takeIf(File::isFile)?.readText())
     application {
-        val state = rememberWindowState(width = 1280.dp, height = 800.dp)
-        Window(onCloseRequest = ::exitApplication, title = EngineInfo.NAME, state = state) {
+        val state = rememberWindowState(
+            placement = if (place.maximized) WindowPlacement.Maximized else WindowPlacement.Floating,
+            position = if (place.x != null && place.y != null) WindowPosition(place.x!!.dp, place.y!!.dp) else WindowPosition.PlatformDefault,
+            size = DpSize(place.width.dp, place.height.dp),
+        )
+        fun quit() {
+            runCatching { placeFile.writeText(placeOf(state, place).toText()) }
+            exitApplication()
+        }
+        Window(onCloseRequest = ::quit, title = EngineInfo.NAME, state = state) {
             PaganApp(
                 opening,
                 folder.path,
-                onQuit = ::exitApplication,
+                onQuit = ::quit,
                 saves = FileSaveFolder(folder.parentFile.resolve("salvataggi")),
                 optionsFolder = FileSaveFolder(folder.parentFile),
                 onFullscreen = { on -> state.placement = if (on) WindowPlacement.Fullscreen else WindowPlacement.Floating },
                 extractHint = if (home != null) "estrai.bat (su Linux estrai.sh) con la cartella del gioco" else "la configurazione \"estrai tutto\"",
             )
         }
+    }
+}
+
+/**
+ * Come sta la finestra adesso: massimizzata si tengono le misure di prima (quelle che riprende rimpicciolita); a
+ * schermo intero (l'opzione) tutto come prima.
+ */
+private fun placeOf(state: WindowState, before: WindowPlace): WindowPlace = when (state.placement) {
+    WindowPlacement.Maximized -> before.copy(maximized = true)
+    WindowPlacement.Fullscreen -> before
+    WindowPlacement.Floating -> {
+        val at = state.position
+        WindowPlace(
+            x = if (at.isSpecified) at.x.value.toInt() else null,
+            y = if (at.isSpecified) at.y.value.toInt() else null,
+            width = state.size.width.value.toInt(),
+            height = state.size.height.value.toInt(),
+        )
     }
 }
 

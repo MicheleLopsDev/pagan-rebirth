@@ -157,7 +157,7 @@ class DraggingTest {
     }
 
     @Test
-    fun `una cosa che non si sposta resta dov e e lo dice`() {
+    fun `una cosa che non si sposta resta dov e senza avvisi`() {
         val view = view() ?: return
         val g = view.session.game!!
         val w = view.session.world
@@ -165,11 +165,11 @@ class DraggingTest {
         val fixed = w.area(a.x, a.y, 300).filter { it >= 256 && g.canPickUp(it) == "You can't move that." }
             .firstNotNullOf { id -> runCatching { id to view.onMap(id) }.getOrNull() }
         val was = w.get(fixed.first)
-        assertTrue(view.grab(view.windowPoint(fixed.second).first, view.windowPoint(fixed.second).second))
+        view.grab(view.windowPoint(fixed.second).first, view.windowPoint(fixed.second).second)
         assertNull(view.carried)
         view.release()
         assertEquals(was, w.get(fixed.first))
-        assertTrue(view.session.overlay.showingNotice, "l'avviso in alto")
+        assertTrue(!view.session.overlay.showingNotice, "nessun avviso: si stava solo guardando (docs/35)")
     }
 
     private companion object {

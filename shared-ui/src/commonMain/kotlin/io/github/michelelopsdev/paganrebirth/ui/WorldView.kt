@@ -87,6 +87,11 @@ class WorldView(
 
     /** Le barre della salute dei nemici (docs/33); prima di start(), che le azzera. */
     private val healthBars = HealthBars()
+    /** La prima partenza del programma (solo allora si propone il diario). */
+    private var firstStart = true
+
+    /** Il diario dell'avvio è aperto: chiuso senza scegliere, comincia la partita nuova. */
+    private var choosing = false
     private val clockStart = TimeSource.Monotonic.markNow()
     private fun nowMs(): Long = clockStart.elapsedNow().inWholeMilliseconds
     private var gammaTable: IntArray? = options.gammaTable()
@@ -989,7 +994,14 @@ class WorldView(
         when (a) {
             MenuBook.Action.Quit -> onQuit()
             is MenuBook.Action.Save -> save(a.slot, a.description)
-            is MenuBook.Action.Load -> load(a.slot)
+            is MenuBook.Action.Load -> {
+                choosing = false
+                load(a.slot)
+            }
+            MenuBook.Action.Close -> if (choosing) {
+                choosing = false
+                if (session.needsName) beginNewGame()
+            }
             MenuBook.Action.Intro -> playFilm(INTRO, FilmPlayer.After.MENU)
             MenuBook.Action.Credits -> rollCredits()
             MenuBook.Action.Options -> openOptions(fromMenu = true)
@@ -1192,9 +1204,23 @@ class WorldView(
         applyOptions()
         menu.avatar = session.avatarName
         refreshView()
-        // La partita nuova aspetta che l'Avatar abbia un nome: prima il filmato, poi "Give thy name:".
-        if (askName && session.needsName && !playFilm(INTRO, FilmPlayer.After.NAME)) menu.open(MenuBook.Page.NAME)
+        if (!askName || !session.needsName) return
+        // All'apertura, con dei salvataggi nel diario, prima si sceglie: un salvataggio o "The Beginning..." (docs/35).
+        if (firstStart && slots?.list()?.any { it.slot > 0 && it.exists } == true) {
+            firstStart = false
+            choosing = true
+            menu.open(MenuBook.Page.READ)
+            return
+        }
+        firstStart = false
+        beginNewGame()
     }
+
+    /** La partita nuova aspetta che l'Avatar abbia un nome: prima il filmato, poi "Give thy name:". */
+    private fun beginNewGame() {
+        if (!playFilm(INTRO, FilmPlayer.After.NAME)) menu.open(MenuBook.Page.NAME)
+    }
+
 
     /** Rifà disegno e limiti per il mondo che la sessione mostra adesso, con la vista sull'Avatar se c'è. */
     private fun refreshView() {

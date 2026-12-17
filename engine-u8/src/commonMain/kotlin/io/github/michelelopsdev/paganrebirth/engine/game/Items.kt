@@ -44,6 +44,9 @@ const val REACH = 160
 /** Chi è così vicino all'Avatar (su un asse o l'altro) vede cosa prende (ScummVM). */
 private const val SEEN_FROM = 640
 
+/** Il motivo per cui non si prende una cosa che non si sposta (fissa, senza peso, un uovo, un corpo sotto l'Avatar). */
+const val CANT_MOVE = "You can't move that."
+
 /** La gravità delle cose lanciate. */
 private const val THROW_GRAVITY = 4
 
@@ -548,9 +551,9 @@ fun GameTick.canPickUp(id: Int): String? {
     // sotto l'Avatar (preDragItem di WORLD.C); i vivi per niente.)
     val dead = e.traits.actor && id != AVATAR && stats[id]?.dead == true
     val movable = dead || (!e.traits.actor && e.origin == Origin.MOVABLE)
-    if (!movable || e.traits.egg || tf.has(ShapeFlag.FIXED) || tf.weight == 0) return "You can't move that."
+    if (!movable || e.traits.egg || tf.has(ShapeFlag.FIXED) || tf.weight == 0) return CANT_MOVE
     val a = w.index(AVATAR)?.let { w.entry(it).bounds() }
-    if (dead && a != null && e.bounds().overlapsXy(a) && e.bounds().z1 <= a.z0) return "You can't move that."
+    if (dead && a != null && e.bounds().overlapsXy(a) && e.bounds().z1 <= a.z0) return CANT_MOVE
     if (!withinReach(id)) return "You can't reach that."
     return null
 }
