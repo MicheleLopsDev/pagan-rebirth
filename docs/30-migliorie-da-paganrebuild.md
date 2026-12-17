@@ -16,7 +16,7 @@ Le misure (righe del Rust) servono solo a dare un'idea della fatica; il porting 
 
 ## 2. Le altre, dalla più semplice
 
-Le #4-#8 sono **fatte** nella [sessione 21](33-sessione-21-migliorie-piccole.md); le #9-#10 nella [sessione 22](34-sessione-22-correzioni-e-chiavi.md); la #14 e la #20 nella [sessione 24](36-sessione-24-sotto-il-puntatore.md) (erano anche nella lista dei problemi del maintainer); le #12, #15 e #16 sono nella [sessione 26](38-sessione-26-avatar-allenamento-sonno.md), la #13 va con la #26.
+Le #4-#8 sono **fatte** nella [sessione 21](33-sessione-21-migliorie-piccole.md); le #9-#10 nella [sessione 22](34-sessione-22-correzioni-e-chiavi.md); la #14 e la #20 nella [sessione 24](36-sessione-24-sotto-il-puntatore.md) (erano anche nella lista dei problemi del maintainer); le #12, #15 e #16 sono nella [sessione 26](38-sessione-26-avatar-allenamento-sonno.md), la #13 va con la #26; la #17 e la #19 nella [sessione 27](39-sessione-27-mostri-fiamme-sentiero.md).
 
 | # | Miglioria | Cosa fa | Nel riferimento |
 | --- | --- | --- | --- |

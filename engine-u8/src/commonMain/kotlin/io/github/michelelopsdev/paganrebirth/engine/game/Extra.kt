@@ -48,6 +48,7 @@ fun GameTick.extra(print: Long): String {
     for ((id, f) in fights.entries.filter { it.value.changeling }.sortedBy { it.key }) {
         sb.append("changeling $id ${f.morph.ordinal} ${f.cloneWait} ${f.treeWait}\n")
     }
+    for (line in pathLines()) sb.append(line).append('\n')
     for (line in restoredLines) sb.append(line).append('\n')
     return sb.toString()
 }
@@ -61,6 +62,7 @@ fun GameTick.applyExtra(text: String, print: Long): Boolean {
     if (!lines.hasNext() || lines.next() != Extra.HEADER) return false
     val ours = lines.hasNext() && lines.next() == "save ${Extra.hex(print)}"
     restoredLines.clear()
+    if (ours) revealedPath.clear()
     for (line in lines) {
         val w = line.trim().split(Regex("\\s+"))
         val key = w.firstOrNull().orEmpty()
@@ -82,6 +84,8 @@ fun GameTick.applyExtra(text: String, print: Long): Boolean {
         when {
             key == "growth" && n.size == 3 -> for (k in 0..2) growth[k] = n[k]
             key == "recovery" && n.size == 2 -> recovery = Recovery(n[0], n[1])
+            // (Già mostrate: il conto dei tick ricomincia caricando, quindi "da prima di adesso".)
+            key == "path" && n.size == 3 -> revealedPath.getOrPut(n[0]) { HashMap() }[n[1]] = tick - PathReveal.FADE_TICKS
             key == "target" && n.size == 3 && world.get(n[0]) != null -> world.restoreTarget(n[0], Target(n[1], n[2]))
             key == "changeling" && n.size == 4 && world.get(n[0]) != null -> {
                 val id = n[0]

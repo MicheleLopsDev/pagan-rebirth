@@ -140,7 +140,7 @@ private fun GameTick.fling(id: Int, at: Place.Map, l: Lifted) {
     val ax = aim(at.x)
     val ay = aim(at.y)
     faceSpot(at.x, at.y)
-    val v = Geom.missile(from, Triple(ax, ay, at.z), speed, THROW_GRAVITY)
+    val v = Geom.missile(from, Triple(ax, ay, throwTarget(ax, ay, at.z)), speed, THROW_GRAVITY)
     hurl(id, v.vx, v.vy, v.vz, THROW_GRAVITY, null)
 }
 
@@ -351,6 +351,7 @@ private fun GameTick.setDown(id: Int, l: Lifted) {
     for (o in l.resting) fall(o)
     trigger(id, UsecodeEvent.JUST_MOVED)
     if (world.root(id) == AVATAR) world.own(id)
+    if (to != null) pathLanding(id)
 }
 
 /** I tipi di reagente che si uniscono anche con fotogrammi diversi (negromanzia 395, stregoneria 398). */

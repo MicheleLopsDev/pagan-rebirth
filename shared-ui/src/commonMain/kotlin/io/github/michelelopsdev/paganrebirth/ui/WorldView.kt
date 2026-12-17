@@ -99,6 +99,10 @@ class WorldView(
     /** Il contorno dell'Avatar quando qualcosa lo copre (docs/38). */
     private val avatarOutline = AvatarOutline()
 
+    /** Quanti pixel del sentiero invisibile ha colorato l'ultima immagine (docs/39; per le prove). */
+    internal var shadedPath = 0
+        private set
+
     /** Quanti pixel del contorno dell'Avatar ha disegnato l'ultima immagine (per le prove). */
     var outlinedPixels = 0
         private set
@@ -359,6 +363,7 @@ class WorldView(
         session.game?.let { it.noticeFar = options.noticeFar; it.talkTruce = options.talkTruce; it.mapFixes = options.mapFixes }
         session.game?.monsterFade = options.monsterFade
         session.game?.world?.avoidFlames = options.avoidFlames
+        session.game?.pathReveal = options.pathReveal
         // (Le mappe già caricate restano come sono: la correzione vale per quelle caricate da adesso.)
         game.mapFixes = options.mapFixes
         session.recallAbove = options.recallAbove
@@ -557,9 +562,12 @@ class WorldView(
         val keysGame = live?.game?.takeIf { options.hiddenKeys && xf == null && !peeking }
         // (Il contorno dell'Avatar, docs/38: non girata, solo dove si gioca.)
         val outlineGame = live?.game?.takeIf { options.avatarOutline > 0 && xf == null && !peeking }
-        val marked = lit || foes.isNotEmpty() || pointing != null || keysGame != null || outlineGame != null
+        // (Il sentiero invisibile mostrato, docs/39: non girata, solo dove si gioca e se ce n'è sulla mappa.)
+        val pathGame = live?.game?.takeIf { g -> options.pathReveal && xf == null && !peeking && g.revealedPath[g.world.map]?.isNotEmpty() == true }
+        val marked = lit || foes.isNotEmpty() || pointing != null || keysGame != null || outlineGame != null || pathGame != null
         if (xf == null) painter.paint(view, target, cutaway, if (marked) marks else null)
         else turnRenderer.render(target, xf, scene, cutaway, ::personFrame, marks)
+        shadedPath = pathGame?.let { PathShade.draw(target, view, marks, it) } ?: 0
         if (lit) live?.let { light(target, view, it, xf) }
         if (play != null && foes.isNotEmpty()) {
             val w = play.world

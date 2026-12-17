@@ -105,6 +105,10 @@ class GameTick(
     var monsterFade = false
     internal val fadeIns = HashMap<Int, Int>()
 
+    /** Il sentiero invisibile (docs/39): con [pathReveal] le mattonelle toccate, per mappa, col tick in cui si sono mostrate. */
+    var pathReveal = false
+    val revealedPath = HashMap<Int, HashMap<Int, Int>>()
+
     /** Correzioni delle mappe (docs/34): la fila di pavimento che l'uovo delle catacombe lascia scoperta. */
     var mapFixes = false
 

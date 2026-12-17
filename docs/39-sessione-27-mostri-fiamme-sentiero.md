@@ -46,3 +46,20 @@ Senza finestra (le prove col fork) le tre opzioni sono spente: le tracce restano
 - `frameStep` (a terra e nell'aria) rifiuta quel passo: il pathfinder gira intorno, i passi delle camminate (`walkFits`) non si fanno.
 - `WorldView` collega l'opzione **Evitare le fiamme**.
 - `RealFlamesTest` (mappa 3): con l'opzione il passo nel fuoco non si fa, senza si fa; l'Avatar ci passa; la strada di là dal fuoco c'è ed è più lunga di quella dritta.
+
+## Blocco 27-3 (fatto)
+
+- Motore `game/PathReveal.kt`: `GameTick.pathReveal` e `revealedPath` (mappa -> mattonella -> tick); `pathLanding(id)` (una cosa sotto una mattonella sale sopra, poi `pathHit` mostra lei e le vicine, di là da un buco quella dopo), chiamata quando una cosa lanciata atterra (`Gravity`) e quando il giocatore la posa (`Items.setDown`); `throwTarget` fa mirare il lancio alla mattonella sopra il punto.
+- File accanto al salvataggio: una riga `path mappa id tick` per mattonella; rileggendo le mattonelle sono già mostrate.
+- `shared-ui/PathShade.kt`: il rombo di ogni mattonella mostrata colorato solo sui pixel di quello che sta sotto e dietro di lei, verso la pietra (70, 58, 50) per 0,55 e il bordo (235, 205, 150) per 0,6, per la forza della comparsa (20 tick). Non girata. `WorldView` collega l'opzione **Sentiero invisibile**.
+- Non fatto dal riferimento: col puntatore sopra una mattonella mostrata si indica ancora la lava sotto (per posare una cosa sul sentiero la si posa sulla lava, e sale sopra da sola).
+- Test: `RealPathRevealTest` (mappa 47: una chiave sotto una mattonella sale e mostra il pezzo di sentiero, spenta niente, il lancio mira alla mattonella, il file accanto al salvataggio), `PathShadeTest` (una mattonella mostrata colora il pavimento sotto di lei, spenta no). 476 test, prova completa 18 [OK].
+
+## Fine della sessione 27
+
+Per la prova del maintainer (dalla versione completa o da Android Studio):
+
+1. **Prova completa**: deve dare 18 [OK].
+2. **Mostri che appaiono piano**: dove un uovo fa uscire una creatura (per esempio gli scheletri delle catacombe), la creatura compare piano in meno di un secondo invece che di colpo. Spegnendo l'opzione (Opzioni, scheda Gioco, *Mostri che appaiono piano*) compare di colpo come nell'originale.
+3. **Fuggire dalle fiamme**: con un anello o un campo di fuoco (magia) vicino a qualcuno, le persone e le creature non ci camminano dentro ma girano intorno; l'Avatar ci passa se lo si manda. Opzione *Evitare le fiamme*.
+4. **Sentiero invisibile**: sul piano della terra, lanciando una cosa verso la lava dove passa il sentiero, la cosa si ferma sul sentiero e intorno a lei compaiono piano le mattonelle (pietra scura col bordo chiaro); restano dopo un salvataggio e un caricamento. Opzione *Sentiero invisibile*.

@@ -129,6 +129,7 @@ internal fun GameTick.fly() {
     }
     for ((id, height, pids) in landed) {
         landed(id, height)
+        pathLanding(id) // (il sentiero invisibile, docs/39: spento senza finestra)
         for (p in pids) vm.finish(p, 0)
     }
 }
