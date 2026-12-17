@@ -88,3 +88,11 @@ Le due opzioni stanno in `GameTick` (`noticeFar`, `talkTruce`), **spente nel mot
 - `GameOptions`: `tasti_strade` (spenta), `fanfara` (accesa), `tempesta` (0-2, di serie 1); nel pannello **Tempesta** (Grafica: Originale, Leggera, Nessuna), **Fanfara della vittoria** (Suono), **Tasti lungo le strade** (Comandi).
 - `Controls.roadKeys`: la direzione dei tasti più un ottavo; mouse e pad non cambiano. `GameAudio.fanfare()` non suona con l'opzione spenta. `WorldView.applyOptions` passa tempesta e tasti.
 - Test: `FadeTest` (tempesta leggera, `shown`, `restyle`), `ControlsTest` (tasti lungo le strade), `GameAudioTest` (fanfara spenta), `GameOptionsTest` (le tre chiavi si rileggono).
+
+## Blocco 21-2 (fatto)
+
+- Motore: `GameTick.foesOfAvatar()` (in `Fight.kt`): chi combatte da solo contro l'Avatar, vivo e non travestito da albero.
+- `shared-ui/HealthBars.kt`: porting di `draw_health_bars` e `health_bar_colour`. I pixel di ogni creatura si contano in una passata sola sugli `ids` dei `PaintMarks` (almeno 6 per avere la barra); salute piena tenuta per creatura (almeno la minima della specie), azzerata a ogni partita nuova o caricata.
+- `WorldView.drawWorld`: con l'opzione accesa, non girata e con dei nemici, il pittore scrive i segni anche a luci spente; le barre si disegnano dopo le luci e prima delle finestre.
+- Opzione **Salute dei nemici** (Grafica, `salute_nemici`, accesa).
+- Test: `HealthBarTest` (una guardia contro l'Avatar ha la barra; ferita si accorcia; con l'opzione spenta niente). Schermata `salute-dei-nemici.png` nei file del progetto.

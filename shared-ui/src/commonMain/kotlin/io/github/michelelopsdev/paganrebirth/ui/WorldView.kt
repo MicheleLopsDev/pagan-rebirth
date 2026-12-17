@@ -7,6 +7,8 @@ import io.github.michelelopsdev.paganrebirth.engine.game.WorldAt
 import io.github.michelelopsdev.paganrebirth.engine.game.applyExtra
 import io.github.michelelopsdev.paganrebirth.engine.game.backpack
 import io.github.michelelopsdev.paganrebirth.engine.game.extra
+import io.github.michelelopsdev.paganrebirth.engine.game.foesOfAvatar
+import io.github.michelelopsdev.paganrebirth.engine.world.Monsters
 import io.github.michelelopsdev.paganrebirth.engine.light.LightFinder
 import io.github.michelelopsdev.paganrebirth.engine.light.Lighting
 import io.github.michelelopsdev.paganrebirth.engine.light.Look
@@ -82,6 +84,9 @@ class WorldView(
 
     /** Il giro della vista (docs/32) e l'orologio in millisecondi che lo anima. */
     val turn = TurnView()
+
+    /** Le barre della salute dei nemici (docs/33); prima di start(), che le azzera. */
+    private val healthBars = HealthBars()
     private val clockStart = TimeSource.Monotonic.markNow()
     private fun nowMs(): Long = clockStart.elapsedNow().inWholeMilliseconds
     private var gammaTable: IntArray? = options.gammaTable()
@@ -215,6 +220,7 @@ class WorldView(
             OptionsPanel.Setting.LAMP_SHADOWS -> on(o.lampShadows)
             OptionsPanel.Setting.TURN_VIEW -> on(o.turnView)
             OptionsPanel.Setting.STORM -> STORM_NAMES[o.storm]
+            OptionsPanel.Setting.ENEMY_HEALTH -> on(o.enemyHealth)
             OptionsPanel.Setting.FANFARE -> on(o.fanfare)
             OptionsPanel.Setting.ROAD_KEYS -> on(o.roadKeys)
             OptionsPanel.Setting.MUSIC -> on(o.music)
@@ -256,6 +262,7 @@ class WorldView(
             OptionsPanel.Setting.TURN_VIEW -> o.copy(turnView = !o.turnView)
             OptionsPanel.Setting.STORM -> o.copy(storm = (o.storm + if (d < 0) -1 else 1).mod(STORM_NAMES.size))
             OptionsPanel.Setting.FANFARE -> o.copy(fanfare = !o.fanfare)
+            OptionsPanel.Setting.ENEMY_HEALTH -> o.copy(enemyHealth = !o.enemyHealth)
             OptionsPanel.Setting.ROAD_KEYS -> o.copy(roadKeys = !o.roadKeys)
             OptionsPanel.Setting.MUSIC -> o.copy(music = !o.music)
             OptionsPanel.Setting.VOLUME -> o.copy(volume = by(o.volume, 0.05f, 0f, 1f))
@@ -462,9 +469,16 @@ class WorldView(
         turned = xf
         // (Le luci sono della mappa dove si gioca: guardando un'altra mappa no.)
         val lit = options.lights && !peeking && live != null
-        if (xf == null) painter.paint(view, target, cutaway, if (lit) marks else null)
+        // (Le barre della salute dei nemici: non girata, come nel riferimento; servono i segni per vedere chi si vede.)
+        val play = live?.game?.takeIf { options.enemyHealth && xf == null && !peeking }
+        val foes = play?.foesOfAvatar()?.toSet().orEmpty()
+        if (xf == null) painter.paint(view, target, cutaway, if (lit || foes.isNotEmpty()) marks else null)
         else turnRenderer.render(target, xf, scene, cutaway, ::personFrame, marks)
         if (lit) live?.let { light(target, view, it, xf) }
+        if (play != null && foes.isNotEmpty()) {
+            val w = play.world
+            healthBars.draw(target, marks, foes, w::id, { play.stats[it]?.hp ?: 0 }, { id -> w.get(id)?.let { Monsters[it.shape]?.hp?.first } ?: 0 })
+        }
         // (Finestre, frasi e domande sono della mappa dove si gioca: guardando un'altra mappa non si mostrano.)
         live?.takeIf { !peeking }?.let { s ->
             s.viewSize = view.width to view.height
@@ -1159,6 +1173,7 @@ class WorldView(
     /** Comincia la partita di [game] sulla mappa dell'Avatar (o sulla prima mappa piena). */
     private fun start() {
         controls.release()
+        healthBars.reset()
         audio?.stopAll()
         val overlay = ScriptOverlay({ fonts.getOrPut(it) { game.font(it, decode) } }, { gumps.getOrPut(it) { game.gump(it, decode) } }, ::tr)
         val windows = GumpWindows(game.typeFlags, { gumps.getOrPut(it) { game.gump(it, decode) } }, ::sheet, game::gumpArea) { fonts.getOrPut(it) { game.font(it, decode) } }

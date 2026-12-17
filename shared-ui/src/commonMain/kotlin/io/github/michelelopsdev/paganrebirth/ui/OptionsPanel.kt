@@ -24,6 +24,7 @@ class OptionsPanel(private val fonts: (Int) -> GameFont?) {
         LAMP_SHADOWS("Ombre delle lampade"),
         TURN_VIEW("Vista ruotabile"),
         STORM("Tempesta"),
+        ENEMY_HEALTH("Salute dei nemici"),
         MUSIC("Musica"),
         VOLUME("Volume"),
         EFFECTS("Effetti sonori"),
@@ -219,7 +220,7 @@ class OptionsPanel(private val fonts: (Int) -> GameFont?) {
     companion object {
         val TABS = listOf("Grafica", "Suono", "Comandi", "Gioco", "Tasti", "Pad")
         val ON_TAB: List<List<Setting>> = listOf(
-            listOf(Setting.ZOOM, Setting.FULLSCREEN, Setting.BRIGHTNESS, Setting.FILTER, Setting.LIGHTS, Setting.LAMP_SHADOWS, Setting.TURN_VIEW, Setting.STORM),
+            listOf(Setting.ZOOM, Setting.FULLSCREEN, Setting.BRIGHTNESS, Setting.FILTER, Setting.LIGHTS, Setting.LAMP_SHADOWS, Setting.TURN_VIEW, Setting.STORM, Setting.ENEMY_HEALTH),
             listOf(Setting.MUSIC, Setting.VOLUME, Setting.EFFECTS, Setting.FOOTSTEPS, Setting.VOICES, Setting.AMBIENCE, Setting.FANFARE),
             listOf(Setting.BUTTONS, Setting.ROAD_KEYS, Setting.PAD, Setting.PAD_SPEED, Setting.PAD_DEADZONE, Setting.PAD_SWAP),
             listOf(Setting.CLIMBING, Setting.LANGUAGE),

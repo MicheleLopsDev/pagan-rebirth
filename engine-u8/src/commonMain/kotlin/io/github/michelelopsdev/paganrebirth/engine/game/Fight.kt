@@ -124,6 +124,13 @@ internal fun GameTick.fight() {
 }
 
 /**
+ * Chi combatte da solo contro l'Avatar adesso: vivo, non travestito da albero, con l'Avatar per preda (per la barra
+ * della salute dei nemici, docs/33).
+ */
+fun GameTick.foesOfAvatar(): List<Int> =
+    fights.filter { (id, f) -> !f.morph.tree && stats[id]?.dead != true && world.target(id).now == AVATAR }.keys.toList()
+
+/**
  * In combattimento: quello che [id] faceva (il suo giro, la sua camminata) si ferma e parte il suo script `cast`,
  * comunque ci sia arrivato (un colpo, una chiamata d'aiuto, setActivity, un mostro nato), una volta ogni volta che ci
  * entra (setInCombatU8 di ScummVM): le guardie gridano, i paesani chiamano Beren, i Teurgi scappano.
