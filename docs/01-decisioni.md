@@ -6,6 +6,8 @@ Ogni scelta con data e motivo, le più recenti in cima. Una scelta superata rest
 
 | Data | Scelta | Motivo |
 | --- | --- | --- |
+| 2026-12-17 | **Regola generale: si fa sempre la cosa più semplice**, a meno di vantaggi evidenti di una soluzione più complessa | Indicazione del maintainer |
+| 2026-12-17 | **Sessione 16: lingua nelle Opzioni con l'inglese dove manca la traduzione; sulle lapidi e sulle targhe l'accento diventa apostrofo; le scritte nelle immagini del menu restano in inglese** (vedi [Sessione 16](26-sessione-16-italiano-nel-gioco.md)) | Richiesta del maintainer; per lapidi e menu la soluzione più semplice |
 | 2026-12-16 | **Sessione 13: nella partita nuova il filmato iniziale e il nome dell'Avatar come l'originale** ("Give thy name:"), anche caricando "The Beginning..." (vedi [Sessione 13](23-sessione-13-inventario-e-menu.md#33-da-scegliere-per-il-maintainer)) | Scelta del maintainer: la consigliata (A) |
 | 2026-12-16 | **Sessione 14: comandi del combattimento come l'originale più tre tasti**: F colpisce, G calcia, Ctrl tenuto para, anche nella scheda Tasti delle Opzioni (vedi [Sessione 14](24-sessione-14-combattimento.md#33-da-scegliere-per-il-maintainer)) | Scelta del maintainer (B) |
 | 2026-12-16 | **Sessione 13: le Opzioni come il fork**, con tutte le sue voci (circa venti); quelle che toccano parti non ancora portate in Kotlin si aggiungono man mano (vedi [Sessione 13](23-sessione-13-inventario-e-menu.md#33-da-scegliere-per-il-maintainer)) | Scelta del maintainer (B) |

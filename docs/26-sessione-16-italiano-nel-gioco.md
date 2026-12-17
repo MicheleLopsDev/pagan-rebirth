@@ -70,6 +70,8 @@ Il foglio si legge **all'avvio dalla finestra**, direttamente da `games/u8/tradu
 
 **Consigliata: A** adesso, B eventualmente dopo la partita lunga.
 
+**Scelte del maintainer (17 dicembre 2026): A per tutte e due**, perché si fa sempre la cosa più semplice a meno di vantaggi evidenti.
+
 ## 4. Classi e risorse
 
 | # | Classe o file | Modulo | Cosa fa | Nuovo o cambiato |
@@ -137,9 +139,9 @@ Se un blocco viene grosso si divide in due pezzi (a e b).
 - **Lingua nelle Opzioni** (scheda Gioco): *Italiano* o *Inglese*, tenuta in `games/u8/opzioni.txt` con la chiave `lingua` (`it` o `en`). Se il foglio tradotto non c'è, la finestra mostra l'inglese anche con *Italiano*.
 - La finestra legge il foglio da `games/u8/traduzione.csv` (accanto a `opzioni.txt`) e lo dà agli script: frasi sopra le teste, domande e risposte, libri, pergamene, lapidi e targhe usano il testo da mostrare. Una cella vuota mostra l'inglese.
 - Le **voci registrate** si trovano sempre dal testo inglese, quindi i dialoghi parlati restano in inglese con i sottotitoli in italiano.
-- **Lapidi e targhe**: le lettere accentate diventano apostrofo (è → e'), come nella scelta 3.2.1 A consigliata; se il maintainer sceglie B si cambia solo questa funzione (`foldAccents`).
+- **Lapidi e targhe**: le lettere accentate diventano apostrofo (è → e'), come nella scelta 3.2.1 A del maintainer (`foldAccents`).
 - **Testi del motore** tradotti: la domanda del nome, "The Beginning..." del primo salvataggio, la scritta della lapide e gli avvisi quando una cosa non si sposta. Anche i **sottotitoli del filmato iniziale**.
-- Le scritte nelle **immagini del menu** restano in inglese (scelta 3.2.2 A consigliata, in attesa della risposta del maintainer). Titoli di coda e citazioni restano in inglese.
+- Le scritte nelle **immagini del menu** restano in inglese (scelta 3.2.2 A del maintainer). Titoli di coda e citazioni restano in inglese.
 - **Test**: `ItalianTest` (le risposte di Devon da mostrare in italiano e, con *Inglese*, in inglese; testi del motore tradotti e lingua tenuta nelle opzioni; apostrofi di lapidi e targhe). 404 test, prova completa 18 `[OK]`.
 
 ## Fine della sessione 16
