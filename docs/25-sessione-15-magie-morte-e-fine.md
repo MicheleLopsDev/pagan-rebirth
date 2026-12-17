@@ -153,3 +153,28 @@ Il blocco della finestra è grosso: **2i-6a** mirino, morte con la lapide, filma
 - **Musica**: in guardia suona la musica del combattimento (98) e quella degli script aspetta; un nemico che cade fa suonare la vittoria (109) una volta, poi di nuovo il combattimento (`AudioOut.music(midi, then)`, su Java Sound con il meta evento di fine brano).
 - **Correzione**: nel blocco 2h-5b i tasti **C, F, G** erano finiti per sbaglio dentro la gestione del pannello delle Opzioni, quindi nella finestra non facevano niente (i test chiamavano direttamente la funzione e non se ne accorgevano). Ora vanno con il mondo libero, come previsto.
 - **Test**: `TargetAndDeathTest` (3: mirino sceglie e rinuncia; morte, lapide che non va via con un clic, menu che resta; filmato finale) e un test nuovo in `GameAudioTest` (combattimento, vittoria, morte). 395 test.
+
+## Blocco 2i-6b: fatto
+
+- **F7** salva al volo nel posto rapido (`U8SAVE.999` con il file `.ou8` accanto, come il fork), non durante una scena, con una domanda o una pagina aperta, col mirino o con l'Avatar morto ("Non adesso."). **F8** ricarica quel salvataggio, anche dopo la morte con il menu aperto; se non c'è, un avviso.
+- **I** apre lo zaino, **Z** la paperdoll (lo script dell'Avatar), **K**, **B** e **R** usano la prima cosa con la shape del portachiavi (79), del sacco a pelo (534) e dell'oggetto del richiamo (833) tra quelle che porta l'Avatar, guardando dentro le borse (le shape sono quelle delle classi KEYRING, BEDROLL e RECALL degli script). Valgono solo con il mondo libero e nessuno script che tiene fermo l'Avatar, come WORLD.C.
+- **Backspace** mette via pagine e frasi (le domande restano) e chiude le finestre.
+- La scheda **Tasti** delle Opzioni e la riga in alto hanno i tasti nuovi.
+- **Test**: due test nuovi in `TargetAndDeathTest` (F7 e F8 anche dopo la morte; I, Z, il tasto di una cosa portata, Backspace). 397 test, prova completa 18 `[OK]`.
+
+## Fine della sessione 15
+
+La sessione 15 è finita nel codice. Con questa il gioco si dovrebbe poter giocare dall'inizio alla fine sul PC; la sessione 16 sarà una prova lunga di una partita intera. La prova del maintainer, una sola, che vale anche per la sessione 14:
+
+1. Allineare la cartella del PC all'ultimo commit (`git fetch` e `git reset --hard origin/main`, oppure lo fa l'assistente).
+2. Lanciare la configurazione **prova completa**: tutti i test (397) passano e il riepilogo ha **18 righe `[OK]`**. La riga "Combattimento" ora dice anche "esplosione, palla di fuoco e Grant Peace" e "traccia, salvataggio e file accanto uguali al fork".
+3. Lanciare la configurazione **finestra** e, finita la scena di Devon:
+   - le prove della sessione 14 ([Fine della sessione 14](24-sessione-14-combattimento.md#fine-della-sessione-14)): **C**, **F**, **G**, **Ctrl**, doppi clic, freccia rossa (C, F e G ora vanno davvero);
+   - in guardia la **musica cambia** (combattimento); se un nemico muore suona la **vittoria**, poi di nuovo il combattimento; riposta l'arma torna la musica di prima;
+   - **F7**: in alto "Salvato al volo"; muoversi un po', poi **F8**: si torna dov'era;
+   - **I** apre lo zaino, **Z** la paperdoll, **Backspace** chiude tutto; **K**, **B**, **R** usano portachiavi, sacco a pelo, oggetto del richiamo se l'Avatar li ha;
+   - farsi uccidere (per esempio colpendo le guardie): l'Avatar cade con il **lamento**, dopo una decina di secondi la **lapide** "Here lies the Avatar", un tasto la toglie e viene il **menu**, che non si chiude con Esc; **F8** (o il diario) ricarica;
+   - quando si incontra uno script che chiede di scegliere (per esempio una magia), il puntatore diventa il **mirino**: clic sceglie, Esc o tasto destro rinuncia.
+4. Dire all'assistente cosa non va come nel gioco.
+
+Dopo: sessione 16, una partita lunga per trovare quello che manca; poi fase 3 (l'italiano nel gioco) e fase 4 (Android).

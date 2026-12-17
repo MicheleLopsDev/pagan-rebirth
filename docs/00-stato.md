@@ -1,6 +1,6 @@
 # Stato del progetto
 
-*Aggiornato al 16 dicembre 2026.*
+*Aggiornato al 17 dicembre 2026.*
 
 ## In breve
 
@@ -36,6 +36,7 @@
 | 2026-12-13 | Sessione 5, blocco 1e-3: `AudioExtractor`, `--extract-only audio`, configurazione **estrai audio**, prova completa con l'audio (sette righe). Fine della sessione 5 | [Sessione 5](15-sessione-5-suoni-parlato-musica.md#blocco-1e-3-fatto-da-provare-con-prova-completa) |
 | 2026-12-15 | Documento della sessione 6 (filmati, armi, catalogo, `--extract`): 294 + 410 immagini dei filmati, 15 armi in `U8.EXE`; `--compare` tolto, prova sul telefono spostata alla fase 4 | [Sessione 6](16-sessione-6-filmati-armi-catalogo.md) |
 | 2026-12-15 | Sessione 6, blocco 1f-1: `Skf`, `FilmScreen`, `WeaponTable`; i due filmati e le 15 armi si leggono | [Sessione 6](16-sessione-6-filmati-armi-catalogo.md#blocco-1f-1-fatto) |
+| 2026-12-17 | Sessione 15, blocco 2i-6b: F7 e F8 salvano e ricaricano al volo (anche dopo la morte), I zaino, Z paperdoll, K B R portachiavi, sacco a pelo e oggetto del richiamo, Backspace chiude tutto; 397 test, prova completa 18 `[OK]`. **Fine della sessione 15**: manca la prova del maintainer (vale anche per la 14) | [Sessione 15](25-sessione-15-magie-morte-e-fine.md#fine-della-sessione-15) |
 | 2026-12-17 | Sessione 15, blocco 2i-6a: nella finestra il mirino (clic sceglie, Esc o destro rinuncia), la morte dell'Avatar con lamento, lapide e menu che resta, il filmato finale, la musica del combattimento e della vittoria; corretti i tasti C, F, G che non andavano; 395 test | [Sessione 15](25-sessione-15-magie-morte-e-fine.md#blocco-2i-6a-fatto) |
 | 2026-12-17 | Sessione 15, blocco 2i-5: `--run-combat` più lungo (barile che esplode vicino all'Avatar, palla di fuoco, Grant Peace sulla persona colpita; l'Avatar muore per lo scheletro come nel fork); traccia e salvataggio uguali al fork; 391 test, prova completa 18 `[OK]` | [Sessione 15](25-sessione-15-magie-morte-e-fine.md#blocco-2i-5-fatto) |
 | 2026-12-17 | Sessione 15, blocco 2i-4: accanto a ogni salvataggio il file `.ou8` del fork (crescita, cura e fame, chi combatte con chi, mutaforma, Avatar appeso o a terra); posto rapido 999; 391 test | [Sessione 15](25-sessione-15-magie-morte-e-fine.md#blocco-2i-4-fatto) |
@@ -110,12 +111,12 @@
 
 - Sessione 10 finita nel codice; la finestra è stata provata dal maintainer, manca la conferma delle 13 righe `[OK]` della prova completa.
 - Sessione 14 (combattimento) finita nel codice, in attesa della prova del maintainer.
-- Sessione 15 (magie, morte, fine del gioco) in corso: [documento](25-sessione-15-magie-morte-e-fine.md); manca il blocco 2i-6b (F7, F8 e tasti).
+- Sessione 15 (magie, morte, fine del gioco) finita nel codice, in attesa della prova del maintainer: [documento](25-sessione-15-magie-morte-e-fine.md#fine-della-sessione-15).
 - Revisione dei documenti da parte del maintainer.
 
 ## Prossimi passi
 
-1. Prova del maintainer della sessione 14 (passi in [Sessione 14](24-sessione-14-combattimento.md#fine-della-sessione-14)); poi sessione 15 (morte e resurrezione, magie native, esplosioni, bersaglio delle magie, filmato finale, salvataggio rapido, tasti mancanti) e una prova lunga di una partita intera; poi fase 3 (italiano nel gioco), fase 4 (Android).
+1. Prova del maintainer delle sessioni 14 e 15 insieme (passi in [Sessione 15](25-sessione-15-magie-morte-e-fine.md#fine-della-sessione-15)); poi sessione 16, una prova lunga di una partita intera per trovare quello che manca; poi fase 3 (italiano nel gioco), fase 4 (Android).
 
 ## Decisioni aperte
 

@@ -166,6 +166,12 @@ fun WorldScreen(view: WorldView) {
                         changed()
                         return@onKeyEvent true
                     }
+                    if (event.type == KeyEventType.KeyDown && (event.key == Key.F7 || event.key == Key.F8)) {
+                        // Salvataggio rapido e ricarica (F8 anche dopo la morte, con il menu aperto).
+                        if (event.key == Key.F7) view.quickSave() else view.quickLoad()
+                        changed()
+                        return@onKeyEvent true
+                    }
                     view.panel?.let { panel ->
                         // Con le Opzioni aperte i tasti vanno solo a loro.
                         if (event.type == KeyEventType.KeyDown) {
@@ -242,6 +248,19 @@ fun WorldScreen(view: WorldView) {
                         else -> null
                     }
                     if (combatKey != null && view.combatKey(combatKey)) return@onKeyEvent true
+                    val used = when (event.key) {
+                        Key.I -> view.backpack()
+                        Key.Z -> view.paperdoll()
+                        Key.K -> view.useCarried(WorldView.KEYRING)
+                        Key.B -> view.useCarried(WorldView.BEDROLL)
+                        Key.R -> view.useCarried(WorldView.RECALL)
+                        Key.Backspace -> view.closeAll()
+                        else -> false
+                    }
+                    if (used) {
+                        changed()
+                        return@onKeyEvent true
+                    }
                     val number = NUMBER_KEYS.indexOf(event.key)
                     if (number >= 0 && view.asking) {
                         if (view.answer(number)) changed()

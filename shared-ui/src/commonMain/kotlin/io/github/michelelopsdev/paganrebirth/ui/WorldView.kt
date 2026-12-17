@@ -4,6 +4,7 @@ import io.github.michelelopsdev.paganrebirth.content.ExtractedGame
 import io.github.michelelopsdev.paganrebirth.engine.game.Extra
 import io.github.michelelopsdev.paganrebirth.engine.game.WorldAt
 import io.github.michelelopsdev.paganrebirth.engine.game.applyExtra
+import io.github.michelelopsdev.paganrebirth.engine.game.backpack
 import io.github.michelelopsdev.paganrebirth.engine.game.extra
 import io.github.michelelopsdev.paganrebirth.engine.render.Camera
 import io.github.michelelopsdev.paganrebirth.engine.render.FadePainter
@@ -19,6 +20,7 @@ import io.github.michelelopsdev.paganrebirth.engine.world.World.Companion.AVATAR
 import io.github.michelelopsdev.paganrebirth.engine.world.inCombat
 import io.github.michelelopsdev.paganrebirth.engine.world.overlay
 import io.github.michelelopsdev.paganrebirth.engine.world.container
+import io.github.michelelopsdev.paganrebirth.engine.world.contents
 import io.github.michelelopsdev.paganrebirth.engine.world.isVoid
 import io.github.michelelopsdev.paganrebirth.engine.world.root
 import kotlin.math.floor
@@ -769,17 +771,92 @@ class WorldView(
 
     /** Salva la partita nel posto [slot] del diario e chiude il menu; se non si può, il diario resta aperto. */
     private fun save(slot: Int, description: String) {
+        val done = writeSave(slot, description)
+        notice = if (done) "Salvato nel posto ${slot + 1}." else notice
+        if (done) menu.close() else menu.open(MenuBook.Page.WRITE)
+    }
+
+    /** Scrive il salvataggio nel posto [slot], con il file accanto; se non si può, [notice] dice perché. True se fatto. */
+    private fun writeSave(slot: Int, description: String): Boolean {
         val save = session.snapshot()
         val folder = slots
         notice = when {
             folder == null -> "Il diario non ha una cartella dove salvare."
             save == null -> "Si salva solo in una partita con l'Avatar."
-            else -> runCatching { folder.write(slot, description, save, session.game?.let { g -> { print: Long -> g.extra(print) } }) }.fold(
-                { "Salvato nel posto ${slot + 1}." },
-                { "Salvataggio non riuscito: ${it.message}" },
-            )
+            else -> runCatching { folder.write(slot, description, save, session.game?.let { g -> { print: Long -> g.extra(print) } }) }
+                .exceptionOrNull()?.let { "Salvataggio non riuscito: ${it.message}" }
         }
-        if (notice?.startsWith("Salvato") == true) menu.close() else menu.open(MenuBook.Page.WRITE)
+        return notice == null
+    }
+
+    /**
+     * F7: salva al volo nel posto rapido (U8SAVE.999, come il fork), non durante una scena o con una domanda o una
+     * pagina aperta (lo stato degli script non si salva).
+     */
+    fun quickSave() {
+        val live = liveSession() ?: return
+        if (menu.isOpen || panel != null || showing || peeking) return
+        if (live.game?.inStasis() == true || live.overlay.blocking || live.targeting != null || live.death != GameSession.Death.ALIVE) {
+            notice = "Non adesso."
+            return
+        }
+        if (writeSave(SaveSlots.QUICK, "Quick save")) notice = "Salvato al volo (F8 per ricaricare)."
+    }
+
+    /** F8: ricarica il salvataggio rapido (anche dopo la morte); se non c'è, un avviso. */
+    fun quickLoad() {
+        if (showing || panel != null) return
+        if (slots?.read(SaveSlots.QUICK) == null) {
+            notice = "Nessun salvataggio rapido da caricare."
+            return
+        }
+        load(SaveSlots.QUICK)
+    }
+
+    /** La partita, se l'Avatar si può guidare adesso (mondo libero, nessuno script lo tiene fermo). */
+    private fun handsFree(): GameSession? =
+        liveSession()?.takeIf { guiding && worldFree && it.game?.inStasis() == false && it.death == GameSession.Death.ALIVE }
+
+    /** I: apre lo zaino dell'Avatar (il suo script apre la finestra). */
+    fun backpack(): Boolean {
+        val live = handsFree() ?: return false
+        val bag = live.game?.backpack()
+        if (bag == null) notice = "Nessuno zaino." else live.use(bag)
+        return true
+    }
+
+    /** Z: la paperdoll (lo script dell'Avatar la apre). */
+    fun paperdoll(): Boolean {
+        val live = handsFree() ?: return false
+        live.use(AVATAR)
+        return true
+    }
+
+    /**
+     * K, B, R: usa la prima cosa con la shape [shape] che porta l'Avatar, guardando dentro ogni borsa quando la
+     * incontra (WORLD.C, il tasto K), come con un doppio clic: il portachiavi, il sacco a pelo, l'oggetto del richiamo.
+     */
+    fun useCarried(shape: Int): Boolean {
+        val live = handsFree() ?: return false
+        val w = live.world
+        val todo = ArrayDeque(w.contents(AVATAR))
+        while (todo.isNotEmpty()) {
+            val id = todo.removeFirst()
+            if (w.get(id)?.shape == shape) {
+                live.use(id)
+                return true
+            }
+            w.contents(id).asReversed().forEach(todo::addFirst)
+        }
+        return true
+    }
+
+    /** Backspace: mette via pagine e frasi (non le domande) e chiude le finestre, come "chiudi tutto" dell'originale. */
+    fun closeAll(): Boolean {
+        val live = liveSession()?.takeIf { worldShown && slider == null && !peeking } ?: return false
+        val vm = live.game?.vm ?: return false
+        val closed = live.overlay.closeAll(vm)
+        return live.closeWindows() || closed
     }
 
     /** Carica la partita del posto [slot] (il primo: la partita nuova) e la riapre sulla mappa dell'Avatar. */
@@ -796,7 +873,7 @@ class WorldView(
             return
         }
         game = loaded
-        notice = "Caricato il posto ${slot + 1}."
+        notice = if (slot == SaveSlots.QUICK) "Caricato il salvataggio rapido." else "Caricato il posto ${slot + 1}."
         start()
         // Quello che il salvataggio dell'originale non tiene, dal file accanto (se va con questo salvataggio).
         val bytes = if (slot == 0) null else slots?.read(slot)
@@ -835,7 +912,7 @@ class WorldView(
             liveSession()?.targeting != null -> " · scegli con il mirino: clic sceglie, Esc o tasto destro rinuncia"
             peeking -> " · guardi la mappa com'è adesso, gioco fermo (Avatar nella mappa ${session.playMap}) · PagSu e PagGiù: altre mappe · Home o Esc: torna all'Avatar"
             fighting -> " · in guardia: doppio clic o F colpisce, sinistro o Ctrl para, doppio destro o G calcia · C o doppio destro sull'Avatar: riponi l'arma"
-            guiding -> " · C: arma · tasto destro o frecce: cammina (Maiuscolo: corre) · Spazio o due tasti: salta · clic: guarda, doppio clic: usa · Esc: menu · J: diario"
+            guiding -> " · C: arma · tasto destro o frecce: cammina (Maiuscolo: corre) · Spazio o due tasti: salta · clic: guarda, doppio clic: usa · I: zaino · Z: paperdoll · Esc: menu · J: diario · F7, F8: salva e carica al volo"
             liveSession() != null -> " · clic: guarda, doppio clic: usa · Esc: menu"
             else -> ""
         }
@@ -887,6 +964,11 @@ class WorldView(
 
         /** Il nome del filmato iniziale nella cartella estratta (films/intro.json). */
         const val INTRO = "intro"
+
+        /** Le shape del portachiavi, del sacco a pelo e dell'oggetto del richiamo (classi KEYRING, BEDROLL, RECALL). */
+        const val KEYRING = 79
+        const val BEDROLL = 534
+        const val RECALL = 833
 
         /** Il filmato finale (films/endgame.json). */
         const val ENDGAME = "endgame"

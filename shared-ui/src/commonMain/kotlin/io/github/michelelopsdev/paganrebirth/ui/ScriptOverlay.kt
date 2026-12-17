@@ -163,6 +163,23 @@ class ScriptOverlay(private val fonts: (Int) -> GameFont?, private val gumps: (I
         return true
     }
 
+    /**
+     * Backspace: mette via pagine e frasi (le domande restano: lo script aspetta una risposta), come "chiudi tutto"
+     * dell'originale. True se c'era qualcosa.
+     */
+    fun closeAll(vm: UsecodeVm): Boolean {
+        val gone = panels.filter { it is Read || it is Bark }
+        for (p in gone) {
+            when (p) {
+                is Read -> vm.finish(p.pid, 0)
+                is Bark -> vm.finish(p.pid, 0)
+                else -> Unit
+            }
+        }
+        panels.removeAll(gone)
+        return gone.isNotEmpty()
+    }
+
     /** Toglie le pagine del processo [pid] senza dirlo a nessuno script (la lapide della morte). */
     fun closeRead(pid: Int) {
         panels.removeAll { it is Read && it.pid == pid }

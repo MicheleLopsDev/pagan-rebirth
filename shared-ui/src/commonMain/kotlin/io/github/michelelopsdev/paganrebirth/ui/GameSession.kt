@@ -287,8 +287,11 @@ class GameSession(
         return closed
     }
 
-    private fun closeWindows() {
-        for (item in windows?.closeAll().orEmpty()) game?.windowClosed(item)
+    /** Chiude tutte le finestre; il gioco lo sa. True se ce n'era almeno una. */
+    fun closeWindows(): Boolean {
+        val closed = windows?.closeAll().orEmpty()
+        for (item in closed) game?.windowClosed(item)
+        return closed.isNotEmpty()
     }
 
     /** Cosa c'è nelle finestre nel punto ([x], [y]) del buffer (null: niente, o si guarda un'altra mappa). */
