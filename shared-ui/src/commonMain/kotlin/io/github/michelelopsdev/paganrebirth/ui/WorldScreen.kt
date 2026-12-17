@@ -59,6 +59,8 @@ fun PaganApp(
     saves: SaveFolder? = null,
     optionsFolder: SaveFolder? = null,
     onFullscreen: (Boolean) -> Unit = {},
+    /** Come si estrae il gioco, per il messaggio quando manca: la configurazione di Android Studio, o estrai.bat. */
+    extractHint: String = "la configurazione \"estrai tutto\"",
 ) {
     when (opening) {
         is Opening.Ready -> {
@@ -69,10 +71,10 @@ fun PaganApp(
                     it.onFullscreen = onFullscreen
                 } })
         }
-        Opening.Missing -> Message("Nella cartella $folder non c'è un gioco estratto.\nLancia la configurazione \"estrai tutto\" e riapri la finestra.")
+        Opening.Missing -> Message("Nella cartella $folder non c'è un gioco estratto.\nLancia $extractHint e riapri la finestra.")
         is Opening.Outdated -> Message(
             "La cartella $folder è stata estratta con una versione vecchia dell'estrattore (${opening.version}).\n" +
-                "Lancia di nuovo la configurazione \"estrai tutto\" e riapri la finestra.",
+                "Lancia di nuovo $extractHint e riapri la finestra.",
         )
     }
 }

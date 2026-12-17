@@ -1,0 +1,26 @@
+Pagan Rebirth 0.1.0 - release di prova per PC
+=============================================
+
+Porting open source in Kotlin del motore di Ultima VIII: Pagan (licenza GPL-3.0-or-later,
+vedi LICENSE e NOTICE.md). Sorgenti e documenti: https://github.com/MicheleLopsDev/pagan-rebirth
+
+Qui non c'è niente del gioco: serve la propria copia di Ultima VIII, versione 2.12 inglese
+(CD gia' aggiornato o GOG), gia' installata o scompattata in una cartella.
+
+1. Scompattare questo zip in una cartella qualsiasi. Java e' gia' dentro.
+2. Estrarre le risorse dalla propria copia:
+   - Windows: trascinare la cartella del gioco sopra estrai.bat
+     (oppure dal prompt: estrai.bat "C:\cartella\del\gioco")
+   - Linux: ./estrai.sh "/cartella/del/gioco"
+   Le risorse vanno in games/u8/estratto, accanto al programma (circa 80 MB).
+3. Giocare: PaganRebirth.exe (Linux: bin/PaganRebirth).
+   Salvataggi e opzioni stanno in games/u8, accanto al programma.
+
+Comandi: Esc per il menu, F1 per le Opzioni; la scheda Tasti e la scheda Pad li elencano tutti.
+
+La release e' in inglese: il foglio della traduzione italiana contiene il testo del gioco e
+non si puo' distribuire. Chi ce l'ha lo mette in games/u8/traduzione.csv e sceglie la lingua
+nelle Opzioni.
+
+Windows puo' avvisare che il programma non e' firmato: "Ulteriori informazioni" e poi "Esegui
+comunque". E' una versione di prova: i salvataggi potrebbero non valere nelle prossime.

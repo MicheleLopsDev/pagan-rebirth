@@ -1,0 +1,55 @@
+# La release di prova per PC (docs/28): a un tag v* costruisce lo zip per Windows e per Linux, fa girare i test e li
+# attacca a una pre-release. Lanciato a mano (workflow_dispatch) costruisce solo gli zip, come artefatti, senza release.
+# Nessun file del gioco: i test che lo vogliono, senza, non fanno niente.
+name: Release di prova per PC
+
+on:
+  push:
+    tags: ["v*"]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  zip:
+    strategy:
+      matrix:
+        os: [windows-latest, ubuntu-latest]
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "21"
+      - uses: gradle/actions/setup-gradle@v4
+      - name: Test
+        run: ./gradlew jvmTest test --continue
+        shell: bash
+      - name: Zip
+        run: ./gradlew :desktop:releaseZip
+        shell: bash
+      - uses: actions/upload-artifact@v4
+        with:
+          name: zip-${{ matrix.os }}
+          path: desktop/build/release/*.zip
+
+  release:
+    if: startsWith(github.ref, 'refs/tags/v')
+    needs: zip
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          path: zips
+          merge-multiple: true
+      - name: Pre-release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: >
+          gh release create "$GITHUB_REF_NAME" zips/*.zip
+          --prerelease
+          --title "Pagan Rebirth $GITHUB_REF_NAME"
+          --notes-file desktop/release/NOTE.md
