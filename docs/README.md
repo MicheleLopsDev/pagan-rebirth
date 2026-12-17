@@ -41,6 +41,7 @@ Ogni aspetto del progetto ha il suo documento. Leggere nell'ordine:
 35. [Sessione 23: i problemi trovati giocando](35-sessione-23-problemi-di-gioco.md): finestra ricordata, avvio con il diario, frasi leggibili e al proprio ritmo, niente "Non puoi spostarlo" sul pavimento, nuovo schema del pad.
 36. [Sessione 24: contorno e nome sotto il puntatore, grandezza del testo](36-sessione-24-sotto-il-puntatore.md): il bordo giallo e il nome di quello che c'è sotto il puntatore, il testo in due misure.
 37. [Sessione 25: i tasti del pad si cambiano](37-sessione-25-tasti-del-pad.md): otto tasti del pad con l'azione scelta nelle Opzioni, e lo schema di serie.
+38. [Sessione 26: contorno dell'Avatar, allenamento, dormire fino a un'ora](38-sessione-26-avatar-allenamento-sonno.md): migliorie #12, #15 e #16 di PaganRebuild.
 
 ## Flusso di lavoro
 
