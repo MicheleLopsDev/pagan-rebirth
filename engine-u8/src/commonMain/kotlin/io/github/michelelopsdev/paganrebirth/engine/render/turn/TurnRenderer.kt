@@ -54,6 +54,14 @@ class TurnRenderer(
     /** Il colore ARGB del nero della palette (il nero tra le ossa); lo dà chi chiama. */
     var black: Int = 0xFF000000.toInt()
 
+    /** Dimentica i fotogrammi e i modelli di [shape] (le sue immagini sono cambiate: l'Avatar vestito, docs/46). */
+    fun forget(shape: Int) {
+        frames.remove(shape)
+        models.keys.removeAll { it shr 20 == shape.toLong() }
+        inner.clear()
+        placed.clear()
+    }
+
     private fun framesOf(shape: Int): List<FramePixels?> = frames.getOrPut(shape) {
         val sheet = sprites(shape) ?: return@getOrPut emptyList()
         sheet.frames.indices.map { sheet.framePixels(it) }

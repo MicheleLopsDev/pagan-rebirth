@@ -90,6 +90,10 @@ data class GameOptions(
     val shadows: Boolean = true,
     /** Il salto da fermo col mouse (due tasti) o col pad atterra sul punto sotto il puntatore (docs/45). */
     val aimedJump: Boolean = true,
+    /** La tunica e l'elmo dell'Avatar come quello che indossa; i pezzi magici brillano (docs/46). */
+    val showArmour: Boolean = true,
+    val showHelm: Boolean = true,
+    val magicGlow: Boolean = true,
     /** Chiavi quasi nascoste che si vedono e si prendono; la domanda del richiamo sopra l'Avatar (docs/34). */
     val hiddenKeys: Boolean = true,
     val recallAbove: Boolean = true,
@@ -114,7 +118,7 @@ data class GameOptions(
         append("mostri_sfumati = $monsterFade\nevita_fiamme = $avoidFlames\nsentiero = $pathReveal\n")
         append("punti_rompicapi = $puzzleSpots\npentacolo_portata = $pentacleReach\npentacolo_posto = $pentacleSnap\n")
         append("suono_pulito = $betterSound\nmusica_soundfont = $betterMusic\nsuono_spazio = $spatialSound\nminimappa = $minimap\nombre = $shadows\n")
-        append("salto_mirato = $aimedJump\n")
+        append("salto_mirato = $aimedJump\narmatura = $showArmour\nelmo = $showHelm\nbagliore_magico = $magicGlow\n")
     }
 
     /** I 256 valori di ogni canale con la luminosità scelta (null con gamma 1: niente da fare). */
@@ -182,6 +186,9 @@ data class GameOptions(
                     "minimappa" -> o.copy(minimap = on)
                     "ombre" -> o.copy(shadows = on)
                     "salto_mirato" -> o.copy(aimedJump = on)
+                    "armatura" -> o.copy(showArmour = on)
+                    "elmo" -> o.copy(showHelm = on)
+                    "bagliore_magico" -> o.copy(magicGlow = on)
                     "contorno_avatar" -> o.copy(avatarOutline = v.toIntOrNull()?.coerceIn(0, AvatarOutline.SHARES.size - 1) ?: o.avatarOutline)
                     "testo" -> o.copy(textSize = v.toIntOrNull()?.coerceIn(1, 2) ?: o.textSize)
                     "sotto_puntatore" -> o.copy(hoverMode = v.toIntOrNull()?.coerceIn(0, 2) ?: o.hoverMode)

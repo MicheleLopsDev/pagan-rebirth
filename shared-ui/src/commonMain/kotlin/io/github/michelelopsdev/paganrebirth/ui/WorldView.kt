@@ -32,6 +32,7 @@ import io.github.michelelopsdev.paganrebirth.engine.render.FadePainter
 import io.github.michelelopsdev.paganrebirth.engine.render.FrameBuffer
 import io.github.michelelopsdev.paganrebirth.engine.render.GameFont
 import io.github.michelelopsdev.paganrebirth.engine.render.MapScene
+import io.github.michelelopsdev.paganrebirth.engine.render.Outfit
 import io.github.michelelopsdev.paganrebirth.engine.render.Picker
 import io.github.michelelopsdev.paganrebirth.engine.render.Projection
 import io.github.michelelopsdev.paganrebirth.engine.render.ScreenRect
@@ -284,6 +285,9 @@ class WorldView(
             OptionsPanel.Setting.PUZZLE_SPOTS -> on(o.puzzleSpots)
             OptionsPanel.Setting.MINIMAP -> on(o.minimap)
             OptionsPanel.Setting.SHADOWS -> on(o.shadows)
+            OptionsPanel.Setting.SHOW_ARMOUR -> on(o.showArmour)
+            OptionsPanel.Setting.SHOW_HELM -> on(o.showHelm)
+            OptionsPanel.Setting.MAGIC_GLOW -> on(o.magicGlow)
             OptionsPanel.Setting.BETTER_SOUND -> on(o.betterSound)
             OptionsPanel.Setting.BETTER_MUSIC -> on(o.betterMusic)
             OptionsPanel.Setting.SPATIAL_SOUND -> on(o.spatialSound)
@@ -352,6 +356,9 @@ class WorldView(
             OptionsPanel.Setting.PUZZLE_SPOTS -> o.copy(puzzleSpots = !o.puzzleSpots)
             OptionsPanel.Setting.MINIMAP -> o.copy(minimap = !o.minimap)
             OptionsPanel.Setting.SHADOWS -> o.copy(shadows = !o.shadows)
+            OptionsPanel.Setting.SHOW_ARMOUR -> o.copy(showArmour = !o.showArmour)
+            OptionsPanel.Setting.SHOW_HELM -> o.copy(showHelm = !o.showHelm)
+            OptionsPanel.Setting.MAGIC_GLOW -> o.copy(magicGlow = !o.magicGlow)
             OptionsPanel.Setting.BETTER_SOUND -> o.copy(betterSound = !o.betterSound)
             OptionsPanel.Setting.BETTER_MUSIC -> o.copy(betterMusic = !o.betterMusic)
             OptionsPanel.Setting.SPATIAL_SOUND -> o.copy(spatialSound = !o.spatialSound)
@@ -585,6 +592,10 @@ class WorldView(
 
     /** Il mondo con finestre, frasi, domande e la cosa portata, nei colori del gioco. */
     private fun drawWorld(view: ScreenRect, target: FrameBuffer, live: GameSession?) {
+        // (L'Avatar vestito, docs/46: si rifà solo quando cambia quello che indossa; la vista girata lo dimentica.)
+        if (live != null && !peeking && live.game != null) {
+            if (avatarDress.update(live.world, options.showArmour, options.showHelm, options.magicGlow)) turnRenderer.forget(Outfit.AVATAR_SHAPE)
+        }
         // Girata (opzione accesa, non guardando un'altra mappa) il mondo lo disegna la vista girata.
         val now = nowMs()
         turn.settle(now)
@@ -1521,7 +1532,14 @@ class WorldView(
         }
     }
 
-    private fun sheet(shape: Int): SpriteSheet? = sheets.getOrPut(shape) { game.spriteSheet(shape, decode) }
+    private fun sheet(shape: Int): SpriteSheet? =
+        (if (shape == Outfit.AVATAR_SHAPE) avatarDress.dressed else null) ?: sheets.getOrPut(shape) { game.spriteSheet(shape, decode) }
+
+    /** L'Avatar vestito con quello che indossa (docs/46); usa gli atlanti originali. */
+    private val avatarDress by lazy { AvatarDress(game.colours, game::anim) { shape -> sheets.getOrPut(shape) { game.spriteSheet(shape, decode) } } }
+
+    /** L'atlante dell'Avatar vestito adesso, o null (per i test). */
+    internal val dressedAvatar: SpriteSheet? get() = avatarDress.dressed
 
     companion object {
         /** I colori dell'anello del salto mirato (docs/45). */

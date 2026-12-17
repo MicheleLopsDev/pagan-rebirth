@@ -42,3 +42,24 @@ Prova completa 18 [OK].
 | --- | --- |
 | 34-1 | `Outfit.kt` (tunica, vestiti, elmo, testa, bagliore), `OutfitTest` |
 | 34-2 | `AvatarDress`, `WorldView`, tre opzioni; `AvatarDressTest`; immagine; prova completa; "Fine della sessione 34" |
+
+## Blocco 34-1 (fatto)
+
+- `engine-u8/render/Outfit.kt`: `IndexFrame`, `Look`/`lookOf`, `Helm`/`helmOf`, `Glow`/`addGlow`, `clothColours`, `dress`, `headPixels` (primo e secondo sguardo), linea blu. `OutfitTest` (4) su un Avatar finto.
+
+## Blocco 34-2 (fatto)
+
+- `shared-ui/AvatarDress.kt`: dai colori ARGB agli indici (le scale 16-47 vincono sugli uguali), `Outfit.dress`, atlante nuovo con i fotogrammi uno sotto l'altro; fotogrammi di DIE e STAND_UP come "caduti". Si rifà solo quando cambia quello che l'Avatar indossa.
+- `WorldView.sheet(1)` dà l'atlante vestito; `TurnRenderer.forget` fa dimenticare alla vista girata le immagini vecchie dell'Avatar.
+- Opzioni **Armatura sull'Avatar** (`armatura`), **Elmo sull'Avatar** (`elmo`), **Bagliore delle cose magiche** (`bagliore_magico`), scheda Grafica, accese.
+- `AvatarDressTest` con la shape 1 vera. Immagine: `immagini/armatura-e-bagliore.png` nella cartella del progetto (dall'alto: originale, cuoio, maglia e cappuccio, piastre ed elmo con la cresta, maglia d'argento con elmo alato, bracciali e gambali magici, bronzo). 494 test, prova completa 18 [OK].
+
+## Fine della sessione 34
+
+Per la prova del maintainer:
+
+1. **Prova completa**: deve dare 18 [OK].
+2. **Armatura**: indossando un'armatura (dalla finestra dell'Avatar) la tunica cambia colore: cuoio marrone, maglia grigia ad anellini, piastre d'acciaio; togliendola torna rossa.
+3. **Elmo**: con il cappuccio di maglia, il berretto, l'elmo scuro o quello con la cresta la testa cambia; con il grande elmo resta uguale.
+4. **Bagliore**: con un pezzo magico (elmo alato, maglia d'argento, bronzo, bracciali o gambali magici) l'Avatar ha una linea blu al bordo vicino al pezzo.
+5. Spegnendo le tre voci (scheda Grafica) l'Avatar torna quello dell'originale.
