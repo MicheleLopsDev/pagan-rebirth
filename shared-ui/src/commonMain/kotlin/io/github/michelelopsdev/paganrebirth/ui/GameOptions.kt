@@ -102,6 +102,8 @@ data class GameOptions(
     val holdWalk: Boolean = true,
     /** Con i comandi moderni: tasti per scorrere le cose a portata e quelle delle finestre (docs/49). */
     val pickThings: Boolean = true,
+    /** Con i comandi moderni: un clic su un nemico lo attacca, F attacca il più vicino (docs/50). */
+    val clickFight: Boolean = true,
     /** Chiavi quasi nascoste che si vedono e si prendono; la domanda del richiamo sopra l'Avatar (docs/34). */
     val hiddenKeys: Boolean = true,
     val recallAbove: Boolean = true,
@@ -127,7 +129,7 @@ data class GameOptions(
         append("punti_rompicapi = $puzzleSpots\npentacolo_portata = $pentacleReach\npentacolo_posto = $pentacleSnap\n")
         append("suono_pulito = $betterSound\nmusica_soundfont = $betterMusic\nsuono_spazio = $spatialSound\nminimappa = $minimap\nombre = $shadows\n")
         append("salto_mirato = $aimedJump\narmatura = $showArmour\nelmo = $showHelm\nbagliore_magico = $magicGlow\nmovimento_morbido = $smoothMoves\n")
-        append("comandi_moderni = $modernControls\nclic_cammina = $clickWalk\ntenere_segue = $holdWalk\nscorrere_cose = $pickThings\n")
+        append("comandi_moderni = $modernControls\nclic_cammina = $clickWalk\ntenere_segue = $holdWalk\nscorrere_cose = $pickThings\ncombattere_a_clic = $clickFight\n")
     }
 
     /** I 256 valori di ogni canale con la luminosità scelta (null con gamma 1: niente da fare). */
@@ -203,6 +205,7 @@ data class GameOptions(
                     "clic_cammina" -> o.copy(clickWalk = on)
                     "tenere_segue" -> o.copy(holdWalk = on)
                     "scorrere_cose" -> o.copy(pickThings = on)
+                    "combattere_a_clic" -> o.copy(clickFight = on)
                     "contorno_avatar" -> o.copy(avatarOutline = v.toIntOrNull()?.coerceIn(0, AvatarOutline.SHARES.size - 1) ?: o.avatarOutline)
                     "testo" -> o.copy(textSize = v.toIntOrNull()?.coerceIn(1, 2) ?: o.textSize)
                     "sotto_puntatore" -> o.copy(hoverMode = v.toIntOrNull()?.coerceIn(0, 2) ?: o.hoverMode)

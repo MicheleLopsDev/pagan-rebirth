@@ -8,6 +8,7 @@ import io.github.michelelopsdev.paganrebirth.engine.world.Geom
 import io.github.michelelopsdev.paganrebirth.engine.world.Pathfinder
 import io.github.michelelopsdev.paganrebirth.engine.world.Point
 import io.github.michelelopsdev.paganrebirth.engine.world.canReach
+import io.github.michelelopsdev.paganrebirth.engine.world.inCombat
 import io.github.michelelopsdev.paganrebirth.engine.world.root
 import io.github.michelelopsdev.paganrebirth.engine.world.slotOf
 import io.github.michelelopsdev.paganrebirth.engine.world.World.Companion.AVATAR
@@ -54,6 +55,7 @@ fun GameTick.mayOrder(): Boolean = avatar != null && !avatarDead && !inStasis()
 /** Manda l'Avatar a [goal] a piedi, e arrivato usa [use] (se c'è). False se non c'è strada o ora non si può. */
 fun GameTick.orderWalk(goal: Point, use: Int? = null): Boolean {
     order = null
+    clickFight = null
     if (!mayOrder()) return false
     val points = routeTo(goal, use) ?: return false
     order = Order(goal, use, points)
@@ -74,6 +76,7 @@ fun GameTick.orderUse(id: Int): Boolean {
 /** Il giocatore guida di nuovo: l'Avatar smette di andare dove era stato mandato. */
 fun GameTick.cancelOrder() {
     order = null
+    clickFight = null
 }
 
 private fun GameTick.routeTo(goal: Point, use: Int?): List<Point>? {
@@ -174,4 +177,99 @@ fun GameTick.takeThing(id: Int, other: Int? = null): String? {
         return moveItem(id, Place.Into(to, STOW_AT))
     }
     return stow(id)
+}
+
+/**
+ * L'attacco a clic (comandi moderni, docs/50): il nemico [target], se il tasto è ancora tenuto, se un colpo è partito,
+ * quante volte è scappato; la strada verso di lui e il prossimo punto.
+ */
+class ClickFight internal constructor(val target: Int) {
+    var held = true
+        internal set
+    internal var swung = false
+    internal var misses = 0
+    internal var points: List<Point> = emptyList()
+    internal var next = 0
+    internal var planned = false
+    internal var wait = 0
+}
+
+/** A portata di colpo fra le impronte, in altezza; quanto lontano cerca il nemico più vicino; fughe prima di smettere. */
+private const val STRIKE_GAP = 20
+private const val STRIKE_HEIGHT = 48
+private const val NEAR = 256
+private const val MAX_MISSES = 4
+
+/** Quanto c'è fra le impronte dell'Avatar e di [id] (0 se si toccano), e la differenza d'altezza; null se manca uno dei due. */
+private fun GameTick.gapTo(id: Int): Pair<Int, Int>? {
+    val a = world.index(AVATAR)?.let { world.entry(it).bounds() } ?: return null
+    val b = world.index(id)?.let { world.entry(it).bounds() } ?: return null
+    return maxOf(b.x0 - a.x1, a.x0 - b.x1, b.y0 - a.y1, a.y0 - b.y1, 0) to abs(b.z0 - a.z0)
+}
+
+/** [id] si può attaccare a clic: una persona viva (non l'Avatar) che combatte contro di lui, o chiunque vivo con [anyone]. */
+fun GameTick.attackable(id: Int, anyone: Boolean = false): Boolean {
+    if (id == AVATAR) return false
+    val e = world.index(id)?.let { world.entry(it) } ?: return false
+    if (!e.traits.actor || !e.present() || e.item.flags and ItemFlag.CONTAINED != 0 || stats[id]?.dead == true) return false
+    return anyone || id in foesOfAvatar()
+}
+
+/** Il nemico più vicino all'Avatar entro [NEAR] fra le impronte, se c'è. */
+fun GameTick.nearestFoe(): Int? =
+    foesOfAvatar().filter { attackable(it) }.mapNotNull { id -> gapTo(id)?.takeIf { it.first <= NEAR && it.second < STRIKE_HEIGHT }?.let { id to it.first } }
+        .minByOrNull { it.second }?.first
+
+/** Va contro [id] e lo colpisce, estraendo l'arma se serve (il tasto è tenuto fino a [fightRelease]). False se ora non si può. */
+fun GameTick.orderFight(id: Int): Boolean {
+    order = null
+    clickFight = null
+    if (!mayOrder() || !attackable(id, anyone = true)) return false
+    clickFight = ClickFight(id)
+    return true
+}
+
+/** Il tasto dell'attacco è stato lasciato: un colpo ancora al massimo. */
+fun GameTick.fightRelease() {
+    clickFight?.held = false
+}
+
+/** Quello che l'attacco a clic dice all'Avatar in questo tick (null: finito). */
+internal fun GameTick.fightInput(): AvatarInput? {
+    val f = clickFight ?: return null
+    val a = avatar
+    val me = world.get(AVATAR)
+    val foe = world.get(f.target)
+    val gap = gapTo(f.target)
+    val over = a == null || me == null || foe == null || gap == null || !attackable(f.target, anyone = true) ||
+        (f.swung && !f.held) || f.misses > MAX_MISSES
+    if (over) {
+        clickFight = null
+        return null
+    }
+    // (Prima l'arma: il comando della guardia una volta sola, poi si aspetta che sia in mano.)
+    if (!world.inCombat(AVATAR)) return if (a!!.busy()) AvatarInput.NONE else AvatarInput(combat = true)
+    if (gap!!.first <= STRIKE_GAP && gap.second < STRIKE_HEIGHT) {
+        f.points = emptyList()
+        f.planned = false
+        if (a!!.busy()) return AvatarInput.NONE
+        val face = Geom.dirTowards(foe!!.x - me!!.x, foe.y - me.y)
+        val nextTo = face == a.dir || face == (a.dir + 1) % 8 || face == (a.dir + 7) % 8
+        if (nextTo) f.swung = true
+        return AvatarInput(attack = true, face = face)
+    }
+    // (Lontano: avanza lungo una strada verso di lui, rifatta quando è finita senza arrivare.)
+    val here = Point(me!!.x, me.y, me.z)
+    while (f.next < f.points.size && near(here, f.points[f.next])) f.next++
+    // (Una strada al massimo ogni STUCK_TICKS; senza strada va dritto verso di lui. Ogni strada dopo la prima è una fuga.)
+    if (f.wait > 0) f.wait--
+    if (f.next >= f.points.size && f.wait == 0) {
+        if (f.planned) f.misses++
+        f.planned = true
+        f.wait = STUCK_TICKS
+        f.points = Pathfinder.find(world, AVATAR, ActorAction.WALK, foe!!.x to foe.y, STRIKE_GAP, false)?.points.orEmpty()
+        f.next = 0
+    }
+    val to = f.points.getOrNull(f.next) ?: Point(foe!!.x, foe.y, foe.z)
+    return AvatarInput(dir = Geom.dirTowards(to.x - me.x, to.y - me.y))
 }

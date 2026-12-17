@@ -166,6 +166,10 @@ class GameTick(
     var order: Order? = null
         internal set
 
+    /** Il nemico che il giocatore ha attaccato con un clic (comandi moderni, docs/50); null: nessuno. */
+    var clickFight: ClickFight? = null
+        internal set
+
     /** L'Avatar è morto: non si guida più. */
     var avatarDead = false
         internal set
@@ -235,7 +239,13 @@ class GameTick(
         if (a != null) {
             // (Un comando del giocatore ferma l'ordine del clic; senza comandi l'ordine guida l'Avatar.)
             if (order != null && (inStasis() || input != AvatarInput.NONE)) order = null
-            val given = if (inStasis()) AvatarInput.NONE else if (order != null) orderInput() ?: AvatarInput.NONE else input
+            if (clickFight != null && (inStasis() || avatarDead || input != AvatarInput.NONE)) clickFight = null
+            val given = when {
+                inStasis() -> AvatarInput.NONE
+                clickFight != null -> fightInput() ?: AvatarInput.NONE
+                order != null -> orderInput() ?: AvatarInput.NONE
+                else -> input
+            }
             // (Cadendo non si guida: conta solo il tasto tenuto, per aggrapparsi a una sporgenza.)
             val falling = flights.any { it.id == AVATAR }
             stats[AVATAR]?.let { a.strength = it.str; a.airwalk = it.airwalk }

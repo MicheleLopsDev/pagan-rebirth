@@ -12,6 +12,10 @@ import io.github.michelelopsdev.paganrebirth.engine.game.cancelOrder
 import io.github.michelelopsdev.paganrebirth.engine.game.usable
 import io.github.michelelopsdev.paganrebirth.engine.game.orderWalk
 import io.github.michelelopsdev.paganrebirth.engine.game.orderUse
+import io.github.michelelopsdev.paganrebirth.engine.game.orderFight
+import io.github.michelelopsdev.paganrebirth.engine.game.fightRelease
+import io.github.michelelopsdev.paganrebirth.engine.game.attackable
+import io.github.michelelopsdev.paganrebirth.engine.game.nearestFoe
 import io.github.michelelopsdev.paganrebirth.engine.world.Point
 import io.github.michelelopsdev.paganrebirth.engine.game.WorldAt
 import io.github.michelelopsdev.paganrebirth.engine.game.applyExtra
@@ -315,6 +319,7 @@ class WorldView(
             OptionsPanel.Setting.CLICK_WALK -> on(o.clickWalk)
             OptionsPanel.Setting.HOLD_WALK -> on(o.holdWalk)
             OptionsPanel.Setting.PICK_THINGS -> on(o.pickThings)
+            OptionsPanel.Setting.CLICK_FIGHT -> on(o.clickFight)
             OptionsPanel.Setting.MUSIC -> on(o.music)
             OptionsPanel.Setting.VOLUME -> percent(o.volume)
             OptionsPanel.Setting.EFFECTS -> on(o.effects)
@@ -391,6 +396,7 @@ class WorldView(
             OptionsPanel.Setting.CLICK_WALK -> o.copy(clickWalk = !o.clickWalk)
             OptionsPanel.Setting.HOLD_WALK -> o.copy(holdWalk = !o.holdWalk)
             OptionsPanel.Setting.PICK_THINGS -> o.copy(pickThings = !o.pickThings)
+            OptionsPanel.Setting.CLICK_FIGHT -> o.copy(clickFight = !o.clickFight)
             OptionsPanel.Setting.MUSIC -> o.copy(music = !o.music)
             OptionsPanel.Setting.VOLUME -> o.copy(volume = by(o.volume, 0.05f, 0f, 1f))
             OptionsPanel.Setting.EFFECTS -> o.copy(effects = !o.effects)
@@ -981,6 +987,9 @@ class WorldView(
     /** I comandi moderni sono accesi e si guida l'Avatar (docs/48). */
     private val modern: Boolean get() = options.modernControls && guiding
 
+    /** Con i comandi moderni si combatte a clic (docs/50). */
+    private val clickFights: Boolean get() = modern && options.clickFight
+
     /**
      * Un clic sul mondo con i comandi moderni: una cosa che si usa si usa (l'Avatar ci va prima se è lontana); con
      * "clic per camminare" su una cosa che non si usa, o a terra, l'Avatar cammina lì; se no si usa comunque.
@@ -988,6 +997,12 @@ class WorldView(
     private fun modernClick(live: GameSession, bx: Int, by: Int, id: Int?) {
         val game = live.game ?: return
         if (live.overlay.blocking) return
+        if (id != null && clickFights && game.attackable(id)) {
+            // (docs/50: un nemico si attacca. Il clic arriva a tasto già lasciato: ci va e dà un colpo; poi, in guardia,
+            // tenere premuto continua a colpire.)
+            if (game.orderFight(id)) game.fightRelease()
+            return
+        }
         if (id != null && game.usable(id)) {
             game.orderUse(id)
             return
@@ -1293,6 +1308,21 @@ class WorldView(
         val (bx, by) = bufferPoint(x, y) ?: return false
         if (live.windowHit(bx, by) != null) return false
         lastView?.let { controls.pointAt(bx, by, it.width, it.height) }
+        val game = live.game
+        if (clickFights && game != null && !minimap.contains(bx, by)) {
+            // (docs/50: in guardia un clic su una persona viva la attacca, altrove cammina se si cammina a clic.)
+            val id = mapThingAt(bx, by)
+            if (id != null && game.attackable(id, anyone = true)) {
+                game.orderFight(id)
+                combatPressed = true
+                return true
+            }
+            if (options.clickWalk) {
+                aimPoint(bx, by)?.let { game.orderWalk(it.at) }
+                combatPressed = true
+                return true
+            }
+        }
         val a = live.game?.avatar
         controls.combatLeftPress(now, a?.dir, a?.blocking() == true)
         combatPressed = true
@@ -1301,6 +1331,7 @@ class WorldView(
 
     /** Il sinistro lasciato: smette di parare. */
     fun leftRelease() {
+        liveSession()?.game?.fightRelease()
         controls.leftRelease()
         combatPressed = false
         leftSince = null
@@ -1337,7 +1368,15 @@ class WorldView(
         if (!guiding || !worldFree) return false
         when (what) {
             'C' -> controls.toggleCombat()
-            'F' -> controls.attack()
+            'F' -> {
+                // (docs/50: con il combattimento a clic, il nemico più vicino; se non c'è, dritto come sempre.)
+                val game = liveSession()?.game
+                val foe = if (clickFights && game?.mayOrder() == true) game.nearestFoe() else null
+                if (foe != null && game != null) {
+                    game.orderFight(foe)
+                    game.fightRelease() // (un colpo per pressione)
+                } else controls.attack()
+            }
             'G' -> controls.kick()
             else -> return false
         }
