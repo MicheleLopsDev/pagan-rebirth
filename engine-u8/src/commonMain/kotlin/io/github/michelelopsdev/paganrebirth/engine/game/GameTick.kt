@@ -103,7 +103,7 @@ class GameTick(
         internal set
 
     /** Dove era l'Avatar l'ultima volta e cosa toccava lì (per gli eventi di contatto, touch.rs del fork). */
-    internal var footing: Pair<Point, List<Int>>? = null
+    internal val footing = HashMap<Int, Pair<Point, List<Int>>>()
 
     /** Al prossimo tick ogni cosa della mappa riceve `cachedIn` (all'inizio e dopo ogni cambio di mappa). */
     internal var cacheIn = true
@@ -228,13 +228,13 @@ class GameTick(
     private fun stepContacts(id: Int) {
         val p = world.get(id)?.takeIf { !world.isVoid(id) }
         if (p == null) {
-            footing = null
+            footing.remove(id)
             return
         }
         val at = Point(p.x, p.y, p.z)
-        val f = footing
+        val f = footing[id]
         if (f != null && f.first != at) trigger(id, UsecodeEvent.JUST_MOVED)
-        footing = when {
+        footing[id] = when {
             f != null && f.first != at && isStep(f.first, at) ->
                 at to touched(id, f.second, force(at.x - f.first.x, at.y - f.first.y, at.z - f.first.z))
             f != null && f.first == at -> f
@@ -244,7 +244,7 @@ class GameTick(
 
     /** Quello che tocca [id] è già stato preso in conto (un volo): i suoi passi non rifanno quegli eventi. */
     internal fun noteFooting(id: Int, now: List<Int>) {
-        if (id == AVATAR) footing = footing?.let { it.first to now }
+        footing[id]?.let { footing[id] = it.first to now }
     }
 
     /** [id] si è mosso da dove toccava [before]: gli eventi, ognuno con [force]. Restituisce quello che tocca adesso. */
@@ -299,7 +299,15 @@ class GameTick(
         for ((id, v) in aloft) hurl(id, v.x, v.y, v.z, 2, null)
         feign()
         fight()
+        peopleContacts()
         runScripts()
+    }
+
+    /** Gli eventi di contatto di tutti gli altri nella zona vicina (people_contacts del fork): piastre, ragnatele. */
+    private fun peopleContacts() {
+        for (id in AVATAR + 1 until 256) {
+            if (world.get(id) != null && world.isFast(id)) stepContacts(id) else footing.remove(id)
+        }
     }
 
     /** Un passo di chi cammina; il suo script sa quando arriva (1) o rinuncia (0). */
@@ -362,6 +370,8 @@ class GameTick(
                 is Request.Grow -> grow(r.stat, r.amount)
                 is Request.Feed -> feed(r.food)
                 is Request.Hatch -> hatchMonster(r.egg)
+                is Request.Explode -> explode(r.id, r.destroy)
+                is Request.Ignite -> ignite(r.x, r.y)
                 is Request.Created -> madeActor(r.id)
                 is Request.Loiter -> startLoitering(r.id)
                 is Request.SetHour -> {

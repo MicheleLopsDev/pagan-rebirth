@@ -104,3 +104,11 @@ Un solo formato nuovo, il file di testo accanto al salvataggio, uguale a quello 
 | 2i-6 | Nella finestra: mirino, morte e lapide, filmato finale, vittoria, F7, F8, I, Z, K, B, R, Backspace | **Prova del maintainer**: **prova completa** e **finestra** |
 
 Se un blocco viene grosso si divide in due pezzi (a e b).
+
+## Blocco 2i-1: fatto
+
+- `game/Explode.kt`: `explode` (lo scoppio, shape 578 fotogrammi 20-34, uno dei due botti 31 o 158, la cosa distrutta se richiesto, un colpo di botta e fuoco da 6 a 11 a chi è entro 160) e `ignite` (le fiasche d'olio 592 entro 160 si usano). Le richieste `Explode` e `Ignite` degli script ora fanno qualcosa; una cosa esplosiva colpita scoppia; il teschio che scoppia esplode.
+- I contatti: ognuno ha il suo appoggio (`GameTick.footing` è ora una mappa per personaggio) e, dopo i combattimenti, tutti quelli nella zona vicina fanno partire piastre e ragnatele come l'Avatar (`people_contacts` del fork).
+- Il programma di confronto del fork ha le stesse cose; le tracce e i salvataggi di tutte le prove restano uguali (nessuna delle prove fa esplodere qualcosa né porta una persona su una piastra).
+- **Test**: `RealExplodeTest` (2): lo scoppio ferisce chi è vicino e non chi è lontano e toglie la cosa; senza distruggere la cosa resta e lo scoppio si vede. 387 test; prova completa 18 `[OK]`.
+

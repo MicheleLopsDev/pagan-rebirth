@@ -134,9 +134,10 @@ internal fun GameTick.animCalls() {
     }
 }
 
-/** Un teschio scoppia: morto, esploso, sparito (setDead, explode di ANIMCALL.C; l'esplosione con la sessione 15). */
+/** Un teschio scoppia: morto, esploso, sparito (setDead, explode di ANIMCALL.C). */
 internal fun GameTick.skullBursts(id: Int) {
     stats[id]?.let { stats[id] = it.copy(dead = true) }
+    explode(id, false)
     putAway(id)
 }
 

@@ -262,7 +262,7 @@ private fun GameTick.thingHit(target: Int, by: Int, damage: Int) {
     val it = world.get(target) ?: return
     val tf = world.shapes.typeFlags[it.shape]
     if (explosive(target)) {
-        // (Esplode: sessione 15.)
+        explode(target, true)
     } else if (tf.family == ShapeFamily.BREAKABLE) {
         world.destroy(target)
     } else if (!tf.has(ShapeFlag.FIXED) && tf.weight != 0) {
