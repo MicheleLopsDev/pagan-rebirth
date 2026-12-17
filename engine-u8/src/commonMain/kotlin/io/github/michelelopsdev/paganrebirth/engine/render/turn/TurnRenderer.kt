@@ -42,6 +42,15 @@ class TurnRenderer(
     private var behind = IntArray(0)
     private var mixed = IntArray(0)
 
+    /** Tetti interi, chiome e soffitti. */
+    private val roofs = TurnRoofs(::framesOf)
+
+    /** Quanti tetti interi e quante chiome sui tronchi c'erano nell'ultima immagine (per le prove). */
+    var lastRoofs = 0
+        private set
+    var lastCrowns = 0
+        private set
+
     /** Il colore ARGB del nero della palette (il nero tra le ossa); lo dà chi chiama. */
     var black: Int = 0xFF000000.toInt()
 
@@ -88,7 +97,19 @@ class TurnRenderer(
         // I blocchi di pavimento accostati: i lati con cui si toccano non si vedono mai (metà dei cubetti del pavimento).
         val slabs = HashSet<List<Int>>()
         for ((it, m) in drawn) slab(it, m)?.let { (xd, yd, zd) -> slabs += listOf(it.item.x, it.item.y, it.item.z + zd, xd, yd) }
-        for ((it, m) in drawn) {
+        val ceilings = roofs.ceilings(drawn)
+        val wholeRoofs = roofs.roofs(scene, drawn, maxZ, w, h)
+        // (Le chiome degli alberi stanno sui loro tronchi.)
+        val crowns = roofs.treeTops(drawn)
+        lastRoofs = wholeRoofs.values.count { it != null }
+        lastCrowns = crowns.size
+        for ((it, m0) in drawn) {
+            // Un tetto spiovente: si disegna intero col suo primo pezzo.
+            val m = if (it.index in wholeRoofs) (wholeRoofs[it.index] ?: continue) else m0
+            crowns[it.index]?.let { trunk ->
+                addCrown(list, it, trunk, proj, quarter, marks)
+                continue
+            }
             var model = m
             val s = slab(it, m)
             if (s != null && model is Model.Cubes) {
@@ -100,7 +121,7 @@ class TurnRenderer(
                 if (sides != 0) model = inner.getOrPut(model to sides) { TurnModels.inner(model, sides, xd, yd) }
             }
             if (model is Model.Cubes) addCubes(list, model, it, proj, marks)
-            else addBoard(list, it, model as Model.Upright?, proj, quarter, person, marks)
+            else addBoard(list, it, model as Model.Upright?, proj, quarter, person, marks, ceilings[it.index]?.let { c -> c - it.item.z } ?: Int.MAX_VALUE)
         }
         // I cubetti dei modelli visti per la prima volta a questo angolo, messi sullo schermo e tenuti.
         for ((slot, key) in list.pending) {
@@ -157,7 +178,7 @@ class TurnRenderer(
      * Una cosa in piedi (una persona, un albero, una lampada): le persone girano con la vista, le cose in otto
      * direzioni prendono il fotogramma girato, il resto si specchia un quarto sì e uno no.
      */
-    private fun addBoard(list: DrawList, it: SceneItem, model: Model.Upright?, proj: Proj, quarter: Int, person: (SceneItem, Int) -> Pair<Int, Boolean>?, marks: PaintMarks) {
+    private fun addBoard(list: DrawList, it: SceneItem, model: Model.Upright?, proj: Proj, quarter: Int, person: (SceneItem, Int) -> Pair<Int, Boolean>?, marks: PaintMarks, top: Int) {
         val item = it.item
         val flipped = item.flags and ItemFlag.FLIPPED != 0
         val shapeFrames = framesOf(item.shape)
@@ -189,6 +210,34 @@ class TurnRenderer(
         val foot = Xform.away(fy.toDouble())
         val pic = TurnModels.standIn(shapeFrames, frame, it.info) ?: return
         val f = shapeFrames.getOrNull(pic) ?: return
+        val id = marks.add(it, ox, oy)
+        list.jobs += Job.Board(f, ox, oy, mirror, base, foot, top, 0f, id, it.info.has(ShapeFlag.TRANSL))
+    }
+
+    /**
+     * Una chioma: la sua immagine in piedi sopra il mezzo del tronco, accanto a lui quanto lo è nella vista originale
+     * (specchiata con lui un quarto sì e uno no), vicina quanto il tronco.
+     */
+    private fun addCrown(list: DrawList, it: SceneItem, trunk: SceneItem, proj: Proj, quarter: Int, marks: PaintMarks) {
+        val item = it.item
+        val shapeFrames = framesOf(item.shape)
+        val pic = TurnModels.standIn(shapeFrames, item.frame, it.info) ?: return
+        val f = shapeFrames.getOrNull(pic) ?: return
+        val odd = quarter % 2 == 1
+        val t = trunk.item
+        val pad = trunk.info.footpad(t.flags and ItemFlag.FLIPPED != 0)
+        val cx = t.x - pad.x / 2
+        val cy = t.y - pad.y / 2
+        // Dove l'immagine della chioma sta accanto al mezzo del tronco sullo schermo originale.
+        val dx = ((item.x - item.y) - (cx - cy)).toFloat() / 4f
+        val dy = ((item.x + item.y) - (cx + cy)).toFloat() / 8f - (item.z - t.z)
+        val (fx, fy, _) = proj.point(cx, cy, t.z)
+        val ox = if (odd) Xform.away((fx - dx).toDouble()) + 1 else Xform.away((fx + dx).toDouble())
+        val oy = Xform.away((fy + dy).toDouble())
+        var base = -Float.MAX_VALUE
+        for ((a, b) in listOf(0 to 0, pad.x to 0, 0 to pad.y, pad.x to pad.y)) base = maxOf(base, proj.point(t.x - a, t.y - b, t.z).third)
+        val foot = Xform.away(fy.toDouble())
+        val mirror = (item.flags and ItemFlag.FLIPPED != 0) xor odd
         val id = marks.add(it, ox, oy)
         list.jobs += Job.Board(f, ox, oy, mirror, base, foot, Int.MAX_VALUE, 0f, id, it.info.has(ShapeFlag.TRANSL))
     }

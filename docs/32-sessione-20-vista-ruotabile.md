@@ -87,3 +87,26 @@ Stima: circa 1.300 righe Kotlin, quattro blocchi.
 - Limite: con la vista girata non si trascinano le cose (il trascinamento usa la geometria del lato originale); la vista si sposta come prima. L'arma in mano nella vista girata non si disegna (le sue posizioni sono per il fotogramma di sempre).
 - `TurnViewTest` (con la cartella estratta): la scena di Devon a 0, 45, 90, 180 e 270 gradi; dal lato originale identica a prima, girata piena, l'Avatar si trova col clic, con le luci accese. Tempi nel container: la prima volta a un angolo 70-120 ms (si costruiscono i modelli), poi 10-40 ms. 440 test.
 - Schermata: `immagini/vista-ruotabile-devon-quattro-lati.png` (Devon dai quattro lati; alberi ancora senza chiome sui tronchi, al 20-4).
+
+## Blocco 20-4 (fatto)
+
+- `engine/render/turn/TurnRoofs.kt`: **tetti spioventi interi** (i pezzi piatti segnati come tetto, sopra una stanza, che si toccano alla stessa altezza diventano un tetto che sale verso il colmo, coi colori delle immagini messe insieme); **chiome e lampade** sui loro tronchi e pali (57 e 199 sui tronchi 56, lampade 690 sui pali 67, e i pezzi di lato delle chiome); **soffitti** sopra le persone (un'alabarda non spunta dal tetto).
+- Una differenza dal riferimento: il tetto intero lo porta il pezzo più davanti **tra quelli disegnati**. Nel riferimento è il più davanti di tutti, e quando quel pezzo era fuori dalla vista (per esempio girata di un quarto) il tetto spariva e si vedeva dentro la casa.
+- `TurnRenderer.lastRoofs` e `lastCrowns`: quanti tetti interi e chiome nell'ultima immagine (per le prove).
+- `RealTurnViewTest` (con la cartella estratta): un lampione di Tenebrae con le lampade sul palo, e una casa della città (mappa 41) col tetto intero, a 45, 90, 180 e 270 gradi. 441 test.
+- Confronto a vista col riferimento compilato nel container (`--screenshot` con `turn:1`): stessa costruzione; i tetti nel riferimento si nascondono quando l'Avatar ci sta sotto o sopra, come da noi.
+- Schermate: `immagini/vista-ruotabile-devon-quattro-lati.png` (ora con le chiome sui tronchi) e `immagini/vista-ruotabile-tenebrae-casa-lampione.png`.
+
+## Fine della sessione 20
+
+Prova di Michele, una sola, con la configurazione **finestra** (o con la versione interna rifatta dopo un pull):
+
+1. Opzioni (F1), scheda Grafica: **Vista ruotabile** su Sì.
+2. Nel gioco: **Punto** gira la vista di un quarto in senso orario, **Virgola** al contrario; il giro è morbido. Sul pad: **Back tenuto + RB** o **+ LB**.
+3. Girata: muri e pavimenti sono blocchi, alberi e lampade in piedi con le chiome sui tronchi, le persone si vedono dal lato giusto; le case hanno il tetto intero.
+4. Camminare con frecce, WASD, stick o mouse: "su" resta su sullo schermo anche girata.
+5. Clic e doppio clic sulle cose girata: guardare e usare funzionano; le frasi compaiono sopra chi parla.
+6. Di notte con le luci accese le lampade illuminano anche girata.
+7. Cambiando mappa o caricando una partita la vista torna al lato originale.
+8. Limiti noti: girata non si trascinano le cose e l'arma in mano non si vede; il primo giro in un posto nuovo può scattare un attimo.
+9. Sul pad: **Back + Y** luci, **Back + X** filtro; Back da solo apre ancora il diario.
