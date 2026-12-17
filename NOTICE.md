@@ -17,6 +17,7 @@ Il porting è un'opera derivata: per questo resta sotto **GPL-3.0-or-later** e c
 | open-ultima8-italian (fork) | MicheleLopsDev, sopra il lavoro di fswolf | GPL-3.0-or-later | Punto di partenza del porting |
 | Pentagram | Il team di Pentagram | GPL-2.0-or-later | Solo come riferimento dei formati, attraverso Open Ultima8 |
 | ScummVM, motore `ultima8` | Il team di ScummVM | GPL-3.0-or-later | Solo come riferimento per i casi dubbi |
+| [PaganRebuild](https://github.com/scareglow23/PaganRebuild) (porting in Rust, attraverso il fork [PaganRebuildIItalian](https://github.com/MicheleLopsDev/PaganRebuildIItalian)) | scareglow23 | GPL-3.0-or-later | Migliorie grafiche: filtri xBR e CRT, illuminazione, vista ruotabile |
 
 Ogni file Kotlin portato da un file Rust dice in cima da quale file viene. Se si copia o si porta codice da un'altra fonte, si aggiunge qui con autore e licenza, e la nota di copyright richiesta va in cima al file.
 
@@ -28,6 +29,8 @@ Se nel porting si riprendono gli upscaler del fork, valgono le licenze dei loro 
 | --- | --- | --- |
 | MMPX ("MMPX Style-Preserving Pixel Art Magnification", 2021) | Copyright 2020 Morgan McGuire e Mara Gagiu | MIT |
 | ScaleFX | Copyright 2016 Sp00kyFox | MIT |
+| xBR (attraverso PaganRebuild) | Hyllian | GPL-3.0-or-later come PaganRebuild |
+| Shader CRT (attraverso PaganRebuild) | Timothy Lottes | Pubblico dominio |
 
 Il testo della licenza MIT va incluso nella schermata **Informazioni** dell'app e in `content-pack/src/commonMain/resources/licenses/`.
 
