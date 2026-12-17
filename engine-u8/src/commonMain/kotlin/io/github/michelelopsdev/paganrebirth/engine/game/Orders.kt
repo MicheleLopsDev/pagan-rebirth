@@ -7,6 +7,9 @@ import io.github.michelelopsdev.paganrebirth.engine.usecode.UsecodeEvent
 import io.github.michelelopsdev.paganrebirth.engine.world.Geom
 import io.github.michelelopsdev.paganrebirth.engine.world.Pathfinder
 import io.github.michelelopsdev.paganrebirth.engine.world.Point
+import io.github.michelelopsdev.paganrebirth.engine.world.canReach
+import io.github.michelelopsdev.paganrebirth.engine.world.root
+import io.github.michelelopsdev.paganrebirth.engine.world.slotOf
 import io.github.michelelopsdev.paganrebirth.engine.world.World.Companion.AVATAR
 import kotlin.math.abs
 
@@ -116,3 +119,59 @@ internal fun GameTick.orderInput(): AvatarInput? {
 }
 
 private fun near(a: Point, b: Point) = maxOf(abs(a.x - b.x), abs(a.y - b.y)) <= CLOSE
+
+/** Fin dove si cercano le cose a portata, e fra le impronte quanto vicina dev'essere una cosa da usare (docs/49). */
+private const val LOOK_AROUND = 320
+private const val USE_GAP = 80
+private const val BEHIND = 48
+
+/**
+ * Le cose che l'Avatar raggiunge da dove sta e che si usano (o si indossano) o, con [carry], si prendono, la migliore
+ * prima: la più vicina, meglio davanti che dietro (controls.rs del riferimento, `in_reach`). Non dietro un muro, salvo
+ * le persone, a cui si parla comunque.
+ */
+fun GameTick.inReach(carry: Boolean): List<Int> {
+    val me = world.get(AVATAR) ?: return emptyList()
+    val a = world.index(AVATAR)?.let { world.entry(it).bounds() } ?: return emptyList()
+    val dir = avatar?.dir ?: 0
+    val (fx, fy) = Geom.DIRS[dir and 7]
+    val ax = (a.x0 + a.x1) / 2
+    val ay = (a.y0 + a.y1) / 2
+    val found = mutableListOf<Pair<Int, Int>>()
+    for (id in world.area(me.x, me.y, LOOK_AROUND)) {
+        val e = world.index(id)?.let { world.entry(it) } ?: continue
+        if (id == AVATAR || !e.present() || e.item.flags and ItemFlag.CONTAINED != 0) continue
+        if (e.traits.egg || e.traits.editor || !e.traits.pixels) continue
+        val b = e.bounds()
+        if (abs(b.z0 - a.z0) > USE_HEIGHT) continue
+        val gap = maxOf(b.x0 - a.x1, a.x0 - b.x1, b.y0 - a.y1, a.y0 - b.y1, 0)
+        val toUse = gap <= USE_GAP && (usable(id) || world.slotOf(e.item.shape) != null)
+        if (!toUse && !(carry && canPickUp(id) == null)) continue
+        if (!e.traits.actor && !world.canReach(AVATAR, id, REACH)) continue
+        val ahead = ((b.x0 + b.x1) / 2 - ax) * fx + ((b.y0 + b.y1) / 2 - ay) * fy
+        found += (gap + if (ahead > 0) 0 else BEHIND) to id
+    }
+    return found.sortedBy { it.first }.map { it.second }
+}
+
+/** "Usa" su [id] (comandi moderni): si usa se si usa, se no si prende se si può, se no si usa comunque. Il motivo se no. */
+fun GameTick.useThing(id: Int): String? {
+    order = null
+    if (usable(id)) {
+        trigger(id, UsecodeEvent.USE)
+        return null
+    }
+    if (world.root(id) != AVATAR && canPickUp(id) == null) return stow(id)
+    trigger(id, UsecodeEvent.USE)
+    return null
+}
+
+/** "Prendi" su [id]: nello zaino; dallo zaino (o da addosso) in [other], il contenitore aperto, se c'è. */
+fun GameTick.takeThing(id: Int, other: Int? = null): String? {
+    order = null
+    if (world.root(id) == AVATAR) {
+        val to = other?.takeIf { world.root(it) != AVATAR } ?: return null
+        return moveItem(id, Place.Into(to, STOW_AT))
+    }
+    return stow(id)
+}

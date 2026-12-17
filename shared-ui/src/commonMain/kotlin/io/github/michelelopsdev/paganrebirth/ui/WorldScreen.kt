@@ -287,6 +287,11 @@ fun WorldScreen(view: WorldView) {
                         Key.R -> view.useCarried(WorldView.RECALL)
                         Key.Backspace -> view.closeAll()
                         Key.Enter, Key.NumPadEnter -> view.skipBarks()
+                        // (Comandi moderni, docs/49: usa la cosa vicina, scorre le cose, prende.)
+                        Key.E -> view.useThing()
+                        Key.Y -> view.pickThing(-1)
+                        Key.X -> view.pickThing(1)
+                        Key.P -> view.takeThing()
                         else -> false
                     }
                     if (used) {

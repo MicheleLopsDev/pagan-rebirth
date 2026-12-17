@@ -4,6 +4,10 @@ import io.github.michelelopsdev.paganrebirth.content.ExtractedGame
 import io.github.michelelopsdev.paganrebirth.content.text.Translation
 import io.github.michelelopsdev.paganrebirth.engine.game.Aim
 import io.github.michelelopsdev.paganrebirth.engine.game.Extra
+import io.github.michelelopsdev.paganrebirth.engine.game.mayOrder
+import io.github.michelelopsdev.paganrebirth.engine.game.takeThing
+import io.github.michelelopsdev.paganrebirth.engine.game.useThing
+import io.github.michelelopsdev.paganrebirth.engine.game.inReach
 import io.github.michelelopsdev.paganrebirth.engine.game.cancelOrder
 import io.github.michelelopsdev.paganrebirth.engine.game.usable
 import io.github.michelelopsdev.paganrebirth.engine.game.orderWalk
@@ -310,6 +314,7 @@ class WorldView(
             OptionsPanel.Setting.MODERN_CONTROLS -> on(o.modernControls)
             OptionsPanel.Setting.CLICK_WALK -> on(o.clickWalk)
             OptionsPanel.Setting.HOLD_WALK -> on(o.holdWalk)
+            OptionsPanel.Setting.PICK_THINGS -> on(o.pickThings)
             OptionsPanel.Setting.MUSIC -> on(o.music)
             OptionsPanel.Setting.VOLUME -> percent(o.volume)
             OptionsPanel.Setting.EFFECTS -> on(o.effects)
@@ -385,6 +390,7 @@ class WorldView(
             OptionsPanel.Setting.MODERN_CONTROLS -> o.copy(modernControls = !o.modernControls)
             OptionsPanel.Setting.CLICK_WALK -> o.copy(clickWalk = !o.clickWalk)
             OptionsPanel.Setting.HOLD_WALK -> o.copy(holdWalk = !o.holdWalk)
+            OptionsPanel.Setting.PICK_THINGS -> o.copy(pickThings = !o.pickThings)
             OptionsPanel.Setting.MUSIC -> o.copy(music = !o.music)
             OptionsPanel.Setting.VOLUME -> o.copy(volume = by(o.volume, 0.05f, 0f, 1f))
             OptionsPanel.Setting.EFFECTS -> o.copy(effects = !o.effects)
@@ -633,7 +639,7 @@ class WorldView(
         val spotGame = live?.game?.takeIf { g -> options.puzzleSpots && xf == null && !peeking && g.glowingSpots().isNotEmpty() }
         // (Le ombre delle figure, docs/44: non girata, dove si gioca, sotto il cielo.)
         val shadowGame = live?.game?.takeIf { g -> options.shadows && xf == null && !peeking && g.world.get(AVATAR)?.let { a -> skyWatch.skyHere(g.world, a.x, a.y) } == true }
-        val marked = lit || foes.isNotEmpty() || pointing != null || keysGame != null || outlineGame != null || pathGame != null || spotGame != null || shadowGame != null
+        val marked = lit || foes.isNotEmpty() || pointing != null || keysGame != null || outlineGame != null || pathGame != null || spotGame != null || shadowGame != null || thingPicker.picked != null
         if (xf == null) painter.paint(view, target, cutaway, if (marked) marks else null)
         else turnRenderer.render(target, xf, scene, cutaway, ::personFrame, marks)
         shadedPath = pathGame?.let { PathShade.draw(target, view, marks, it) } ?: 0
@@ -647,6 +653,16 @@ class WorldView(
             healthBars.draw(target, marks, foes, w::id, { play.stats[it]?.hp ?: 0 }, { id -> w.get(id)?.let { Monsters[it.shape]?.hp?.first } ?: 0 })
         }
         if (live != null && pointing != null) pointed(target, live, pointing) else showHover(live, null, false)
+        // (La cosa scelta coi tasti, docs/49: contorno giallo e nome, sopra quello del puntatore.)
+        val chosen = thingPicker.picked?.takeIf { !thingPicker.inWindow && xf == null }
+        if (live != null && chosen != null) {
+            val entry = marks.items.indexOfFirst { live.idOf(it.index) == chosen }
+            if (entry >= 0) {
+                Hover.outline(target, marks, entry + 1)
+                hovering.change(chosen, { true }) { id -> live.game?.vm?.lookName(id) }
+                showHover(live, chosen, false)
+            }
+        }
         if (keysGame != null) {
             hiddenKeys.find(marks, target.width, target.height, ::sheet, keysGame.world::id) { id -> keysGame.canPickUp(id) == null }
             hiddenKeys.draw(target)
@@ -674,6 +690,8 @@ class WorldView(
         live?.takeIf { !peeking }?.let { s ->
             s.viewSize = view.width to view.height
             s.drawWindows(target, hovering.point)
+            // (La cosa scelta in una finestra, docs/49: una cornice gialla.)
+            thingPicker.picked?.takeIf { thingPicker.inWindow }?.let { id -> s.windows?.itemRect(s.world, id)?.let { r -> frame(target, r) } }
             s.overlay.draw(target) { id -> speakerRect(s, id, view) }
             carried?.let { drag -> drawCarried(target, s, drag, view) }
             s.slider?.draw(target, ::gump, ::font)
@@ -866,6 +884,7 @@ class WorldView(
         // La vista va dove la porta il gioco quando la sua telecamera si sposta (l'Avatar, una scena); in mezzo si
         // può guardare in giro con i tasti.
         checkHold()
+        keepPicked(live)
         val now = nowMs()
         // (Il movimento morbido, docs/47: non con la vista girata.)
         val smooth = options.smoothMoves && q == 0 && !turn.turning(now)
@@ -978,6 +997,79 @@ class WorldView(
             if (at != null && game.orderWalk(at.at)) return
         }
         if (id != null) game.orderUse(id)
+    }
+
+    /** La cosa scelta con i tasti (comandi moderni, docs/49). */
+    internal val thingPicker = ThingPicker()
+    private var pickStands: Pair<Int, Int>? = null
+
+    /** Le cose dei contenitori aperti (non la finestra dell'Avatar), in ordine di finestra. */
+    private fun windowThings(live: GameSession): List<Int> =
+        live.windows?.items().orEmpty().filter { it != AVATAR }.flatMap { live.world.contents(it) }
+
+    /** Y / X, o le azioni del pad: la cosa prima o dopo, nelle finestre aperte se ce ne sono, se no nel mondo. True se valeva. */
+    fun pickThing(step: Int): Boolean {
+        if (!options.modernControls || !options.pickThings) return false
+        val live = liveSession()?.takeIf { guiding && (worldFree || it.targeting != null) } ?: return false
+        val game = live.game ?: return false
+        val inWindows = windowThings(live)
+        if (inWindows.isNotEmpty() && live.targeting == null) return thingPicker.pickInWindows(step, inWindows) != null || true
+        val me = live.world.get(AVATAR) ?: return false
+        val ax = Projection.screenX(me.x, me.y)
+        val ay = Projection.screenY(me.x, me.y, me.z)
+        fun angle(id: Int): Float {
+            val it = live.world.get(id) ?: return 0f
+            val a = kotlin.math.atan2((Projection.screenX(it.x, it.y) - ax).toFloat(), -2f * (Projection.screenY(it.x, it.y, it.z) - ay))
+            return if (a < 0) a + 2 * kotlin.math.PI.toFloat() else a
+        }
+        thingPicker.pick(step, game.inReach(true), ::angle, me.x to me.y)
+        pickStands = me.x to me.y
+        return true
+    }
+
+    /** E, o l'azione del pad: usa la cosa scelta, o la più vicina; chiedendo un bersaglio risponde con quella scelta. */
+    fun useThing(): Boolean {
+        if (!options.modernControls) return false
+        val live = liveSession()?.takeIf { guiding } ?: return false
+        val game = live.game ?: return false
+        if (live.targeting != null) {
+            val id = thingPicker.picked ?: return false
+            thingPicker.clear()
+            live.endTargeting(id)
+            return true
+        }
+        if (!worldFree || live.overlay.blocking || !game.mayOrder()) return false
+        val picked = thingPicker.picked
+        val id = when {
+            picked != null && thingPicker.inWindow -> picked
+            picked != null && picked in game.inReach(true) -> picked.also { thingPicker.clear() }
+            else -> game.inReach(false).firstOrNull()
+        } ?: return false
+        game.useThing(id)?.let { notice = it }
+        return true
+    }
+
+    /** P, o l'azione del pad: la cosa scelta nello zaino, o dallo zaino all'altro contenitore aperto. */
+    fun takeThing(): Boolean {
+        if (!options.modernControls) return false
+        val live = liveSession()?.takeIf { guiding && worldFree } ?: return false
+        val game = live.game ?: return false
+        val id = thingPicker.picked ?: return false
+        val other = live.windows?.items().orEmpty().lastOrNull { it != AVATAR && live.world.root(it) != AVATAR }
+        game.takeThing(id, other)?.let { notice = it }
+        if (!thingPicker.inWindow) thingPicker.clear()
+        return true
+    }
+
+    /** La scelta nel mondo si perde quando l'Avatar si sposta e la cosa non è più a portata; nelle finestre, se non c'è più. */
+    private fun keepPicked(live: GameSession) {
+        val picked = thingPicker.picked ?: return
+        if (!options.modernControls || !options.pickThings) return thingPicker.clear()
+        if (thingPicker.inWindow) return thingPicker.keep(windowThings(live))
+        val me = live.world.get(AVATAR) ?: return
+        if (pickStands == me.x to me.y && live.world.get(picked) != null) return
+        pickStands = me.x to me.y
+        live.game?.let { thingPicker.keep(it.inReach(true)) }
     }
 
     /** Il sinistro premuto adesso (comandi moderni: tenuto a terra fa seguire il puntatore, docs/48). */
@@ -1506,6 +1598,19 @@ class WorldView(
         val aim = aimPoint(bx, by) ?: return null
         if (!avatar.leapReaches(game.world, aim)) return null
         return Projection.screenX(aim.at.x, aim.at.y) - view.x to Projection.screenY(aim.at.x, aim.at.y, aim.at.z) - view.y
+    }
+
+    /** Una cornice gialla intorno a [r] (pixel del buffer). */
+    private fun frame(target: FrameBuffer, r: ScreenRect) {
+        val x0 = r.x - 1
+        val y0 = r.y - 1
+        val x1 = r.x + r.width
+        val y1 = r.y + r.height
+        fun dot(x: Int, y: Int) {
+            if (x in 0 until target.width && y in 0 until target.height) target.argb[y * target.width + x] = Hover.YELLOW
+        }
+        for (x in x0..x1) { dot(x, y0); dot(x, y1) }
+        for (y in y0..y1) { dot(x0, y); dot(x1, y) }
     }
 
     /** Un anello giallo schiacciato (a terra, come si vede di sbieco) con il bordo scuro, centrato in ([cx], [cy]). */

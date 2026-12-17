@@ -8,7 +8,7 @@ Con i comandi moderni accesi:
 
 - **Usa la cosa vicina** (tasto **E**; sul pad un'azione nuova, "Usa la cosa vicina", da mettere su un tasto nella scheda Comandi): usa la cosa scelta, se c'è ed è a portata. Se non ne è scelta nessuna, usa la più vicina che si usa, meglio davanti all'Avatar che dietro. Una cosa che non si usa ma si prende va nello zaino.
 - Con **Scorrere le cose** (`scorrere_cose`, accesa con i comandi moderni) ci sono i tasti **Y**/**X**, e sul pad le azioni "Cosa prima" e "Cosa dopo". Scorrono le cose a portata che si usano o si prendono, in giro intorno all'Avatar come stanno sullo schermo. La prima pressione sceglie la più vicina. La cosa scelta ha il contorno giallo e il nome; allontanandosi la scelta si perde.
-- **Prendi** (tasto **T** e un'azione del pad): mette la cosa scelta nello zaino, se si può prendere. È al posto del piccolo menu "usa / prendi" del riferimento: due tasti sono più semplici di un menu.
+- **Prendi** (tasto **P** e un'azione del pad; T resta ai tetti): mette la cosa scelta nello zaino, se si può prendere. È al posto del piccolo menu "usa / prendi" del riferimento: due tasti sono più semplici di un menu.
 - **Scorrere nelle finestre**: con lo zaino o un altro contenitore aperto, "Cosa prima"/"Cosa dopo" scorrono le cose delle finestre aperte (non la finestra dell'Avatar). "Usa la cosa vicina" usa quella scelta e "Prendi" la sposta fra lo zaino e l'altro contenitore aperto.
 - Mentre il gioco chiede un bersaglio (una chiave, una magia), "Usa la cosa vicina" risponde con la cosa scelta.
 
@@ -21,7 +21,7 @@ Con i comandi moderni accesi:
 - `shared-ui/ThingPicker.kt`:
   - la scelta, con il giro per angolo sullo schermo e la memoria dell'ultima scelta finché l'Avatar non si muove;
   - nelle finestre, l'elenco delle cose dei contenitori aperti.
-- `WorldView`: i tasti E, Y, X e T. Il contorno giallo e il nome della cosa scelta vengono da `Hover`.
+- `WorldView`: i tasti E, Y, X e P. Il contorno giallo e il nome della cosa scelta vengono da `Hover`.
 - `PadAction`: tre azioni nuove, "Usa la cosa vicina", "Cosa prima"/"Cosa dopo" e "Prendi", da mettere sui tasti del pad nella scheda Comandi. I tasti di serie del pad non cambiano.
 
 ## 3. Test
@@ -41,5 +41,24 @@ Prova completa 18 [OK].
 
 | Blocco | Cosa si fa |
 | --- | --- |
-| 37-1 | `inReach`, `useThing`, `takeThing`; `ThingPicker` nel mondo; tasti E, Y, X, T; azioni del pad; opzione; test |
-| 37-2 | scorrere nelle finestre; bersagli; prova completa; "Fine della sessione 37" |
+| 37-1 | tutto: `inReach`, `useThing`, `takeThing`; `ThingPicker` nel mondo e nelle finestre; bersagli; tasti E, Y, X, P; azioni del pad; opzione; test; prova completa; "Fine della sessione 37" |
+
+## Blocco 37-1 (fatto)
+
+I due blocchi previsti sono diventati uno: scorrere nelle finestre usa lo stesso `ThingPicker`.
+
+- `Orders.kt`: `inReach`, `useThing`, `takeThing`. `ThingPicker.kt`: `pick`, `pickInWindows`, `keep`.
+- `WorldView`: `pickThing`, `useThing`, `takeThing`, `keepPicked`; contorno giallo e nome della cosa scelta nel mondo, cornice gialla in una finestra.
+- Tasti **E** (usa la cosa vicina), **Y**/**X** (cosa prima/dopo), **P** (prendi). Azioni del pad "Usa la cosa vicina", "Cosa prima", "Cosa dopo", "Prendi", da assegnare nella scheda Comandi.
+- Opzione **Scorrere le cose** (`scorrere_cose`, accesa; vale solo con *Comandi moderni*).
+- `RealReachTest`, `ThingPickerTest` (3). 503 test, prova completa 18 [OK].
+
+## Fine della sessione 37
+
+Per la prova del maintainer (con *Comandi moderni* acceso):
+
+1. **Prova completa**: deve dare 18 [OK].
+2. **E**: vicino a una porta o a una persona, E la usa; vicino a una cosa da prendere, la mette nello zaino.
+3. **Y / X**: scorrono le cose a portata con il contorno giallo e il nome; E usa quella scelta, P la prende.
+4. **Finestre**: con lo zaino e un baule aperti, Y / X scorrono le cose delle finestre (cornice gialla); P sposta quella scelta fra zaino e baule.
+5. **Pad**: nella scheda Comandi assegna "Usa la cosa vicina", "Cosa prima", "Cosa dopo" e "Prendi" a dei tasti e prova come sopra.

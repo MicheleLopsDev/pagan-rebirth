@@ -54,7 +54,7 @@ private const val THROW_GRAVITY = 4
 private const val MAX_QUANTITY = 666
 
 /** Dove finisce nella finestra di una borsa quello che ci si mette senza un posto. */
-private val STOW_AT = 20 to 20
+internal val STOW_AT = 20 to 20
 
 /** Cosa farebbe lasciare una cosa ([dropKind]). */
 enum class DropKind { PUT, THROW, REFUSED }

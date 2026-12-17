@@ -268,6 +268,10 @@ class PadInput(private val view: WorldView, private val reader: () -> PadReader?
                 if (view.fighting) view.combatKey('G') else view.controls.jump(view.options.aimedJump && pad.pointed)
             }
             Act.Idle -> Unit
+            Act.UseNear -> view.useThing()
+            Act.PickBack -> view.pickThing(-1)
+            Act.PickNext -> view.pickThing(1)
+            Act.Take -> view.takeThing()
             Act.Home -> pointAt(view.avatarPoint())
             is Act.Walk -> Unit
         }

@@ -35,6 +35,12 @@ sealed interface Act {
     /** Niente (libero per la rimappatura). */
     data object Idle : Act
 
+    /** Comandi moderni (docs/49): usa la cosa vicina (o quella scelta), la cosa prima o dopo, prendi. */
+    data object UseNear : Act
+    data object PickBack : Act
+    data object PickNext : Act
+    data object Take : Act
+
     /** Il puntatore torna sull'Avatar. */
     data object Home : Act
 
@@ -83,6 +89,10 @@ enum class PadAction(val key: String, val label: String, val act: Act) {
     PAPERDOLL("paperdoll", "Paperdoll", Act.Key(PadCommand.PAPERDOLL)),
     JUMP("salta", "Salta o calcia", Act.JumpOrKick),
     WEAPON("arma", "Arma", Act.Key(PadCommand.COMBAT)),
+    USE_NEAR("usa_vicina", "Usa la cosa vicina", Act.UseNear),
+    PICK_BACK("cosa_prima", "Cosa prima", Act.PickBack),
+    PICK_NEXT("cosa_dopo", "Cosa dopo", Act.PickNext),
+    TAKE("prendi", "Prendi", Act.Take),
     NOTHING("niente", "Niente", Act.Idle);
 
     companion object {
