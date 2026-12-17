@@ -47,6 +47,7 @@ class PadInput(private val view: WorldView, private val reader: () -> PadReader?
         pad.speed = o.padSpeed
         pad.deadzone = o.padDeadzone
         pad.swap = o.padSwap
+        pad.actions = o.padActions
     }
 
     /** Il mouse si è mosso nel punto ([x], [y]) della finestra: il puntatore torna suo. */
@@ -147,7 +148,7 @@ class PadInput(private val view: WorldView, private val reader: () -> PadReader?
             return
         }
         if (backHeld && b in BACK_COMBOS) return
-        when (val act = bind(b).act) {
+        when (val act = pad.act(b)) {
             is Act.Walk -> pad.dpad(act.x, act.y, false)
             Act.MouseLeft -> {
                 view.leftRelease()
@@ -174,7 +175,8 @@ class PadInput(private val view: WorldView, private val reader: () -> PadReader?
     }
 
     private fun press(b: Btn, now: Long) {
-        val (_, act, nav) = bind(b)
+        val act = pad.act(b)
+        val nav = bind(b).nav
         val x = pointer.first.toFloat()
         val y = pointer.second.toFloat()
         if (view.tombstone) {

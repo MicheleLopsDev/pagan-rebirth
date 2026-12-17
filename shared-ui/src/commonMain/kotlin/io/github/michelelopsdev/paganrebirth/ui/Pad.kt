@@ -74,6 +74,28 @@ val BINDS: List<Bind> = listOf(
 
 fun bind(b: Btn): Bind = BINDS.first { it.btn == b }
 
+/** Le azioni che si possono mettere sugli otto tasti che si cambiano (docs/37), con la chiave di `opzioni.txt`. */
+enum class PadAction(val key: String, val label: String, val act: Act) {
+    CLICK("clic", "Clic", Act.MouseLeft),
+    CLOSE("chiudi", "Chiudi", Act.Key(PadCommand.CLOSE)),
+    USE("usa", "Usa o colpisci", Act.UseOrStrike),
+    BACKPACK("zaino", "Zaino", Act.Key(PadCommand.BACKPACK)),
+    PAPERDOLL("paperdoll", "Paperdoll", Act.Key(PadCommand.PAPERDOLL)),
+    JUMP("salta", "Salta o calcia", Act.JumpOrKick),
+    WEAPON("arma", "Arma", Act.Key(PadCommand.COMBAT)),
+    NOTHING("niente", "Niente", Act.Idle);
+
+    companion object {
+        fun of(key: String): PadAction? = entries.firstOrNull { it.key == key }
+    }
+}
+
+/** I tasti che si cambiano; gli altri (Start, Back, stick, croce, L3, R3) fanno sempre quello di [BINDS]. */
+val REMAPPABLE = listOf(Btn.A, Btn.B, Btn.X, Btn.Y, Btn.LB, Btn.RB, Btn.LT, Btn.RT)
+
+/** Lo schema di serie degli otto tasti (quello di [BINDS]). */
+val DEFAULT_ACTIONS: Map<Btn, PadAction> = REMAPPABLE.associateWith { b -> PadAction.entries.first { it.act == bind(b).act } }
+
 /** Camminare: direzione dell'Avatar (0 nord-est ... 7 nord), corsa, passi cauti; come la freccia del puntatore. */
 data class PadWalk(val dir: Int, val run: Boolean, val careful: Boolean)
 
@@ -210,6 +232,12 @@ class Pad {
     var speed = 0.5f
     var deadzone = 0.2f
     var swap = false
+
+    /** Quello che fanno in gioco gli otto tasti che si cambiano (docs/37). */
+    var actions: Map<Btn, PadAction> = DEFAULT_ACTIONS
+
+    /** Quello che fa il tasto [b] in gioco (nei menu conta [Bind.nav], che non cambia). */
+    fun act(b: Btn): Act = actions[b]?.act ?: bind(b).act
 
     /** Gli stick (assi dello schermo, grezzi) e le direzioni della croce tenute per camminare. */
     internal var sticks = listOf(Stick.STILL, Stick.STILL)

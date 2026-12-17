@@ -138,4 +138,15 @@ class PadTest {
         assertTrue(pad.input(listOf(1 to Raw.Release(Btn.RT)), null, true, 0).isEmpty(), "già lasciato")
         assertEquals(listOf<PadEvent>(PadEvent.Press(Btn.Y)), pad.input(listOf(1 to Raw.Press(Btn.Y)), null, true, 0))
     }
+
+    @Test
+    fun `i tasti che si cambiano fanno l'azione scelta, i menu restano`() {
+        val pad = Pad()
+        for (b in REMAPPABLE) assertEquals(bind(b).act, pad.act(b), "di serie: $b")
+        pad.actions = DEFAULT_ACTIONS + (Btn.Y to PadAction.JUMP) + (Btn.A to PadAction.NOTHING)
+        assertEquals(Act.JumpOrKick, pad.act(Btn.Y))
+        assertEquals(Act.Idle, pad.act(Btn.A))
+        assertEquals(Nav.Accept, bind(Btn.A).nav, "nei menu A conferma sempre")
+        assertEquals(Act.Key(PadCommand.MENU), pad.act(Btn.START), "Start non si cambia")
+    }
 }

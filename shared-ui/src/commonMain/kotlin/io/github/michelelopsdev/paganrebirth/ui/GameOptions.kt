@@ -62,6 +62,8 @@ data class GameOptions(
     val hoverMode: Int = 2,
     /** La grandezza del testo di frasi, nomi, risposte e avvisi (docs/36): 1 come l'originale, 2 il doppio. */
     val textSize: Int = 1,
+    /** Quello che fanno gli otto tasti del pad che si cambiano (docs/37). */
+    val padActions: Map<Btn, PadAction> = DEFAULT_ACTIONS,
 ) {
     /** Le righe del file, nell'ordine del fork. */
     fun toText(): String = buildString {
@@ -77,6 +79,7 @@ data class GameOptions(
         append("tasti_strade = $roadKeys\nfanfara = $fanfare\ntempesta = $storm\nsalute_nemici = $enemyHealth\n")
         append("nemici_attenti = $noticeFar\ntregua = $talkTruce\ncorrezioni_mappe = $mapFixes\n")
         append("sfondo_frasi = $barkShade\nfrasi = $barkPace\nsotto_puntatore = $hoverMode\ntesto = $textSize\n")
+        for (b in REMAPPABLE) append("pad_${b.name.lowercase()} = ${(padActions[b] ?: DEFAULT_ACTIONS.getValue(b)).key}\n")
     }
 
     /** I 256 valori di ogni canale con la luminosità scelta (null con gamma 1: niente da fare). */
@@ -92,6 +95,9 @@ data class GameOptions(
         /** Le lingue: italiano (il foglio di traduzione) e inglese (il gioco com'è). */
         const val ITALIAN = "it"
         const val ENGLISH = "en"
+
+        /** Le chiavi dei tasti del pad che si cambiano: pad_a, pad_b, ... */
+        private val PAD_KEYS: Map<String, Btn> = REMAPPABLE.associateBy { "pad_${it.name.lowercase()}" }
 
         fun parse(text: String): GameOptions {
             var o = GameOptions()
@@ -126,6 +132,7 @@ data class GameOptions(
                     "tregua" -> o.copy(talkTruce = on)
                     "correzioni_mappe" -> o.copy(mapFixes = on)
                     "sfondo_frasi" -> o.copy(barkShade = on)
+                    in PAD_KEYS -> o.copy(padActions = o.padActions + (PAD_KEYS.getValue(k) to (PadAction.of(v) ?: DEFAULT_ACTIONS.getValue(PAD_KEYS.getValue(k)))))
                     "testo" -> o.copy(textSize = v.toIntOrNull()?.coerceIn(1, 2) ?: o.textSize)
                     "sotto_puntatore" -> o.copy(hoverMode = v.toIntOrNull()?.coerceIn(0, 2) ?: o.hoverMode)
                     "frasi" -> o.copy(barkPace = v.toIntOrNull()?.coerceIn(0, 2) ?: o.barkPace)

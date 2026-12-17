@@ -74,4 +74,13 @@ class GameOptionsTest {
         val again = WorldView(game, optionsFolder = files)
         assertEquals(view.options, again.options, "rilette dal file")
     }
+
+    @Test
+    fun `i tasti del pad si scrivono e si rileggono`() {
+        val o = GameOptions(padActions = DEFAULT_ACTIONS + (Btn.Y to PadAction.JUMP))
+        val text = o.toText()
+        assertTrue("pad_y = salta" in text, text)
+        assertEquals(o, GameOptions.parse(text))
+        assertEquals(DEFAULT_ACTIONS, GameOptions.parse("pad_y = boh").padActions, "una riga sbagliata resta di serie")
+    }
 }

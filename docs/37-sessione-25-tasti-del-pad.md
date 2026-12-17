@@ -41,3 +41,10 @@ Quello che non cambia, perché serve a non restare bloccati: nei menu, nelle Opz
 | --- | --- |
 | 25-1 | `PadAction`, `Pad.actions`/`act`, `PadInput`, opzioni `pad_*`; `PadTest`, `GameOptionsTest` |
 | 25-2 | Le righe nelle Opzioni, la riga di serie, la scheda Pad; `PadPlayTest`; prova completa; "Fine della sessione 25" |
+
+## Blocco 25-1 (fatto)
+
+- `Pad.kt`: `PadAction` (chiave, nome, azione), `REMAPPABLE`, `DEFAULT_ACTIONS` (preso da `BINDS`), `Pad.actions` e `Pad.act(b)`.
+- `PadInput`: l'azione in gioco viene da `pad.act(b)`, la navigazione dei menu da `bind(b).nav`; `apply` passa `padActions`.
+- `GameOptions.padActions`: righe `pad_a` ... `pad_rt`; un valore sconosciuto resta quello di serie.
+- Test: `PadTest` (azione scelta, menu e Start invariati), `GameOptionsTest` (righe scritte e rilette).
