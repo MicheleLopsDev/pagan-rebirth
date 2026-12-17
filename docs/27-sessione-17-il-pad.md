@@ -146,3 +146,7 @@ La sessione 17 è finita nel codice. La prova del maintainer, con un pad collega
 8. Muovere il mouse: torna la freccia di sistema; mouse e tastiera funzionano come prima.
 
 Se il pad non fa niente: controllare la voce **Pad** nelle Opzioni; se ancora niente, dirlo all'assistente con il nome del pad.
+
+## Aggiunta: la scheda Pad nelle Opzioni
+
+Il maintainer ha chiesto (17 dicembre) una pagina del pad nelle Opzioni: **solo spiegazione** se cambiare i tasti è difficile. Si fa la cosa più semplice: una sesta scheda, **Pad**, che elenca cosa fa ogni tasto in gioco e nei menu (come la scheda Tasti, che non ha più la parte del pad). Le quattro voci del pad restano nella scheda Comandi. **Cambiare i tasti** non si fa: vorrebbe una tabella dei legami nel file delle opzioni, una pagina per "premi il tasto nuovo" e i controlli dei doppioni, per un vantaggio piccolo (la disposizione del fork è quella dei giochi per pad); se servirà, si aggiunge dopo. Test: le sei schede e le righe stanno nelle loro misure. 421 test.

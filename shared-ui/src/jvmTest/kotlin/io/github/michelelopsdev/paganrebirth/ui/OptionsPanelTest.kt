@@ -21,7 +21,10 @@ class OptionsPanelTest {
         p.step(1)
         assertEquals(OptionsPanel.Out.Change(OptionsPanel.Setting.VOLUME, -1, false), p.change(-1, false))
         p.turn(-2)
-        assertEquals(OptionsPanel.KEYS_TAB, p.tab, "indietro in giro: i tasti")
+        assertEquals(OptionsPanel.PAD_TAB, p.tab, "indietro in giro: il pad")
+        assertNull(p.change(1, true), "i tasti del pad non si cambiano")
+        p.turn(-1)
+        assertEquals(OptionsPanel.KEYS_TAB, p.tab, "i tasti")
         assertNull(p.change(1, true), "i tasti non si cambiano")
     }
 

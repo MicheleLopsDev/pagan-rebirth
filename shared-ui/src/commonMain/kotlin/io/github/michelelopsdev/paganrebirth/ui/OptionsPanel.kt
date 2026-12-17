@@ -57,12 +57,15 @@ class OptionsPanel(private val fonts: (Int) -> GameFont?) {
     private var scroll = 0
     private var hits: List<Pair<ScreenRect, Hit>> = emptyList()
 
-    private val onKeys: Boolean get() = tab == KEYS_TAB
+    private val onKeys: Boolean get() = tab == KEYS_TAB || tab == PAD_TAB
+
+    /** Le righe della scheda dei tasti aperta (tastiera e mouse, o il pad). */
+    private val keyRows: List<Pair<String, String>> get() = if (tab == PAD_TAB) PAD_KEYS else KEYS
 
     /** Le righe della scheda aperta. */
     val settings: List<Setting> get() = ON_TAB.getOrNull(tab).orEmpty()
 
-    private fun length(): Int = if (onKeys) KEYS.size else settings.size
+    private fun length(): Int = if (onKeys) keyRows.size else settings.size
 
     fun setTab(t: Int) {
         if (t == tab || t !in TABS.indices) return
@@ -136,7 +139,7 @@ class OptionsPanel(private val fonts: (Int) -> GameFont?) {
         val keys = onKeys
         val shown = maxOf((r.height - TOP - FOOT) / if (keys) KEY_ROW else ROW, 1)
         if (keys) {
-            row = minOf(row, maxOf(KEYS.size - shown, 0))
+            row = minOf(row, maxOf(keyRows.size - shown, 0))
             scroll = row
         } else {
             row = minOf(row, maxOf(settings.size - 1, 0))
@@ -145,8 +148,8 @@ class OptionsPanel(private val fonts: (Int) -> GameFont?) {
         val x0 = r.x + 10
         val x1 = r.x + r.width - 10
         if (keys) {
-            for (i in scroll until minOf(KEYS.size, scroll + shown)) {
-                val (k, does) = KEYS[i]
+            for (i in scroll until minOf(keyRows.size, scroll + shown)) {
+                val (k, does) = keyRows[i]
                 val y = r.y + TOP + (i - scroll) * KEY_ROW
                 if (k.isEmpty()) {
                     put(target, GOLD, does, x0, y)
@@ -207,7 +210,7 @@ class OptionsPanel(private val fonts: (Int) -> GameFont?) {
     }
 
     companion object {
-        val TABS = listOf("Grafica", "Suono", "Comandi", "Gioco", "Tasti")
+        val TABS = listOf("Grafica", "Suono", "Comandi", "Gioco", "Tasti", "Pad")
         val ON_TAB: List<List<Setting>> = listOf(
             listOf(Setting.ZOOM, Setting.FULLSCREEN, Setting.BRIGHTNESS),
             listOf(Setting.MUSIC, Setting.VOLUME, Setting.EFFECTS, Setting.FOOTSTEPS, Setting.VOICES, Setting.AMBIENCE),
@@ -215,6 +218,7 @@ class OptionsPanel(private val fonts: (Int) -> GameFont?) {
             listOf(Setting.CLIMBING, Setting.LANGUAGE),
         )
         const val KEYS_TAB = 4
+        const val PAD_TAB = 5
 
         /** I comandi di questa versione (un titolo non ha tasto). */
         val KEYS: List<Pair<String, String>> = listOf(
@@ -249,18 +253,34 @@ class OptionsPanel(private val fonts: (Int) -> GameFont?) {
             "Doppio sinistro, F" to "colpisce",
             "Sinistro o Ctrl" to "para, finché è tenuto",
             "Doppio destro, G" to "calcia",
-            "" to "Pad",
-            "Stick sinistro" to "cammina (anche la croce)",
+        )
+
+        /** La scheda del pad (docs/27): i tasti come nel fork; le sue voci stanno nella scheda Comandi. */
+        val PAD_KEYS: List<Pair<String, String>> = listOf(
+            "" to "In gioco",
+            "Stick sinistro" to "cammina (poco, a metà, tutto)",
+            "Croce" to "cammina al passo",
             "Stick destro" to "muove il puntatore",
-            "A" to "come il sinistro del mouse",
-            "X" to "usa (doppio clic)",
-            "RT" to "come il destro del mouse",
+            "A" to "sinistro del mouse",
+            " " to "(guarda, usa, trascina, colpisce)",
+            "RT" to "destro del mouse",
+            " " to "(cammina verso, calcia)",
+            "X" to "usa quello sotto il puntatore",
             "LT" to "salta",
             "B" to "chiude pagine e finestre",
-            "Y, LB" to "zaino, paperdoll",
+            "Y" to "apre lo zaino",
+            "LB" to "la paperdoll",
             "RB" to "estrae o ripone l'arma",
-            "Start, Back" to "menu, diario",
-            "L3, R3" to "vista e puntatore sull'Avatar",
+            "Start" to "il menu del gioco",
+            "Back" to "il diario",
+            "L3" to "la vista torna all'Avatar",
+            "R3" to "il puntatore sull'Avatar",
+            "" to "Nei menu",
+            "A" to "sceglie (nome pronto nel diario)",
+            "B, Start, Back" to "indietro",
+            "Croce" to "risposte, valori, pagine",
+            "LB, RB" to "scheda delle Opzioni",
+            "" to "Le voci del pad: scheda Comandi",
         )
 
         private const val TITLE = "Opzioni"

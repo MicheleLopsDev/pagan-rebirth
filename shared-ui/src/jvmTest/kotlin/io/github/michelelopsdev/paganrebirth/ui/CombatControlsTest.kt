@@ -83,9 +83,14 @@ class CombatControlsTest {
         val folder = File("../games/u8/estratto").takeIf { it.isDirectory } ?: return
         val game = (ExtractedGame.open { folder.resolve(it).takeIf(File::isFile)?.readBytes() } as Opening.Ready).game
         val font = game.font(0, ::decodePng) ?: return
-        for ((k, does) in OptionsPanel.KEYS.filter { it.first.isNotEmpty() }) {
+        // (Sei schede in 314 pixel: ognuna 50, con un po' di margine.)
+        for (t in OptionsPanel.TABS) assertTrue(font.width(t) <= 46, "\"$t\" è largo ${font.width(t)}")
+        for ((k, does) in (OptionsPanel.KEYS + OptionsPanel.PAD_KEYS).filter { it.first.isNotEmpty() }) {
             assertTrue(font.width(k) <= 104, "\"$k\" è largo ${font.width(k)}")
             assertTrue(font.width(does) <= 200, "\"$does\" è largo ${font.width(does)}")
+        }
+        for ((_, title) in OptionsPanel.PAD_KEYS.filter { it.first.isEmpty() }) {
+            assertTrue(font.width(title) <= 300, "\"$title\" è largo ${font.width(title)}")
         }
     }
 }
