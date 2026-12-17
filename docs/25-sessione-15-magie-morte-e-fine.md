@@ -126,3 +126,10 @@ Se un blocco viene grosso si divide in due pezzi (a e b).
 - Il programma di confronto del fork ha Grant Peace (`inc/peace.rs`; `wait_on` e `woken` della macchina resi pubblici); tracce e salvataggi delle prove restano uguali.
 - **Test**: `RealPeaceTest` (1): le mosse dell'incantesimo, la richiesta del bersaglio, il fantasma scelto riposa e quello vicino è colpito. 389 test; prova completa 18 `[OK]`.
 
+## Blocco 2i-4: fatto
+
+- `game/Extra.kt`: il file accanto al salvataggio con lo stesso testo del fork (`open-ultima8 1`, `save` con l'impronta FNV-1a a 64 bit dei byte del salvataggio, `growth`, `recovery`, `avatar dir hanging|down`, `target`, `changeling`). `applyExtra` prende i numeri solo se l'impronta è quella del salvataggio; le righe `restored` del fork si tengono sempre e si riscrivono uguali.
+- `Avatar.restoreHanging` e `restoreDown`: l'Avatar torna appeso o a terra com'era (restore di `avatar.rs`).
+- `SaveSlots` scrive `U8SAVE.nnn.ou8` accanto a ogni salvataggio e lo rilegge; ha anche il posto rapido 999 (senza descrizione, per F7 e F8 del blocco 2i-6). Il diario salva e carica con il file accanto.
+- **Test**: `RealExtraTest` (2): il file si scrive, non si usa con un'altra impronta, con la sua sì e si riscrive uguale; l'impronta è quella FNV-1a del fork. 391 test.
+

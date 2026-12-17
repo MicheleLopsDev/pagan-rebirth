@@ -160,6 +160,9 @@ class GameTick(
     /** Grant Peace mentre si lancia (Peace.kt). */
     internal var peace: GrantPeace? = null
 
+    /** Le righe dei "contenuti restaurati" del fork lette dal file accanto al salvataggio: si riscrivono uguali (Extra.kt). */
+    internal val restoredLines = mutableListOf<String>()
+
     init {
         world.classic = true // (arrampicarsi come il DOS, la scelta predefinita del fork)
         world.clearFlag(ItemFlag.GUMP_OPEN) // (le finestre aperte di un salvataggio non tornano)

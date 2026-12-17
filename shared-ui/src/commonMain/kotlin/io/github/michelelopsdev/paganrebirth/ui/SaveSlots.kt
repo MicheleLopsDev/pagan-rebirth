@@ -3,6 +3,7 @@ package io.github.michelelopsdev.paganrebirth.ui
 
 import io.github.michelelopsdev.paganrebirth.engine.data.SaveGame
 import io.github.michelelopsdev.paganrebirth.engine.data.SaveHeader
+import io.github.michelelopsdev.paganrebirth.engine.game.Extra
 
 /** La cartella dei salvataggi (games/u8/salvataggi sul PC): i file per nome ("U8SAVE.001", "SGHEADER.DAT"). */
 interface SaveFolder {
@@ -15,7 +16,8 @@ interface SaveFolder {
 
 /**
  * I dodici posti del diario (docs/21, blocco 2e-5b): U8SAVE.000-011 con le descrizioni in SGHEADER.DAT, come
- * nell'originale. Il posto 0 è "The Beginning...": la partita nuova, che non si sovrascrive.
+ * nell'originale. Il posto 0 è "The Beginning...": la partita nuova, che non si sovrascrive. In più il posto rapido
+ * [QUICK] (F7, F8) come il fork, senza descrizione. Accanto a ogni salvataggio il file `.ou8` del fork (Extra.kt).
  */
 class SaveSlots(private val folder: SaveFolder) {
     /** Un posto: il numero, la descrizione, se c'è il salvataggio. */
@@ -29,19 +31,30 @@ class SaveSlots(private val folder: SaveFolder) {
         }
     }
 
-    /** Scrive [save] nel posto [slot] (da 1 a 11) con la descrizione [description]. */
-    fun write(slot: Int, description: String, save: SaveGame) {
-        require(slot in 1 until SaveHeader.SLOTS) { "il posto $slot non si scrive" }
-        folder.write(fileName(slot), save.toBytes())
-        folder.write(HEADER, SaveHeader.put(folder.read(HEADER), slot, description))
+    /**
+     * Scrive [save] nel posto [slot] (da 1 a 11, o [QUICK]) con la descrizione [description]; accanto, il testo che
+     * [extra] dà per l'impronta dei byte scritti (null: niente file accanto).
+     */
+    fun write(slot: Int, description: String, save: SaveGame, extra: ((Long) -> String)? = null) {
+        require(slot in 1 until SaveHeader.SLOTS || slot == QUICK) { "il posto $slot non si scrive" }
+        val bytes = save.toBytes()
+        folder.write(fileName(slot), bytes)
+        extra?.let { folder.write(Extra.nameFor(fileName(slot)), it(Extra.fingerprint(bytes)).encodeToByteArray()) }
+        if (slot != QUICK) folder.write(HEADER, SaveHeader.put(folder.read(HEADER), slot, description))
     }
 
     /** I byte del salvataggio nel posto [slot]; null se non c'è (il posto 0 si carica come partita nuova). */
-    fun read(slot: Int): ByteArray? = if (slot in 1 until SaveHeader.SLOTS) folder.read(fileName(slot)) else null
+    fun read(slot: Int): ByteArray? = if (slot in 1 until SaveHeader.SLOTS || slot == QUICK) folder.read(fileName(slot)) else null
+
+    /** Il testo del file accanto al salvataggio del posto [slot]; null se non c'è. */
+    fun readExtra(slot: Int): String? = folder.read(Extra.nameFor(fileName(slot)))?.decodeToString()
 
     companion object {
         const val HEADER = "SGHEADER.DAT"
         const val BEGINNING = "The Beginning..."
+
+        /** Il posto del salvataggio rapido, come il fork (U8SAVE.999). */
+        const val QUICK = 999
 
         fun fileName(slot: Int) = "U8SAVE.${slot.toString().padStart(3, '0')}"
     }

@@ -422,3 +422,16 @@ internal fun Avatar.holdFrame(world: World): Boolean {
     world.set(AVATAR, now)
     return it.frame != now.frame || it.flags != now.flags
 }
+
+/** Di nuovo appeso com'era nel salvataggio, girato verso [dir] (restore di avatar.rs, Extra.kt). */
+internal fun Avatar.restoreHanging(world: World, dir: Int) {
+    this.dir = dir % 8
+    hang(world)
+}
+
+/** Di nuovo a terra com'era nel salvataggio, girato verso [dir]: si rialza (la caduta c'è già stata). */
+internal fun Avatar.restoreDown(dir: Int) {
+    this.dir = dir % 8
+    knockDown(false)
+    then.removeFirstOrNull() // (già a terra)
+}

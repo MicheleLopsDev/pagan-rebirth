@@ -1,7 +1,10 @@
 package io.github.michelelopsdev.paganrebirth.ui
 
 import io.github.michelelopsdev.paganrebirth.content.ExtractedGame
+import io.github.michelelopsdev.paganrebirth.engine.game.Extra
 import io.github.michelelopsdev.paganrebirth.engine.game.WorldAt
+import io.github.michelelopsdev.paganrebirth.engine.game.applyExtra
+import io.github.michelelopsdev.paganrebirth.engine.game.extra
 import io.github.michelelopsdev.paganrebirth.engine.render.Camera
 import io.github.michelelopsdev.paganrebirth.engine.render.FadePainter
 import io.github.michelelopsdev.paganrebirth.engine.render.FrameBuffer
@@ -720,7 +723,7 @@ class WorldView(
         notice = when {
             folder == null -> "Il diario non ha una cartella dove salvare."
             save == null -> "Si salva solo in una partita con l'Avatar."
-            else -> runCatching { folder.write(slot, description, save) }.fold(
+            else -> runCatching { folder.write(slot, description, save, session.game?.let { g -> { print: Long -> g.extra(print) } }) }.fold(
                 { "Salvato nel posto ${slot + 1}." },
                 { "Salvataggio non riuscito: ${it.message}" },
             )
@@ -744,6 +747,10 @@ class WorldView(
         game = loaded
         notice = "Caricato il posto ${slot + 1}."
         start()
+        // Quello che il salvataggio dell'originale non tiene, dal file accanto (se va con questo salvataggio).
+        val bytes = if (slot == 0) null else slots?.read(slot)
+        val text = if (slot == 0) null else slots?.readExtra(slot)
+        if (bytes != null && text != null) session.game?.applyExtra(text, Extra.fingerprint(bytes))
     }
 
     /** In questa mappa i tasti di movimento guidano l'Avatar (se no spostano la vista). */
