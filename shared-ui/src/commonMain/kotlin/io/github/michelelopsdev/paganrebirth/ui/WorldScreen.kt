@@ -367,6 +367,7 @@ fun WorldScreen(view: WorldView) {
                                         changed()
                                     } else {
                                         pressed = pointer.position
+                                        view.leftPress() // (comandi moderni: tenuto a terra segue il puntatore)
                                     }
                                 }
                                 PointerEventType.Release -> {

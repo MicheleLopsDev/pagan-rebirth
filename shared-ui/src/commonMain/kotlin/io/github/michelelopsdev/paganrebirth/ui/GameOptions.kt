@@ -96,6 +96,10 @@ data class GameOptions(
     val magicGlow: Boolean = true,
     /** Le figure scivolano da un passo all'altro e la vista le segue (docs/47). */
     val smoothMoves: Boolean = true,
+    /** I comandi moderni (docs/48): un clic usa, il destro guarda; con [clickWalk] un clic a terra cammina, con [holdWalk] il sinistro tenuto segue. */
+    val modernControls: Boolean = false,
+    val clickWalk: Boolean = true,
+    val holdWalk: Boolean = true,
     /** Chiavi quasi nascoste che si vedono e si prendono; la domanda del richiamo sopra l'Avatar (docs/34). */
     val hiddenKeys: Boolean = true,
     val recallAbove: Boolean = true,
@@ -121,6 +125,7 @@ data class GameOptions(
         append("punti_rompicapi = $puzzleSpots\npentacolo_portata = $pentacleReach\npentacolo_posto = $pentacleSnap\n")
         append("suono_pulito = $betterSound\nmusica_soundfont = $betterMusic\nsuono_spazio = $spatialSound\nminimappa = $minimap\nombre = $shadows\n")
         append("salto_mirato = $aimedJump\narmatura = $showArmour\nelmo = $showHelm\nbagliore_magico = $magicGlow\nmovimento_morbido = $smoothMoves\n")
+        append("comandi_moderni = $modernControls\nclic_cammina = $clickWalk\ntenere_segue = $holdWalk\n")
     }
 
     /** I 256 valori di ogni canale con la luminosità scelta (null con gamma 1: niente da fare). */
@@ -192,6 +197,9 @@ data class GameOptions(
                     "elmo" -> o.copy(showHelm = on)
                     "bagliore_magico" -> o.copy(magicGlow = on)
                     "movimento_morbido" -> o.copy(smoothMoves = on)
+                    "comandi_moderni" -> o.copy(modernControls = on)
+                    "clic_cammina" -> o.copy(clickWalk = on)
+                    "tenere_segue" -> o.copy(holdWalk = on)
                     "contorno_avatar" -> o.copy(avatarOutline = v.toIntOrNull()?.coerceIn(0, AvatarOutline.SHARES.size - 1) ?: o.avatarOutline)
                     "testo" -> o.copy(textSize = v.toIntOrNull()?.coerceIn(1, 2) ?: o.textSize)
                     "sotto_puntatore" -> o.copy(hoverMode = v.toIntOrNull()?.coerceIn(0, 2) ?: o.hoverMode)

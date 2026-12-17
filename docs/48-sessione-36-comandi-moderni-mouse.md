@@ -44,3 +44,20 @@ Prova completa 18 [OK].
 
 - `Route.points`; `engine-u8/game/Orders.kt` (`Order`, `usable`, `atHand`, `mayOrder`, `orderWalk`, `orderUse`, `cancelOrder`, `orderInput`); `GameTick.order` e il suo posto in `step` (un comando del giocatore o una scena lo fermano). Senza ordini il motore è quello di prima (tracce col fork uguali).
 - `RealOrdersTest`: mandato verso un punto ci arriva, una freccia lo ferma. 498 test.
+
+## Blocco 36-2 (fatto)
+
+- `WorldView`: con **Comandi moderni** un clic su una cosa la usa (`orderUse`: subito se a portata, se no l'Avatar ci va), su una cosa che non si usa o a terra cammina lì (`orderWalk` col punto di `aimPoint`); nelle finestre un clic usa; il destro guarda; il sinistro tenuto 300 ms a terra fa seguire il puntatore (`leftPress`, `checkHold`, lasciarlo non è un clic).
+- Opzioni **Comandi moderni** (`comandi_moderni`, spenta), **Clic per camminare** (`clic_cammina`) e **Tenere per seguire** (`tenere_segue`), scheda Comandi.
+- `ModernClickTest`. 499 test, prova completa 18 [OK].
+
+## Fine della sessione 36
+
+Per la prova del maintainer (accendere prima *Comandi moderni* nella scheda Comandi):
+
+1. **Prova completa**: deve dare 18 [OK].
+2. **Clic che usa**: un clic su una porta vicina la apre, su una persona ci parla; su una cosa lontana l'Avatar ci va e poi la usa.
+3. **Clic per camminare**: un clic a terra lo fa camminare fin lì girando intorno agli ostacoli; una freccia o il pad lo fermano.
+4. **Destro**: guarda la cosa sotto il puntatore (anche nelle finestre).
+5. **Tenere per seguire**: il sinistro tenuto a terra lo fa andare verso il puntatore finché lo si lascia.
+6. Spegnendo *Comandi moderni* tutto torna come prima.

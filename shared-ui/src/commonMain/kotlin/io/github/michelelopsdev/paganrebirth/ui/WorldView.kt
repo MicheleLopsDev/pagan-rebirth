@@ -4,6 +4,10 @@ import io.github.michelelopsdev.paganrebirth.content.ExtractedGame
 import io.github.michelelopsdev.paganrebirth.content.text.Translation
 import io.github.michelelopsdev.paganrebirth.engine.game.Aim
 import io.github.michelelopsdev.paganrebirth.engine.game.Extra
+import io.github.michelelopsdev.paganrebirth.engine.game.cancelOrder
+import io.github.michelelopsdev.paganrebirth.engine.game.usable
+import io.github.michelelopsdev.paganrebirth.engine.game.orderWalk
+import io.github.michelelopsdev.paganrebirth.engine.game.orderUse
 import io.github.michelelopsdev.paganrebirth.engine.world.Point
 import io.github.michelelopsdev.paganrebirth.engine.game.WorldAt
 import io.github.michelelopsdev.paganrebirth.engine.game.applyExtra
@@ -303,6 +307,9 @@ class WorldView(
             OptionsPanel.Setting.FANFARE -> on(o.fanfare)
             OptionsPanel.Setting.ROAD_KEYS -> on(o.roadKeys)
             OptionsPanel.Setting.AIMED_JUMP -> on(o.aimedJump)
+            OptionsPanel.Setting.MODERN_CONTROLS -> on(o.modernControls)
+            OptionsPanel.Setting.CLICK_WALK -> on(o.clickWalk)
+            OptionsPanel.Setting.HOLD_WALK -> on(o.holdWalk)
             OptionsPanel.Setting.MUSIC -> on(o.music)
             OptionsPanel.Setting.VOLUME -> percent(o.volume)
             OptionsPanel.Setting.EFFECTS -> on(o.effects)
@@ -375,6 +382,9 @@ class WorldView(
             OptionsPanel.Setting.RECALL_ABOVE -> o.copy(recallAbove = !o.recallAbove)
             OptionsPanel.Setting.ROAD_KEYS -> o.copy(roadKeys = !o.roadKeys)
             OptionsPanel.Setting.AIMED_JUMP -> o.copy(aimedJump = !o.aimedJump)
+            OptionsPanel.Setting.MODERN_CONTROLS -> o.copy(modernControls = !o.modernControls)
+            OptionsPanel.Setting.CLICK_WALK -> o.copy(clickWalk = !o.clickWalk)
+            OptionsPanel.Setting.HOLD_WALK -> o.copy(holdWalk = !o.holdWalk)
             OptionsPanel.Setting.MUSIC -> o.copy(music = !o.music)
             OptionsPanel.Setting.VOLUME -> o.copy(volume = by(o.volume, 0.05f, 0f, 1f))
             OptionsPanel.Setting.EFFECTS -> o.copy(effects = !o.effects)
@@ -855,6 +865,7 @@ class WorldView(
         }
         // La vista va dove la porta il gioco quando la sua telecamera si sposta (l'Avatar, una scena); in mezzo si
         // può guardare in giro con i tasti.
+        checkHold()
         val now = nowMs()
         // (Il movimento morbido, docs/47: non con la vista girata.)
         val smooth = options.smoothMoves && q == 0 && !turn.turning(now)
@@ -900,6 +911,10 @@ class WorldView(
      */
     fun click(x: Float, y: Float, double: Boolean): Boolean {
         val live = liveSession() ?: return false
+        if (swallowClick) {
+            swallowClick = false
+            return false
+        }
         if (showing) {
             skipShow()
             return true
@@ -923,7 +938,10 @@ class WorldView(
         if (live.clickOverlay(bx, by)) return true
         when (val w = live.windowHit(bx, by)) {
             is GumpWindows.Hit.Item -> {
-                if (double) live.use(w.id) else live.look(w.id)
+                // (Comandi moderni, docs/48: un clic usa, il destro guarda.)
+                if (modern) {
+                    if (!double) live.use(w.id)
+                } else if (double) live.use(w.id) else live.look(w.id)
                 return true
             }
             is GumpWindows.Hit.Window, GumpWindows.Hit.Gauge -> {
@@ -935,8 +953,55 @@ class WorldView(
         val view = lastView ?: return false
         val hit = (if (turned != null) turnedPick(bx, by) else Picker.pick(live.scene, ::sheet, view.x + bx, view.y + by, cutaway)) ?: return false
         val id = hiddenUnder(bx, by, live.idOf(hit.index))
-        if (double) live.use(id) else live.look(id)
+        if (modern) {
+            if (!double) modernClick(live, bx, by, id)
+        } else if (double) live.use(id) else live.look(id)
         return true
+    }
+
+    /** I comandi moderni sono accesi e si guida l'Avatar (docs/48). */
+    private val modern: Boolean get() = options.modernControls && guiding
+
+    /**
+     * Un clic sul mondo con i comandi moderni: una cosa che si usa si usa (l'Avatar ci va prima se è lontana); con
+     * "clic per camminare" su una cosa che non si usa, o a terra, l'Avatar cammina lì; se no si usa comunque.
+     */
+    private fun modernClick(live: GameSession, bx: Int, by: Int, id: Int?) {
+        val game = live.game ?: return
+        if (live.overlay.blocking) return
+        if (id != null && game.usable(id)) {
+            game.orderUse(id)
+            return
+        }
+        if (options.clickWalk && worldFree && !fighting) {
+            val at = aimPoint(bx, by)
+            if (at != null && game.orderWalk(at.at)) return
+        }
+        if (id != null) game.orderUse(id)
+    }
+
+    /** Il sinistro premuto adesso (comandi moderni: tenuto a terra fa seguire il puntatore, docs/48). */
+    private var leftSince: Long? = null
+    private var following = false
+    private var swallowClick = false
+
+    /** Il sinistro è stato premuto sul mondo (non sulle finestre, non in guardia). */
+    fun leftPress() {
+        leftSince = if (modern && options.clickWalk && options.holdWalk && worldFree && !fighting) nowMs() else null
+    }
+
+    /** Tenuto abbastanza su un posto senza cose da usare: l'Avatar segue il puntatore finché si lascia. */
+    private fun checkHold() {
+        val since = leftSince ?: return
+        if (following || nowMs() - since < HOLD_MS || carried != null || grabbed != null) return
+        val live = liveSession() ?: return
+        val (bx, by) = controls.pointerAt ?: return
+        if (live.windowHit(bx, by) != null || minimap.contains(bx, by)) return
+        val id = mapThingAt(bx, by)
+        if (id != null && live.game?.usable(id) == true) return
+        live.game?.cancelOrder()
+        following = true
+        controls.moveButton = true
     }
 
     /** La chiave nascosta sotto la cosa [top] nel punto ([bx], [by]), se c'è (docs/34); altrimenti [top]. Mai sotto una persona. */
@@ -1010,6 +1075,8 @@ class WorldView(
     fun grab(x: Float, y: Float): Boolean {
         grabbed = null
         carried = null
+        if (following) return false // (seguendo il puntatore non si prende niente)
+        leftSince = null
         if (slider != null || showing || panel != null) return true // (si trascina il cursore della barra, non la vista)
         if (combatPressed) return true // (in guardia il sinistro para: non prende niente e non sposta la vista)
         if (controls.moveButton) return false // (il tasto che guida l'Avatar non prende le cose)
@@ -1144,6 +1211,12 @@ class WorldView(
     fun leftRelease() {
         controls.leftRelease()
         combatPressed = false
+        leftSince = null
+        if (following) {
+            following = false
+            controls.moveButton = false
+            swallowClick = true // (lasciare dopo aver seguito non è un clic)
+        }
     }
 
     /**
@@ -1152,6 +1225,17 @@ class WorldView(
      */
     fun rightPress(now: Long) {
         liveSession()?.takeIf { it.targeting != null && worldShown && slider == null }?.let { return it.endTargeting(0) } // (rinuncia)
+        if (modern && worldFree && !fighting) {
+            // (Comandi moderni: il destro guarda quello che c'è sotto il puntatore.)
+            val live = liveSession() ?: return
+            val (bx, by) = controls.pointerAt ?: return
+            when (val w = live.windowHit(bx, by)) {
+                is GumpWindows.Hit.Item -> live.look(w.id)
+                null -> if (!minimap.contains(bx, by)) mapThingAt(bx, by)?.let { live.look(hiddenUnder(bx, by, it)) }
+                else -> Unit
+            }
+            return
+        }
         if (guiding && worldFree && controls.rightPress(now, fighting)) return
         moveButton(true)
     }
@@ -1564,6 +1648,9 @@ class WorldView(
 
     companion object {
         /** I colori dell'anello del salto mirato (docs/45). */
+        /** Il sinistro tenuto tanto a terra fa seguire il puntatore (comandi moderni, docs/48). */
+        private const val HOLD_MS = 300L
+
         private const val LEAP_YELLOW = 0xFFFFD83A.toInt()
         private const val LEAP_EDGE = 0xFF3A2A00.toInt()
 
