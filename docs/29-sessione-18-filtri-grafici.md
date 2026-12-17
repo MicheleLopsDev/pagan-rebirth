@@ -62,3 +62,10 @@ Fade e luminosità sono già nell'immagine del gioco (`FadePainter`, `brighten`)
 | --- | --- |
 | 18-1 | `Xbr.kt` e `XbrTest` con il confronto con il Rust |
 | 18-2 | Shader CRT, voce Filtro nelle Opzioni, F2, Canvas e `WorldView` che usano il filtro; schermate; **prova del maintainer**: Opzioni, scheda Grafica, Filtro (o F2) |
+
+## Blocco 18-1 (fatto)
+
+- `engine-u8/.../render/Xbr.kt`: classe `Xbr` con `scale2x(src, w, h, dst)`, porting di `xbr.rs` (quattro passate: bordo e YUV, differenze tra vicini, diagonali dei quadrati, pixel nuovi). I buffer restano da un'immagine all'altra; l'alfa dei pixel resta pieno.
+- `XbrTest` (3 test): zona piatta e scalini (la prova del Rust); **uguale al Rust** sul disegno di prova di 97x61 pixel con cerchi e diagonali (impronte dell'ingresso e dell'uscita scritte nel test); tempo su 700x450.
+- Controllo fatto una volta sola nel container, fuori dai test: un pezzo di 400x300 della mappa 3 vera dà la stessa impronta del Rust (`dd2532f5...`).
+- Tempo: circa **40 ms** per un'immagine di 700x450 (finestra di 1400x900 con zoom 2) su un solo core. A 30 immagini al secondo è troppo: nel blocco 18-2 l'ultima passata (la più cara) si divide a bande sui core del PC, come nel Rust.
