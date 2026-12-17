@@ -127,7 +127,7 @@ fun fullCheckCommand(gameFolder: File, outputFolder: File, map: Int = FULL_CHECK
                 if (it.sameAsFork) "traccia e salvataggio uguali al fork" else "DIVERSI dal fork"
         } ?: "Oggetti: estrazione non leggibile"),
         (combat != null && combat.report.errors == 0 && combat.sameAsFork) to (combat?.let {
-            "Combattimento: ${it.report.ticks / 30} secondi di colpi, mostro dall'uovo, fame e cibo, ${it.report.errors} errori, " +
+            "Combattimento: ${it.report.ticks / 30} secondi di colpi, mostro dall'uovo, fame e cibo, esplosione, palla di fuoco e Grant Peace, ${it.report.errors} errori, " +
                 if (it.sameAsFork) "traccia e salvataggio uguali al fork" else "DIVERSI dal fork"
         } ?: "Combattimento: estrazione non leggibile"),
     )

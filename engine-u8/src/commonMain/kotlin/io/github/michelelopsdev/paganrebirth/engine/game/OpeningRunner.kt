@@ -71,6 +71,8 @@ object OpeningRunner {
         finished: (GameTick) -> Unit = {},
         /** Le armi della tabella di U8.EXE (vuota: i numeri approssimati del fork). */
         weapons: List<Weapon> = emptyList(),
+        /** Chi si sceglie quando il gioco chiede un bersaglio (0: nessuno, come chiudere il mirino). */
+        target: () -> Int = { 0 },
         trace: (String) -> Unit = {},
     ): OpeningReport {
         val logged = Intrinsics { call ->
@@ -98,7 +100,7 @@ object OpeningRunner {
                 when (e) {
                     is UiEvent.Bark -> vm.finish(e.pid, 0).also { barks++ }
                     is UiEvent.Read -> vm.finish(e.pid, 0)
-                    is UiEvent.Target -> vm.finish(e.pid, 0)
+                    is UiEvent.Target -> vm.finish(e.pid, target())
                     is UiEvent.Ask -> vm.answer(e.pid, e.options, maxOf(e.options.size - 1, 0)).also { asks++ }
                     is UiEvent.Slider -> vm.finish(e.pid, e.min and 0xFFFF)
                     else -> Unit

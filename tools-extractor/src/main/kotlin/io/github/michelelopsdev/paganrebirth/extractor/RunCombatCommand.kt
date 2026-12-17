@@ -23,18 +23,23 @@ data class CombatRun(val report: OpeningReport, val moves: List<String>, val fin
 /**
  * Le impronte SHA-256 della traccia e del salvataggio di `--run-combat` (900 tick dalla mappa 3, partita salvata, le
  * mosse fisse di [CombatScript]), fatte dal fork (open-ultima8-italian 0.8.11) con `combat.rs`, `fight.rs`, `spawn.rs` e
- * `heal.rs` (docs/24, blocco 2h-4). Il programma Rust sta solo nel container.
+ * `heal.rs` (docs/24, blocco 2h-4), più `explode`, `fireball.rs` e `peace.rs` (docs/25, blocco 2i-5). Il programma Rust sta solo nel container.
  */
-const val FORK_COMBAT_TRACE_SHA256 = "582cb74e0309312d59a7f28ff911e8b004d153412174e67dacd064d29a453d2c"
-const val FORK_COMBAT_SAVE_SHA256 = "13ff7ba5f5df3c428fa2684f983f9c3a596f4f71e22626de982b6c013ffa0238"
+const val FORK_COMBAT_TRACE_SHA256 = "5f672457888b460ed219c5fdd7a619f59b75c690f73e5f13483956bca8d8507b"
+const val FORK_COMBAT_SAVE_SHA256 = "febffec20a8292b50e3016a54efe5aefaf1e0d3c2a59bdbbc69b5ba386f3d1d0"
 
 /**
  * Le mosse fisse di `--run-combat`, uguali a quelle del programma di confronto: l'Avatar ha fame; una persona viene messa
  * accanto a lui e colpita (risponde e chiama aiuto); esce uno scheletro che combatte da solo; l'Avatar mangia; un altro
- * colpo più tardi. Gli esiti vanno in righe `I` con [log].
+ * colpo più tardi; poi (docs/25, blocco 2i-5) un barile esplode vicino all'Avatar, parte una palla di fuoco e
+ * l'Avatar lancia Grant Peace sulla persona colpita. Gli esiti vanno in righe `I` con [log].
  */
 class CombatScript(private val log: (String) -> Unit) {
     private var victim = 0
+
+    /** Chi si sceglie quando il gioco chiede un bersaglio (Grant Peace al tick 400: la persona colpita). */
+    var target = 0
+        private set
 
     /** Prima del tick [t] (da 0). */
     fun before(g: GameTick, t: Int) {
@@ -60,6 +65,21 @@ class CombatScript(private val log: (String) -> Unit) {
                 g.vm.requests += Request.Feed(FOOD)
                 i("feed $FOOD")
             }
+            300 -> {
+                val bomb = g.world.add(MapItem(x = a.x - 128, y = a.y, z = a.z, shape = BOMB), onMap = true)
+                g.vm.requests += Request.Explode(bomb, true)
+                i("explode $bomb")
+            }
+            330 -> {
+                g.vm.requests += Request.Fireball(1, 2, Triple(a.x + 256, a.y, a.z))
+                i("fireball")
+            }
+            400 -> {
+                target = victim
+                g.vm.requests += Request.GrantPeace
+                i("peace $victim")
+            }
+            TICKS - 1 -> i("end ${g.stats[AVATAR]?.hp ?: 0} ${g.stats[victim]?.hp ?: 0}")
         }
     }
 
@@ -69,6 +89,7 @@ class CombatScript(private val log: (String) -> Unit) {
         private const val FOOD = 30
         private const val EAST = 2
         private const val SKELETON = 119
+        private const val BOMB = 579
     }
 }
 
@@ -83,7 +104,7 @@ fun combatRun(game: ExtractedGame): Pair<CombatRun, String> {
     var save = ByteArray(0)
     val report = OpeningRunner.run(
         game.world(OPENING_MAP), game.stats(), game.usecode!!, CombatScript.TICKS, newGame = false,
-        source = game.worldSource, before = script::before, weapons = game.weapons,
+        source = game.worldSource, before = script::before, weapons = game.weapons, target = { script.target },
         finished = { g ->
             TravelScript.worldLines(g).forEach { trace.append(it).append('\n') }
             save = game.saveWriter.save(game.save!!, g).toBytes()
