@@ -39,3 +39,10 @@ Senza finestra (le prove col fork) le tre opzioni sono spente: le tracce restano
 - `SpriteSheet.draw(..., strength)` mescola il fotogramma col fondo; `WorldPainter(strength = ...)` la chiede per ogni voce della scena (anche per l'arma disegnata sopra).
 - `WorldView`: il disegno chiede `fadeIn` alla partita. Opzioni nella scheda Gioco: **Mostri che appaiono piano** (`mostri_sfumati`), **Evitare le fiamme** (`evita_fiamme`), **Sentiero invisibile** (`sentiero`), tutte accese; le ultime due si collegano nei blocchi 27-2 e 27-3.
 - Test: `RealSpawnTest` (con l'opzione la forza cresce e dopo 24 tick finisce, senza niente), `WorldPainterTest` (a metà forza il rosso sul nero è a metà).
+
+## Blocco 27-2 (fatto)
+
+- `World.avoidFlames` (passa alla mappa nuova come `classic`); `World.intoFlames(id, from, to)`: lo scudo di fuoco (569) e il campo di fuoco acceso (400, fotogrammi fino a 9) in cui chi non è l'Avatar entrerebbe e non era già.
+- `frameStep` (a terra e nell'aria) rifiuta quel passo: il pathfinder gira intorno, i passi delle camminate (`walkFits`) non si fanno.
+- `WorldView` collega l'opzione **Evitare le fiamme**.
+- `RealFlamesTest` (mappa 3): con l'opzione il passo nel fuoco non si fa, senza si fa; l'Avatar ci passa; la strada di là dal fuoco c'è ed è più lunga di quella dritta.

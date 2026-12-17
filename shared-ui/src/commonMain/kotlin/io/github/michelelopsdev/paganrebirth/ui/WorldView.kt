@@ -358,6 +358,7 @@ class WorldView(
         session.game?.vm?.fade?.restyle(options.storm)
         session.game?.let { it.noticeFar = options.noticeFar; it.talkTruce = options.talkTruce; it.mapFixes = options.mapFixes }
         session.game?.monsterFade = options.monsterFade
+        session.game?.world?.avoidFlames = options.avoidFlames
         // (Le mappe già caricate restano come sono: la correzione vale per quelle caricate da adesso.)
         game.mapFixes = options.mapFixes
         session.recallAbove = options.recallAbove

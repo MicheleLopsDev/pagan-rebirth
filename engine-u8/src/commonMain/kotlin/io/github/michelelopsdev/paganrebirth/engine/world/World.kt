@@ -49,6 +49,9 @@ class World internal constructor(val map: Int, internal val shapes: WorldShapes)
      */
     var classic = false
 
+    /** Le persone e le creature non entrano nelle fiamme che fanno male (docs/39); l'Avatar sì. */
+    var avoidFlames = false
+
     /**
      * L'Avatar è stato su questa mappa (altrimenti è stata solo costruita: per trovare l'arrivo di un teletrasporto, o
      * per gli script che spostano le persone che ci stanno).

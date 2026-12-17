@@ -35,6 +35,7 @@ internal fun GameTick.enter(map: Int, keep: Int?): Boolean {
     val fresh = !next.entered
     next.entered = true
     next.classic = world.classic
+    next.avoidFlames = world.avoidFlames
     next.roomyBags = world.roomyBags
     val old = world
     world = next

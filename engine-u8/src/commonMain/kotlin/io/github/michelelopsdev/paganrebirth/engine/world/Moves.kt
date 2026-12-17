@@ -26,6 +26,25 @@ fun World.tryMoveAir(id: Int, dx: Int, dy: Int, dz: Int): Point? {
     return if (blocked) null else Point(to.x1, to.y1, z)
 }
 
+/** Lo scudo di fuoco e il campo di fuoco acceso: fanno male a chi ci entra (docs/39, `flames_to_avoid` di PaganRebuild). */
+private fun WorldEntry.flame() = item.shape == FIRE_SHIELD || (item.shape == FIRE_FIELD && item.frame <= 9)
+private const val FIRE_SHIELD = 569
+private const val FIRE_FIELD = 400
+
+/**
+ * Con [World.avoidFlames], il passo di [id] (non l'Avatar) da [from] a [to] lo porta dentro una fiamma in cui non era
+ * già? Allora non si fa, come per un ostacolo: le strade girano intorno, chi è dentro può uscire.
+ */
+fun World.intoFlames(id: Int, from: Point, to: Point): Boolean {
+    if (!avoidFlames || id == World.AVATAR) return false
+    val idx = index(id) ?: return false
+    val a = entries[idx]
+    val start = a.bounds().shifted(from.x - a.item.x, from.y - a.item.y, from.z - a.item.z)
+    val end = start.shifted(to.x - from.x, to.y - from.y, to.z - from.z)
+    return near(end.x0, end.y0, end.x1, end.y1).filter { it != idx }.map { entries[it] }
+        .any { it.present() && it.flame() && it.bounds().overlaps(end) && !it.bounds().overlaps(start) }
+}
+
 /** Un passo di ([dx], [dy]): sale fino a [WALK_STEP], scende quanto vuole. Null se è bloccato o non c'è dove stare. */
 fun World.tryMove(id: Int, dx: Int, dy: Int): Point? {
     val it = get(id) ?: return null
@@ -47,7 +66,9 @@ fun World.frameStep(id: Int, from: Point, f: AnimFrame, dir: Int, actors: Boolea
     val dx = Geom.DIRS[dir].first * fwd
     val dy = Geom.DIRS[dir].second * fwd
     if (f.has(AnimFrame.ON_GROUND)) {
-        return if (fwd == 0) from else stepFrom(id, from, dx, dy, actors, WALK_STEP, WALK_STEP)
+        if (fwd == 0) return from
+        val p = stepFrom(id, from, dx, dy, actors, WALK_STEP, WALK_STEP) ?: return null
+        return p.takeUnless { intoFlames(id, from, p) }
     }
     val idx = index(id) ?: return null
     val a = entries[idx]
@@ -57,7 +78,7 @@ fun World.frameStep(id: Int, from: Point, f: AnimFrame, dir: Int, actors: Boolea
     val blocked = near(to.x0, to.y0, to.x1, to.y1).filter { it != idx }.map { entries[it] }
         .filter { it.present() && it.traits.solid && !it.marker() && (actors || !it.traits.actor) }
         .any { it.bounds().overlaps(to) && !it.bounds().overlaps(start) }
-    return if (blocked) null else Point(to.x1, to.y1, z)
+    return if (blocked || intoFlames(id, from, Point(to.x1, to.y1, z))) null else Point(to.x1, to.y1, z)
 }
 
 /**
