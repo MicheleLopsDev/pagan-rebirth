@@ -65,7 +65,9 @@ import io.github.michelelopsdev.paganrebirth.engine.world.root
 import io.github.michelelopsdev.paganrebirth.engine.data.ItemFlag
 import io.github.michelelopsdev.paganrebirth.engine.render.SceneItem
 import io.github.michelelopsdev.paganrebirth.engine.world.facing
+import kotlin.math.PI
 import kotlin.math.abs
+import kotlin.math.atan2
 import kotlin.math.floor
 import kotlin.time.TimeSource
 
@@ -1677,18 +1679,28 @@ class WorldView(
         for (y in y0..y1) { dot(x0, y); dot(x1, y) }
     }
 
-    /** Un anello giallo schiacciato (a terra, come si vede di sbieco) con il bordo scuro, centrato in ([cx], [cy]). */
+    /** Un anello giallo schiacciato, sottile e tratteggiato, centrato in ([cx], [cy]). */
     private fun drawLeapRing(target: FrameBuffer, cx: Int, cy: Int) {
+        val dashCount = 12 // Numero di trattini lungo tutto l'anello
+        val sector = (2.0 * PI) / dashCount
+
         for (dy in -6..6) for (dx in -12..12) {
             val r = (dx * dx) / 144f + (dy * dy) / 36f
-            val colour = when {
-                r in 0.55f..0.9f -> LEAP_YELLOW
-                r in 0.4f..0.55f || r in 0.9f..1.1f -> LEAP_EDGE
-                else -> continue
-            }
+            // Fascia molto stretta attorno a 0.725f per ottenere un tratto di circa 1 pixel
+            if (r !in 0.67f..0.78f) continue
+
+            // Angolo normalizzato sull'ellisse (0..2π) per spaziatura uniforme tra lati e vertici
+            var angle = atan2(dy / 6.0, dx / 12.0)
+            if (angle < 0.0) angle += 2.0 * PI
+
+            // Disegna solo la prima metà di ogni settore (50% pieno, 50% vuoto)
+            if ((angle % sector) >= sector * 0.5) continue
+
             val x = cx + dx
             val y = cy + dy
-            if (x in 0 until target.width && y in 0 until target.height) target.argb[y * target.width + x] = colour
+            if (x in 0 until target.width && y in 0 until target.height) {
+                target.argb[y * target.width + x] = LEAP_YELLOW
+            }
         }
     }
 
