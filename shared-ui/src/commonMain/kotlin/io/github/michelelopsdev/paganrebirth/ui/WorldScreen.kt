@@ -292,6 +292,7 @@ fun WorldScreen(view: WorldView) {
                         Key.Y -> view.pickThing(-1)
                         Key.X -> view.pickThing(1)
                         Key.P -> view.takeThing()
+                        Key.Q -> view.openJournal() // (docs/53)
                         else -> false
                     }
                     if (used) {

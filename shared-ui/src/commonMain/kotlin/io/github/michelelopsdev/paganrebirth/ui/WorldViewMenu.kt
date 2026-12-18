@@ -31,6 +31,8 @@ import io.github.michelelopsdev.paganrebirth.engine.game.glowingSpots
 import io.github.michelelopsdev.paganrebirth.engine.game.noteworthy
 import io.github.michelelopsdev.paganrebirth.engine.game.puzzleSpot
 import io.github.michelelopsdev.paganrebirth.engine.usecode.lookName
+import io.github.michelelopsdev.paganrebirth.engine.usecode.UiEvent
+import io.github.michelelopsdev.paganrebirth.engine.usecode.ReadKind
 import io.github.michelelopsdev.paganrebirth.engine.game.canPickUp
 import io.github.michelelopsdev.paganrebirth.engine.world.Monsters
 import io.github.michelelopsdev.paganrebirth.engine.light.Sun
@@ -223,6 +225,15 @@ fun WorldView.skipBarks(): Boolean {
     val vm = live.game?.vm ?: return false
     if (!live.overlay.barking) return false
     live.overlay.skipBarks(vm)
+    return true
+}
+
+/** Q, o l'azione del pad: il diario delle missioni nel libro del gioco (docs/53). True se si è aperto. */
+fun WorldView.openJournal(): Boolean {
+    if (!options.questJournal) return false
+    val live = liveSession()?.takeIf { guiding && worldFree && !it.overlay.blocking } ?: return false
+    val g = live.game ?: return false
+    live.overlay.push(UiEvent.Read(0, ReadKind.BOOK, 0, 0, journal.text(g, live.italian)))
     return true
 }
 

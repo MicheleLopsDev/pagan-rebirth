@@ -56,6 +56,7 @@ Ogni aspetto del progetto ha il suo documento. Leggere nell'ordine:
 50. [Sessione 38: il combattimento a clic](50-sessione-38-combattimento-a-clic.md): miglioria #29 di PaganRebuild, ultima parte.
 51. [Sessione 39: l'inventario migliore](51-sessione-39-inventario-migliore.md): migliorie #30 e #11 di PaganRebuild.
 52. [Dividere WorldView.kt](52-dividere-worldview.md): tre file in più, stesso comportamento.
+53. [Sessione 40: il diario delle missioni](53-sessione-40-diario-delle-missioni.md): miglioria #31 di PaganRebuild.
 
 ## Flusso di lavoro
 

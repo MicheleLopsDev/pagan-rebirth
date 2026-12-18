@@ -43,12 +43,12 @@ fun GameTick.flag(name: String): Int {
     return vm.globals.bits(g.offset, g.size)
 }
 
-/** L'Avatar porta una cosa di [shape] (addosso, nello zaino o in una borsa dentro)? */
-fun GameTick.carries(shape: Int): Boolean {
+/** L'Avatar porta una cosa di [shape] (e di [frame], se c'è; addosso, nello zaino o in una borsa dentro)? */
+fun GameTick.carries(shape: Int, frame: Int? = null): Boolean {
     val todo = ArrayDeque(world.contents(World.AVATAR))
     while (todo.isNotEmpty()) {
         val id = todo.removeFirst()
-        if (world.get(id)?.shape == shape) return true
+        if (world.get(id)?.let { it.shape == shape && (frame == null || it.frame == frame) } == true) return true
         todo += world.contents(id)
     }
     return false

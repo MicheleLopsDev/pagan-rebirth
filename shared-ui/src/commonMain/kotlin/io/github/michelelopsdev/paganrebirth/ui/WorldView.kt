@@ -748,6 +748,10 @@ class WorldView(
         // può guardare in giro con i tasti.
         checkHold()
         keepPicked(live)
+        // (Il diario delle missioni, docs/53: le voci nuove si annunciano a scena finita.)
+        live.game?.takeIf { options.questJournal }?.let { g ->
+            journal.step(g, live.italian, g.inStasis() || live.overlay.blocking)?.let { notice = it }
+        }
         val now = nowMs()
         // (Il movimento morbido, docs/47: non con la vista girata.)
         val smooth = options.smoothMoves && q == 0 && !turn.turning(now)
@@ -843,6 +847,9 @@ class WorldView(
 
     /** La cosa scelta con i tasti (comandi moderni, docs/49). */
     internal val thingPicker = ThingPicker()
+
+    /** Il diario delle missioni (docs/53). */
+    internal val journal = QuestJournal()
     internal var pickStands: Pair<Int, Int>? = null
 
     /** Il sinistro premuto adesso (comandi moderni: tenuto a terra fa seguire il puntatore, docs/48). */

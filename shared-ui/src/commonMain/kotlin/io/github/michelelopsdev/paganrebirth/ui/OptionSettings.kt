@@ -54,6 +54,7 @@ fun settingValue(o: GameOptions, s: OptionsPanel.Setting, zoomStep: Int, italian
         OptionsPanel.Setting.TEXT_SIZE -> if (o.textSize == 2) "Grande" else "Originale"
         OptionsPanel.Setting.HIDDEN_KEYS -> on(o.hiddenKeys)
         OptionsPanel.Setting.BETTER_INVENTORY -> on(o.betterInventory)
+    OptionsPanel.Setting.QUEST_JOURNAL -> on(o.questJournal)
         OptionsPanel.Setting.RECALL_ABOVE -> if (o.recallAbove) "Sull'Avatar" else "Sull'oggetto"
         OptionsPanel.Setting.FANFARE -> on(o.fanfare)
         OptionsPanel.Setting.ROAD_KEYS -> on(o.roadKeys)
@@ -132,6 +133,7 @@ fun changedOptions(o: GameOptions, s: OptionsPanel.Setting, d: Int, wrap: Boolea
         OptionsPanel.Setting.BARK_PACE -> o.copy(barkPace = (o.barkPace + if (d < 0) -1 else 1).mod(PACE_NAMES.size))
         OptionsPanel.Setting.HIDDEN_KEYS -> o.copy(hiddenKeys = !o.hiddenKeys)
         OptionsPanel.Setting.BETTER_INVENTORY -> o.copy(betterInventory = !o.betterInventory)
+    OptionsPanel.Setting.QUEST_JOURNAL -> o.copy(questJournal = !o.questJournal)
         OptionsPanel.Setting.RECALL_ABOVE -> o.copy(recallAbove = !o.recallAbove)
         OptionsPanel.Setting.ROAD_KEYS -> o.copy(roadKeys = !o.roadKeys)
         OptionsPanel.Setting.AIMED_JUMP -> o.copy(aimedJump = !o.aimedJump)

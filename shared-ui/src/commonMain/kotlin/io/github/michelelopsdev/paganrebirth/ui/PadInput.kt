@@ -273,6 +273,7 @@ class PadInput(private val view: WorldView, private val reader: () -> PadReader?
             Act.PickNext -> view.pickThing(1)
             Act.Take -> view.takeThing()
             Act.HealthPotion -> view.quickPotion(0) || view.quickPotion(1)
+            Act.Journal -> view.openJournal()
             Act.Home -> pointAt(view.avatarPoint())
             is Act.Walk -> Unit
         }
