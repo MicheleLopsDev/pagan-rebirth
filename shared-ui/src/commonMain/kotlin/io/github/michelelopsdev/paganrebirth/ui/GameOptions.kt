@@ -13,7 +13,7 @@ import kotlin.math.roundToInt
 data class GameOptions(
     /** Lo zoom del mondo; 0: scelto per lo schermo (due pixel della finestra per pixel del gioco). */
     val zoom: Float = 0f,
-    val fullscreen: Boolean = false,
+    val fullscreen: Boolean = true,
     /** La luminosità (gamma), da 0,3 a 3. */
     val gamma: Float = 1f,
     val music: Boolean = true,

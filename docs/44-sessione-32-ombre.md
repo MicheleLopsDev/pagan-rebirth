@@ -36,3 +36,7 @@ Per la prova del maintainer:
 1. **Prova completa**: deve dare 18 [OK].
 2. **Ombre**: all'aperto, di giorno, l'Avatar e le persone hanno un'ombra a terra che si allunga verso sera; entrando in una casa o in una grotta spariscono. Spegnendo *Ombre delle figure* (scheda Grafica) non ci sono più.
 3. **Tutto schermo**: F11 (o Alt+Invio) passa a tutto schermo e torna in finestra; col pad, Back tenuto + Start fa lo stesso.
+
+## Dopo: schermo intero di serie
+
+*18 dicembre 2026.* Il maintainer ha chiesto che il gioco parta a schermo intero: l'opzione `fullscreen` ora è accesa di serie. F11 (o Alt+Invio, o Back+Start sul pad) torna alla finestra, e la scelta si ricorda in `opzioni.txt`. Chi ha già un `opzioni.txt` con `fullscreen = false` lo tiene: basta premere F11 una volta.
