@@ -83,4 +83,11 @@ class GameOptionsTest {
         assertEquals(o, GameOptions.parse(text))
         assertEquals(DEFAULT_ACTIONS, GameOptions.parse("pad_y = boh").padActions, "una riga sbagliata resta di serie")
     }
+
+    @Test
+    fun `un file vecchio con la finestra passa allo schermo intero, una scelta nuova resta`() {
+        assertTrue(GameOptions.parse("fullscreen = false\nmusic = true\n").fullscreen, "file scritto prima che lo schermo intero fosse di serie")
+        val chosen = GameOptions().copy(fullscreen = false)
+        assertEquals(false, GameOptions.parse(chosen.toText()).fullscreen, "la finestra scelta dopo resta")
+    }
 }

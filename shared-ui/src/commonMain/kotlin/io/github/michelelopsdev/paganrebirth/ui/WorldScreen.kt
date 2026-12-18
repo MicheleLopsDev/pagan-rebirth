@@ -152,6 +152,14 @@ fun WorldScreen(view: WorldView) {
                         }
                         return@onKeyEvent true
                     }
+                    // F11 e Alt+Invio cambiano solo finestra e schermo intero: non saltano il filmato.
+                    if (event.key == Key.F11 || (event.isAltPressed && (event.key == Key.Enter || event.key == Key.NumPadEnter))) {
+                        if (event.type == KeyEventType.KeyDown) {
+                            view.toggleFullscreen()
+                            changed()
+                        }
+                        return@onKeyEvent true
+                    }
                     if (view.showing) {
                         // Un filmato o i titoli di coda: un tasto qualsiasi li salta.
                         if (event.type == KeyEventType.KeyDown) {
@@ -167,11 +175,6 @@ fun WorldScreen(view: WorldView) {
                     }
                     if (event.type == KeyEventType.KeyDown && event.key == Key.X && event.isAltPressed) {
                         view.askQuit()
-                        changed()
-                        return@onKeyEvent true
-                    }
-                    if (event.type == KeyEventType.KeyDown && (event.key == Key.F11 || (event.isAltPressed && (event.key == Key.Enter || event.key == Key.NumPadEnter)))) {
-                        view.toggleFullscreen()
                         changed()
                         return@onKeyEvent true
                     }

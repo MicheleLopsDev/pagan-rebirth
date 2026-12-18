@@ -120,7 +120,7 @@ data class GameOptions(
         append("zoom = ${fmt(zoom, 2)}\n")
         append("music = $music\neffects = $effects\nfootsteps = $footsteps\nvoices = $voices\n")
         append("volume = ${fmt(volume, 2)}\nambience = ${fmt(ambience, 1)}\n")
-        append("fullscreen = $fullscreen\nleft_handed = $leftHanded\ngamma = ${fmt(gamma, 1)}\n")
+        append("fullscreen = $fullscreen\n$FULLSCREEN_DEFAULT_KEY = true\nleft_handed = $leftHanded\ngamma = ${fmt(gamma, 1)}\n")
         append("climbing = ${if (classicClimbing) "classic" else "enhanced"}\n")
         append("lingua = $language\n")
         append("pad = $pad\npad_velocita = ${fmt(padSpeed, 1)}\npad_zona_morta = ${fmt(padDeadzone, 2)}\npad_scambia = $padSwap\n")
@@ -147,6 +147,9 @@ data class GameOptions(
     companion object {
         /** Il file delle opzioni, accanto alla cartella estratta (games/u8/opzioni.txt). */
         const val FILE = "opzioni.txt"
+
+        /** Scritta nel file da quando lo schermo intero è di serie (18 dicembre 2026). */
+        private const val FULLSCREEN_DEFAULT_KEY = "schermo_intero_di_serie"
 
         /** Le lingue: italiano (il foglio di traduzione) e inglese (il gioco com'è). */
         const val ITALIAN = "it"
@@ -225,6 +228,9 @@ data class GameOptions(
                     else -> o
                 }
             }
+            // (Un file scritto prima che lo schermo intero fosse di serie, docs/44: aveva sempre fullscreen = false,
+            // anche senza che il giocatore l'avesse scelto. Letto la prima volta, lo schermo intero si accende.)
+            if (text.lines().none { it.substringBefore('=').trim() == FULLSCREEN_DEFAULT_KEY }) o = o.copy(fullscreen = true)
             return o
         }
 
