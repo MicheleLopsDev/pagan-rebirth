@@ -2,7 +2,7 @@
 # (scelta del maintainer, vedi docs/01-decisioni.md e docs/11-sessione-1-scheletro-e-flex.md, punto 3).
 # kotlinx-serialization 1.12 è la prima versione stabile fatta per Kotlin 2.4: legge supported-games.json.
 # Compose Multiplatform 1.11.1 (sessione 7) per la finestra: la 1.12 porta androidx.compose 1.12, che richiede compileSdk 37.
-# AGP 9.2.1 e kotlinx-coroutines 1.11.0 si aggiungono quando serviranno.
+# AGP 9.2.1 (sessione 42, docs/57) per Android, come gli altri Rebirth.
 [versions]
 app-version = "0.0.1-dev"
 
@@ -11,14 +11,21 @@ kotlinx-serialization = "1.12.0"
 compose-multiplatform = "1.11.1"
 # LWJGL (sessione 17, docs/27): solo il modulo GLFW, per leggere i pad sul PC.
 lwjgl = "3.4.3"
+# Android (sessione 42, docs/57).
+agp = "9.2.1"
+activity-compose = "1.12.4"
+android-compile-sdk = "36"
+android-min-sdk = "26"
 
 [libraries]
 kotlinx-serialization-json = { module = "org.jetbrains.kotlinx:kotlinx-serialization-json", version.ref = "kotlinx-serialization" }
 kotlin-test = { module = "org.jetbrains.kotlin:kotlin-test", version.ref = "kotlin" }
+kotlin-test-junit = { module = "org.jetbrains.kotlin:kotlin-test-junit", version.ref = "kotlin" }
 compose-runtime = { module = "org.jetbrains.compose.runtime:runtime", version.ref = "compose-multiplatform" }
 compose-foundation = { module = "org.jetbrains.compose.foundation:foundation", version.ref = "compose-multiplatform" }
 lwjgl = { module = "org.lwjgl:lwjgl", version.ref = "lwjgl" }
 lwjgl-glfw = { module = "org.lwjgl:lwjgl-glfw", version.ref = "lwjgl" }
+androidx-activity-compose = { module = "androidx.activity:activity-compose", version.ref = "activity-compose" }
 
 [plugins]
 kotlin-multiplatform = { id = "org.jetbrains.kotlin.multiplatform", version.ref = "kotlin" }
@@ -26,3 +33,5 @@ kotlin-jvm = { id = "org.jetbrains.kotlin.jvm", version.ref = "kotlin" }
 kotlin-serialization = { id = "org.jetbrains.kotlin.plugin.serialization", version.ref = "kotlin" }
 compose-multiplatform = { id = "org.jetbrains.compose", version.ref = "compose-multiplatform" }
 compose-compiler = { id = "org.jetbrains.kotlin.plugin.compose", version.ref = "kotlin" }
+android-application = { id = "com.android.application", version.ref = "agp" }
+android-kmp-library = { id = "com.android.kotlin.multiplatform.library", version.ref = "agp" }
