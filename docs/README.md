@@ -61,6 +61,7 @@ Ogni aspetto del progetto ha il suo documento. Leggere nell'ordine:
 55. [Manuale del gioco](55-manuale-del-gioco.md): i comandi e a cosa servono le opzioni.
 56. [Valutazione: cosa serve per Android](56-valutazione-android.md): parti da fare, scelte e stima.
 57. [Sessione 42: il gioco su Android, l'APK](57-sessione-42-android-apk.md): prima sessione Android.
+58. [Sessione 43: i comandi a tocco su Android](58-sessione-43-comandi-a-tocco.md): tocchi, pizzico, bottoni sullo schermo.
 
 ## Flusso di lavoro
 
