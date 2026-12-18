@@ -330,3 +330,15 @@ class GameAudio(private val game: ExtractedGame, private val out: AudioOut) {
         }
     }
 }
+
+/**
+ * Copia in [dst] da [offset] al massimo [size] byte di [src] a partire da [position], come chiede `MediaDataSource`
+ * di Android (docs/59): quanti ne ha copiati, -1 oltre la fine.
+ */
+fun readSlice(src: ByteArray, position: Long, dst: ByteArray, offset: Int, size: Int): Int {
+    if (position >= src.size) return -1
+    val n = minOf(size.toLong(), src.size - position).toInt()
+    if (n <= 0) return 0
+    src.copyInto(dst, offset, position.toInt(), position.toInt() + n)
+    return n
+}

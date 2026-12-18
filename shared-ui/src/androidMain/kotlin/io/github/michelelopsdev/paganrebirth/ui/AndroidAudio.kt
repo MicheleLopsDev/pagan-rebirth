@@ -3,14 +3,16 @@ package io.github.michelelopsdev.paganrebirth.ui
 import android.media.AudioAttributes
 import android.media.AudioFormat
 import android.media.AudioTrack
+import android.media.MediaDataSource
+import android.media.MediaPlayer
 import java.util.concurrent.ConcurrentHashMap
 import java.util.concurrent.Executors
 import java.util.concurrent.atomic.AtomicInteger
 
 /**
  * Il suono su Android (docs/57): un `AudioTrack` statico per ogni effetto o voce (i WAV PCM del gioco), con volume,
- * lato e ripetizione. La musica per ora non suona (la scelta 5.2 di docs/56 è della sessione A2). Il lavoro si fa su un
- * filo a parte; se qualcosa non va resta in silenzio, senza errori.
+ * lato e ripetizione; la musica con `MediaPlayer`, il sintetizzatore MIDI del telefono (docs/59, scelta 5.2 A). Il
+ * lavoro si fa su un filo a parte; se qualcosa non va resta in silenzio, senza errori.
  */
 class AndroidAudio : AudioOut {
     private val worker = Executors.newSingleThreadExecutor { r -> Thread(r, "pagan-audio").apply { isDaemon = true } }
@@ -101,10 +103,63 @@ class AndroidAudio : AudioOut {
 
     override fun playing(voice: Int): Boolean = voice in live
 
-    override fun music(midi: ByteArray?, then: ByteArray?) = Unit
+    /** Il brano che suona (solo sul filo dell'audio), il volume della musica e il numero del brano (per scartare i vecchi). */
+    private var player: MediaPlayer? = null
+    private var musicLevel = 1f
+    private var song = 0
+
+    override fun music(midi: ByteArray?, then: ByteArray?) = onWorker {
+        song++
+        stopMusic()
+        if (midi != null) startMusic(midi, then, song)
+    }
+
+    /** Suona [midi] (in ripetizione se non c'è [then]); finito, [then] in ripetizione. */
+    private fun startMusic(midi: ByteArray, then: ByteArray?, number: Int) {
+        try {
+            val p = MediaPlayer()
+            p.setAudioAttributes(AudioAttributes.Builder().setUsage(AudioAttributes.USAGE_GAME).setContentType(AudioAttributes.CONTENT_TYPE_MUSIC).build())
+            p.setDataSource(BytesSource(midi))
+            p.isLooping = then == null
+            p.setVolume(musicLevel, musicLevel)
+            p.setOnPreparedListener { onWorker { if (player === p && song == number) p.start() } }
+            if (then != null) p.setOnCompletionListener {
+                onWorker {
+                    if (player !== p || song != number) return@onWorker
+                    stopMusic()
+                    startMusic(then, null, number)
+                }
+            }
+            p.setOnErrorListener { _, _, _ -> onWorker { if (player === p) stopMusic() }; true }
+            player = p
+            p.prepareAsync()
+        } catch (e: Exception) {
+            stopMusic()
+        }
+    }
+
+    private fun stopMusic() {
+        player?.let { runCatching { it.stop() }; it.release() }
+        player = null
+    }
+
+    override fun musicVolume(volume: Float) = onWorker {
+        musicLevel = volume.coerceIn(0f, 1f)
+        player?.let { runCatching { it.setVolume(musicLevel, musicLevel) } }
+    }
+
+    /** Il MIDI in memoria letto da `MediaPlayer`, senza file. */
+    private class BytesSource(private val bytes: ByteArray) : MediaDataSource() {
+        override fun readAt(position: Long, buffer: ByteArray, offset: Int, size: Int) = readSlice(bytes, position, buffer, offset, size)
+        override fun getSize() = bytes.size.toLong()
+        override fun close() = Unit
+    }
 
     override fun close() {
-        onWorker { for (id in tracks.keys.toList()) finish(id) }
+        onWorker {
+            stopMusic()
+            for (id in tracks.keys.toList()) finish(id)
+        }
         worker.shutdown()
     }
 
