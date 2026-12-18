@@ -77,7 +77,12 @@ fun PaganApp(
     statusBar: Boolean = true,
     /** L'app è in secondo piano (Android, docs/60): il gioco si ferma, salva al volo e tace. */
     paused: Boolean = false,
+    /** Sul telefono (docs/61): apre il selettore per scegliere la cartella del gioco da estrarre; null sul PC. */
+    pickGameFolder: (() -> Unit)? = null,
+    /** A che punto è l'estrazione nell'app, o perché non si è fatta (docs/61); null: niente in corso. */
+    extractStatus: String? = null,
 ) {
+    if (pickGameFolder != null && opening !is Opening.Ready) return GameMissing(extractStatus, pickGameFolder)
     when (opening) {
         is Opening.Ready -> {
             val audio = remember(opening) { GameAudio(opening.game, platformAudio()) }

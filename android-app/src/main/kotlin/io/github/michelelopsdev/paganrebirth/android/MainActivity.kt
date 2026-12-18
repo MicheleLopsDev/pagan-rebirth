@@ -8,6 +8,12 @@ import android.view.MotionEvent
 import android.view.WindowManager
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
+import androidx.activity.result.contract.ActivityResultContracts
+import android.net.Uri
+import io.github.michelelopsdev.paganrebirth.content.GameExtraction
+import io.github.michelelopsdev.paganrebirth.content.Opening
+import io.github.michelelopsdev.paganrebirth.content.Verification
+import io.github.michelelopsdev.paganrebirth.ui.WORKING
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
@@ -28,6 +34,50 @@ class MainActivity : ComponentActivity() {
     /** In secondo piano (tra onPause e onResume): il gioco si ferma, salva al volo e tace (docs/60). */
     private var paused by mutableStateOf(false)
 
+    /** Il gioco aperto (cambia dopo l'estrazione nell'app) e a che punto è l'estrazione (docs/61). */
+    private var opening by mutableStateOf<Opening>(Opening.Missing)
+    private var extractStatus by mutableStateOf<String?>(null)
+    private lateinit var data: GameData
+
+    // Il selettore di sistema per le cartelle (come open-mutant-rebirth): memoria interna o SD, senza permessi.
+    // Lettura ed estrazione fuori dal filo dell'interfaccia.
+    private val openFolder = registerForActivityResult(ActivityResultContracts.OpenDocumentTree()) { uri ->
+        if (uri != null) Thread { extract(uri) }.start()
+    }
+
+    private fun extract(uri: Uri) {
+        fun say(text: String?) = runOnUiThread { extractStatus = text }
+        try {
+            say("$WORKING: lettura della cartella...")
+            val files = readGameFolder(contentResolver, uri)
+            val target = File(data.home, "estratto")
+            target.deleteRecursively()
+            val result = GameExtraction.run(files, AndroidOutput(target), { File(target, it).readBytes() }) { step ->
+                say("$WORKING: ${STEP_NAMES.getOrElse(step) { "fatto" }} (${step * 100 / GameExtraction.STEPS}%)")
+            }
+            if (result is GameExtraction.Result.Refused) {
+                target.deleteRecursively()
+                return say(refusal(result.why))
+            }
+            runOnUiThread {
+                extractStatus = null
+                opening = ExtractedGame.open(data::readExtracted)
+            }
+        } catch (e: OutOfMemoryError) {
+            say("Memoria del telefono finita durante l'estrazione: chiudi le altre app e riprova.")
+        } catch (e: Exception) {
+            say("Estrazione non riuscita: ${e.message}")
+        }
+    }
+
+    private fun refusal(v: Verification): String = when (v) {
+        Verification.NotUltima8 -> "In questa cartella non c'è Ultima VIII (manca STATIC/U8SHAPES.FLX)."
+        is Verification.NeedsPatch -> "È Ultima VIII, ma senza la patch 2.12: installala e riprova."
+        is Verification.MissingFiles -> "Mancano dei file del gioco, per esempio ${v.paths.first()}."
+        is Verification.DifferentFiles -> "Questa copia è diversa da quella supportata (per esempio ${v.paths.first()})."
+        is Verification.Recognized -> ""
+    }
+
     /** I pad staccati smettono di contare (docs/60). */
     private val devices = object : InputManager.InputDeviceListener {
         override fun onInputDeviceAdded(id: Int) = Unit
@@ -44,8 +94,8 @@ class MainActivity : ComponentActivity() {
             hide(WindowInsetsCompat.Type.systemBars())
             systemBarsBehavior = WindowInsetsControllerCompat.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE
         }
-        val data = GameData(File(getExternalFilesDir(null) ?: filesDir, GameData.HOME), assets)
-        val opening = ExtractedGame.open(data::readExtracted)
+        data = GameData(File(getExternalFilesDir(null) ?: filesDir, GameData.HOME), assets)
+        opening = ExtractedGame.open(data::readExtracted)
         setContent {
             PaganApp(
                 opening,
@@ -57,6 +107,8 @@ class MainActivity : ComponentActivity() {
                 touch = true,
                 statusBar = false,
                 paused = paused,
+                pickGameFolder = { openFolder.launch(null) },
+                extractStatus = extractStatus,
             )
         }
         getSystemService(InputManager::class.java)?.registerInputDeviceListener(devices, null)
@@ -82,3 +134,6 @@ class MainActivity : ComponentActivity() {
 
     override fun dispatchGenericMotionEvent(event: MotionEvent): Boolean = AndroidPads.motion(event) || super.dispatchGenericMotionEvent(event)
 }
+
+/** I passi dell'estrazione, per l'avanzamento (GameExtraction.run). */
+private val STEP_NAMES = listOf("grafica", "mondo", "script e testi", "audio", "filmati", "armi", "file originali", "catalogo")

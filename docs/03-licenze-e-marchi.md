@@ -30,7 +30,7 @@ Conseguenze:
 | **Le risorse estratte nella fase 1 restano sul dispositivo** di chi gioca; la cartella di uscita è esclusa da git | Un PNG o un WAV estratto è ancora grafica o audio del gioco |
 | Nessun download automatico né link diretto ai file; ammessi i link ai negozi (GOG) | La responsabilità del file resta a chi lo scarica |
 | Il testo inglese estratto dal gioco resta in locale | È testo del gioco commerciale |
-| Le traduzioni sono pacchetti amatoriali in un repository separato, con rimozione su richiesta | Come in AGI Rebirth: se chi ha i diritti lo chiede, la si toglie in un punto solo |
+| Le traduzioni sono pacchetti amatoriali nella cartella `translations/` (solo il testo tradotto con i numeri delle righe, mai l'inglese: docs/61), con rimozione su richiesta | Come in AGI Rebirth: se chi ha i diritti lo chiede, la si toglie in un punto solo |
 | I salvataggi restano nel formato originale | Compatibilità con il gioco e con il fork; nessun dato del gioco esce dal dispositivo |
 | Nessun marchio nel nome o nel logo del progetto | "Pagan Rebirth" non usa "Ultima"; il nome del gioco compare solo per dire con cosa è compatibile |
 | Si può scrivere "compatibile con Ultima VIII: Pagan" in modo descrittivo | Uso nominativo, senza suggerire affiliazione |

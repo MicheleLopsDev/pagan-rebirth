@@ -22,10 +22,10 @@ L'APK pubblico non contiene mai file del gioco né testi del gioco.
 
 ### 2.2 La lingua (come zmachine-rebirth)
 
-- Un **repository separato** del maintainer, `pagan-rebirth-translations` (pubblico), con un `index.json` e i pacchetti come asset di una release: `pagan-it-1.zip` con `pack.json` (gioco, impronta di `EUSECODE.FLX`, lingua, versione, autori), il foglio della lingua, `LEGGIMI.txt`, `LICENSE.txt`.
-- Nell'app `translation-source.json` (dentro l'APK) dice dov'è l'indice: `https://raw.githubusercontent.com/MicheleLopsDev/pagan-rebirth-translations/main/index.json`. `TranslationIndex`, `downloadFile` (solo https, tempo massimo, misura massima) e il controllo SHA-256 si copiano da zmachine-rebirth (`content-pack/.../TranslationIndex.kt`, `Download.android.kt`). Permesso `INTERNET` nel manifest.
+- **Dove**: il maintainer ha deciso (18 dicembre) che le traduzioni stanno nella cartella **`translations/`** di questo repository, non in un repository a parte: `translations/index.json` e i pacchetti `translations/pagan-it-1.zip` con `pack.json` (gioco, impronta di `EUSECODE.FLX`, lingua, versione, autori), il foglio della lingua, `LEGGIMI.txt`, `LICENSE.txt`.
+- Nell'app `translation-source.json` (dentro l'APK) dice dov'è l'indice: `https://raw.githubusercontent.com/MicheleLopsDev/pagan-rebirth/main/translations/index.json`. `TranslationIndex`, `downloadFile` (solo https, tempo massimo, misura massima) e il controllo SHA-256 si copiano da zmachine-rebirth (`content-pack/.../TranslationIndex.kt`, `Download.android.kt`). Permesso `INTERNET` nel manifest.
 - Il pacchetto scaricato e verificato diventa `traduzione.csv` nella cartella dell'app, che il gioco legge già (docs/26).
-- `tools-extractor --pack` e `--index` preparano zip e indice sul PC; la pubblicazione nel repository delle traduzioni la fa il maintainer, o io col suo ok scritto.
+- `tools-extractor --pack` e `--index` preparano zip e indice sul PC, da mettere in `translations/`.
 - **Cosa c'è nel pacchetto**: scelta 4.1.
 
 ### 2.3 Release
@@ -41,16 +41,9 @@ L'APK pubblico non contiene mai file del gioco né testi del gioco.
 
 ## 4. Scelte per il maintainer
 
-### 4.1 Cosa c'è nel pacchetto della lingua
+### 4.1 Cosa c'è nel pacchetto della lingua (deciso)
 
-- **A. Solo l'italiano**, con il numero di ogni riga (`id`, `indirizzo`, `italiano`). Il testo inglese l'app lo ricava dal gioco del giocatore (i numeri vengono dallo stesso catalogo, controllato con l'impronta di `EUSECODE.FLX`) e ricompone il foglio sul telefono. Così nel repository pubblico non c'è mai il testo inglese del gioco, come chiede la regola di zmachine-rebirth ("nell'app non c'è mai il testo del gioco").
-- **B. Il foglio intero** (`traduzione.csv` com'è, inglese compreso). Più semplice (niente ricomposizione), ma mette in un repository pubblico tutto il testo inglese di Ultima VIII.
-
-Consiglio **A**.
-
-### 4.2 Il repository delle traduzioni
-
-Lo crea il maintainer (pubblico) su GitHub, `MicheleLopsDev/pagan-rebirth-translations`; io preparo i file da metterci.
+**Solo l'italiano** con il numero di ogni riga (`id`, `indirizzo`, `italiano`), come in Metal Mutant e in Zork ("perfetto come succede in mutant e in zork", 18 dicembre): il testo inglese l'app lo ricava dal gioco del giocatore (i numeri vengono dallo stesso catalogo, controllato con l'impronta di `EUSECODE.FLX`) e ricompone il foglio sul telefono. Nel repository non c'è mai il testo inglese del gioco (docs/03) e non c'è mai `traduzione.csv`.
 
 ## 5. Blocchi
 
