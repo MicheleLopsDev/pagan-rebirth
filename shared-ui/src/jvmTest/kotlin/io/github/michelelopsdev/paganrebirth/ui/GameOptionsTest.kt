@@ -90,4 +90,20 @@ class GameOptionsTest {
         val chosen = GameOptions().copy(fullscreen = false)
         assertEquals(false, GameOptions.parse(chosen.toText()).fullscreen, "la finestra scelta dopo resta")
     }
+
+    @Test
+    fun `sul telefono i comandi moderni si accendono una volta sola`() {
+        val folder = File("../games/u8/estratto")
+        if (!folder.resolve("catalog.json").isFile) return
+        val game = (ExtractedGame.open { folder.resolve(it).takeIf(File::isFile)?.readBytes() } as Opening.Ready).game
+        val files = Memory()
+        files.write(GameOptions.FILE, GameOptions(modernControls = false).toText().encodeToByteArray())
+        assertEquals(false, WorldView(game, optionsFolder = files).options.modernControls, "sul PC niente cambia")
+        val phone = WorldView(game, optionsFolder = files, touch = true)
+        assertTrue(phone.options.modernControls && phone.options.touchSetup, "il file vecchio del telefono")
+        phone.changeOptions(phone.options.copy(modernControls = false, touchButtons = false))
+        val again = WorldView(game, optionsFolder = files, touch = true)
+        assertEquals(false, again.options.modernControls, "spenti dalle Opzioni restano spenti")
+        assertEquals(false, again.options.touchButtons)
+    }
 }

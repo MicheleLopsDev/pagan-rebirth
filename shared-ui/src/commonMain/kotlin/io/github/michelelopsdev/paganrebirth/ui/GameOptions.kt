@@ -104,6 +104,9 @@ data class GameOptions(
     val pickThings: Boolean = true,
     /** Con i comandi moderni: un clic su un nemico lo attacca, F attacca il più vicino (docs/50). */
     val clickFight: Boolean = true,
+    /** Su telefoni e tablet (docs/58): i bottoni sullo schermo; e se i comandi moderni sono già stati accesi da soli una volta. */
+    val touchButtons: Boolean = true,
+    val touchSetup: Boolean = false,
     /** Chiavi quasi nascoste che si vedono e si prendono; la domanda del richiamo sopra l'Avatar (docs/34). */
     val hiddenKeys: Boolean = true,
     /** Lo zaino dell'Avatar a caselle e pagine, con le pile a vista e i tasti delle pozioni (docs/51). */
@@ -136,6 +139,7 @@ data class GameOptions(
         append("suono_pulito = $betterSound\nmusica_soundfont = $betterMusic\nsuono_spazio = $spatialSound\nminimappa = $minimap\nombre = $shadows\n")
         append("salto_mirato = $aimedJump\narmatura = $showArmour\nelmo = $showHelm\nbagliore_magico = $magicGlow\nmovimento_morbido = $smoothMoves\n")
         append("comandi_moderni = $modernControls\nclic_cammina = $clickWalk\ntenere_segue = $holdWalk\nscorrere_cose = $pickThings\ncombattere_a_clic = $clickFight\n")
+        append("bottoni_tocco = $touchButtons\ncomandi_tocco_di_serie = $touchSetup\n")
     }
 
     /** I 256 valori di ogni canale con la luminosità scelta (null con gamma 1: niente da fare). */
@@ -215,6 +219,8 @@ data class GameOptions(
                     "tenere_segue" -> o.copy(holdWalk = on)
                     "scorrere_cose" -> o.copy(pickThings = on)
                     "combattere_a_clic" -> o.copy(clickFight = on)
+                    "bottoni_tocco" -> o.copy(touchButtons = on)
+                    "comandi_tocco_di_serie" -> o.copy(touchSetup = on)
                     "contorno_avatar" -> o.copy(avatarOutline = v.toIntOrNull()?.coerceIn(0, AvatarOutline.SHARES.size - 1) ?: o.avatarOutline)
                     "testo" -> o.copy(textSize = v.toIntOrNull()?.coerceIn(1, 2) ?: o.textSize)
                     "sotto_puntatore" -> o.copy(hoverMode = v.toIntOrNull()?.coerceIn(0, 2) ?: o.hoverMode)

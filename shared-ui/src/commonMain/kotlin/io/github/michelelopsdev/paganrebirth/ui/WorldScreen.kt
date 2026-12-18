@@ -16,6 +16,8 @@ import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.ui.text.input.ImeAction
+import androidx.compose.ui.ExperimentalComposeUiApi
+import androidx.compose.ui.backhandler.BackHandler
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
@@ -67,8 +69,8 @@ fun PaganApp(
     onFullscreen: (Boolean) -> Unit = {},
     /** Come si estrae il gioco, per il messaggio quando manca: la configurazione di Android Studio, o estrai.bat. */
     extractHint: String = "la configurazione \"estrai tutto\"",
-    /** Su telefoni e tablet (docs/57): per scrivere nomi e diario si apre la tastiera dello schermo. */
-    touchKeyboard: Boolean = false,
+    /** Su telefoni e tablet (docs/57, docs/58): tastiera dello schermo, tasto Indietro, comandi moderni di serie. */
+    touch: Boolean = false,
     /** La riga in alto con mappa, posizione e tasti: sul PC sì, su Android no (docs/57). */
     statusBar: Boolean = true,
 ) {
@@ -76,7 +78,7 @@ fun PaganApp(
         is Opening.Ready -> {
             val audio = remember(opening) { GameAudio(opening.game, platformAudio()) }
             DisposableEffect(audio) { onDispose { audio.close() } }
-            WorldScreen(touchKeyboard = touchKeyboard, statusBar = statusBar, view = remember(opening) { WorldView(opening.game, audio = audio, saves = saves, askName = true, optionsFolder = optionsFolder, pads = ::platformPads).also {
+            WorldScreen(touch = touch, statusBar = statusBar, view = remember(opening) { WorldView(opening.game, audio = audio, saves = saves, askName = true, optionsFolder = optionsFolder, pads = ::platformPads, touch = touch).also {
                     it.onQuit = onQuit
                     it.onFullscreen = onFullscreen
                 } })
@@ -105,8 +107,9 @@ private fun Message(text: String) {
  * gioco è fermo: frecce e PagSu/PagGiù girano le pagine del diario, i numeri scelgono un posto, si scrive la descrizione
  * e Invio salva. Si ridisegna solo quando qualcosa cambia.
  */
+@OptIn(ExperimentalComposeUiApi::class) // (BackHandler)
 @Composable
-fun WorldScreen(view: WorldView, touchKeyboard: Boolean = false, statusBar: Boolean = true) {
+fun WorldScreen(view: WorldView, touch: Boolean = false, statusBar: Boolean = true) {
     var version by remember { mutableIntStateOf(0) }
     var size by remember { mutableStateOf(IntSize.Zero) }
     val focus = remember { FocusRequester() }
@@ -121,6 +124,11 @@ fun WorldScreen(view: WorldView, touchKeyboard: Boolean = false, statusBar: Bool
     }
     fun changed() {
         version++
+    }
+    // Il tasto Indietro di Android: come Esc (sul PC no, Esc ha già il suo tasto).
+    BackHandler(enabled = touch) {
+        view.escape()
+        changed()
     }
     LaunchedEffect(view) {
         // Il tempo del gioco: a ogni immagine dello schermo, i tick che servono (30 al secondo).
@@ -459,7 +467,7 @@ fun WorldScreen(view: WorldView, touchKeyboard: Boolean = false, statusBar: Bool
                 }
             }
             // (Sul telefono, mentre si scrive un nome o una riga del diario: la tastiera dello schermo, docs/57.)
-            if (touchKeyboard && view.menu.typing) {
+            if (touch && view.menu.typing) {
                 TouchTyping(view) { changed() }
                 DisposableEffect(Unit) { onDispose { focus.requestFocus() } }
             }

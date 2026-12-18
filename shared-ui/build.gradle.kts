@@ -30,6 +30,8 @@ kotlin {
             // api perché WorldScreen è una funzione @Composable usata dalle app.
             api(libs.compose.runtime)
             implementation(libs.compose.foundation)
+            // Il tasto Indietro di Android (docs/58), che con targetSdk 36 non arriva più come tasto.
+            implementation(libs.compose.backhandler)
         }
         jvmMain.dependencies {
             // I pad sul PC (docs/27): GLFW di LWJGL, con i file nativi di Windows, Linux e Mac.

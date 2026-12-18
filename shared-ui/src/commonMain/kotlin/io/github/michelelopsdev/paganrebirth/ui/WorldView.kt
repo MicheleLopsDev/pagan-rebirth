@@ -105,9 +105,12 @@ class WorldView(
     private val optionsFolder: SaveFolder? = null,
     /** La lettura dei pad (docs/27), aperta alla prima immagine dal thread della finestra; null: niente pad. */
     pads: () -> PadReader? = { null },
+    /** Su telefoni e tablet (docs/58): la prima volta i comandi moderni si accendono da soli. */
+    touch: Boolean = false,
 ) {
     /** Le opzioni del giocatore (Opzioni nel libro), lette all'apertura da games/u8/opzioni.txt. */
-    var options: GameOptions = optionsFolder?.read(GameOptions.FILE)?.decodeToString()?.let(GameOptions::parse) ?: GameOptions()
+    var options: GameOptions = (optionsFolder?.read(GameOptions.FILE)?.decodeToString()?.let(GameOptions::parse) ?: GameOptions())
+        .let { if (touch && !it.touchSetup) it.copy(modernControls = true, touchSetup = true) else it }
         private set
 
     /** Il giro della vista (docs/32) e l'orologio in millisecondi che lo anima. */
