@@ -1,16 +1,20 @@
 package io.github.michelelopsdev.paganrebirth.extractor
 
-import io.github.michelelopsdev.paganrebirth.content.text.EngineTexts
 import io.github.michelelopsdev.paganrebirth.content.text.ExtraText
 import io.github.michelelopsdev.paganrebirth.content.text.SheetCheck
 import io.github.michelelopsdev.paganrebirth.content.text.SheetRow
 import io.github.michelelopsdev.paganrebirth.content.text.TextCatalog
 import io.github.michelelopsdev.paganrebirth.content.text.Translation
+import io.github.michelelopsdev.paganrebirth.content.text.TranslationPack
 import io.github.michelelopsdev.paganrebirth.content.text.TranslationSheet
 import io.github.michelelopsdev.paganrebirth.engine.data.FlexArchive
-import io.github.michelelopsdev.paganrebirth.engine.film.Skf
-import io.github.michelelopsdev.paganrebirth.engine.film.SkfObject
 import io.github.michelelopsdev.paganrebirth.engine.usecode.Usecode
+import io.github.michelelopsdev.paganrebirth.content.AvailablePack
+import io.github.michelelopsdev.paganrebirth.content.PACK_GAME
+import io.github.michelelopsdev.paganrebirth.content.TranslationIndex
+import io.github.michelelopsdev.paganrebirth.content.loadTranslationSource
+import io.github.michelelopsdev.paganrebirth.content.sha256Hex
+import io.github.michelelopsdev.paganrebirth.content.translationIndexToJson
 import java.io.File
 
 /** Il foglio di traduzione quando non si indica dove: fuori dalla cartella dell'estrazione. */
@@ -21,17 +25,8 @@ private fun catalogOf(gameFolder: File): TextCatalog {
     return TextCatalog(Usecode(FlexArchive(file.readBytes())))
 }
 
-/**
- * I testi fuori dagli script (docs/26): i sottotitoli del filmato iniziale (STATIC/EINTRO.SKF; quelli del finale sono
- * vuoti) e i testi del motore.
- */
-fun extrasOf(gameFolder: File): List<ExtraText> {
-    val intro = GameFolderReader.find(gameFolder, "STATIC/EINTRO.SKF")?.readBytes()?.let { Skf(FlexArchive(it)) }
-    val subtitles = intro?.let { skf ->
-        (0 until skf.objectCount).mapNotNull { (runCatching { skf.objectAt(it) }.getOrNull() as? SkfObject.Subtitle)?.text?.trimEnd('\u0000') }
-    }.orEmpty().filter { it.isNotBlank() }
-    return subtitles.map { ExtraText(TranslationSheet.FILM, it) } + EngineTexts.ALL.map { ExtraText(TranslationSheet.ENGINE, it) }
-}
+/** I testi fuori dagli script (docs/26), da [TranslationPack.extras]. */
+fun extrasOf(gameFolder: File): List<ExtraText> = TranslationPack.extras(GameFolderReader.find(gameFolder, "STATIC/EINTRO.SKF")?.readBytes())
 
 /**
  * La traduzione del foglio [DEFAULT_SHEET], se c'è: le prove di confronto girano con la traduzione accesa, e devono
@@ -85,4 +80,27 @@ private fun readSheet(sheet: File): List<SheetRow>? {
         println("La prima riga di $sheet non è l'intestazione del foglio: ${TranslationSheet.HEADER.joinToString(",")}")
         null
     }
+}
+
+/** La versione del pacchetto italiano: si alza a ogni pacchetto nuovo pubblicato in translations/. */
+const val PACK_VERSION = 1
+
+/**
+ * --pack: dal foglio [sheet] scrive in [folder] il pacchetto italiano (pagan-it-N.csv, solo id, indirizzo e italiano)
+ * e l'indice index.json con le impronte (docs/61). Il foglio deve passare il controllo di --import-csv.
+ */
+fun packCommand(gameFolder: File, sheet: File, folder: File): Boolean {
+    val check = importCsvCommand(gameFolder, sheet) ?: return false
+    if (check.errors.isNotEmpty()) return false
+    val rows = readSheet(sheet) ?: return false
+    val usecode = GameFolderReader.find(gameFolder, "USECODE/EUSECODE.FLX") ?: return false
+    val name = "pagan-it-$PACK_VERSION.csv"
+    val bytes = TranslationPack.write(rows).encodeToByteArray()
+    folder.mkdirs()
+    File(folder, name).writeBytes(bytes)
+    val source = loadTranslationSource().indexUrl.substringBeforeLast('/')
+    val pack = AvailablePack(PACK_GAME, sha256Hex(usecode.readBytes()), "it", "Italiano", PACK_VERSION, "$source/$name", sha256Hex(bytes))
+    File(folder, "index.json").writeText(translationIndexToJson(TranslationIndex(listOf(pack))) + "\n")
+    println("Pacchetto scritto: ${File(folder, name).absolutePath} (${bytes.size} byte), indice: ${File(folder, "index.json").absolutePath}")
+    return true
 }

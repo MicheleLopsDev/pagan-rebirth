@@ -20,6 +20,9 @@ private const val USAGE = """uso: tools-extractor <comando>
   --export-csv [foglio] [cartella]
                         scrive il foglio di traduzione (senza foglio: games/u8/traduzione.csv);
                         se c'è già, tiene le traduzioni
+  --pack [foglio] [uscita] [cartella]
+                        scrive il pacchetto italiano (solo id, indirizzo, italiano) e index.json
+                        in translations/ (docs/61)
   --import-csv [foglio] [cartella]
                         rilegge il foglio e lo controlla: quanto è tradotto, errori, avvisi
   --map <numero> [png] [cartella]
@@ -72,6 +75,10 @@ fun main(args: Array<String>) {
         "--export-csv" -> {
             val sheet = argument?.let(::File) ?: DEFAULT_SHEET
             if (!exportCsvCommand(gameFolder(args.getOrNull(2)), sheet)) exitProcess(1)
+        }
+        "--pack" -> {
+            val sheet = argument?.let(::File) ?: DEFAULT_SHEET
+            if (!packCommand(gameFolder(args.getOrNull(3)), sheet, File(args.getOrNull(2) ?: "translations"))) exitProcess(1)
         }
         "--import-csv" -> {
             val sheet = argument?.let(::File) ?: DEFAULT_SHEET

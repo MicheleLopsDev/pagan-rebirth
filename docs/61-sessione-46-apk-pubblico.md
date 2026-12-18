@@ -6,8 +6,8 @@
 
 **Due modi di avere il gioco su Android** (scritti nel README):
 
-1. **L'APK della release.** Lo si scarica da GitHub, lo si installa e al primo avvio si tocca **"Scegli la cartella di Pagan"**: il selettore di Android (memoria interna o SD, senza permessi) apre la cartella del gioco installato copiata sul telefono (quella con `STATIC`, `USECODE`, `SOUND`...). L'app controlla le impronte (docs/08), estrae da sola nella sua cartella privata con una barra di avanzamento (un paio di minuti) e parte. La lingua: se c'è la rete l'app scarica il pacchetto italiano dal repository delle traduzioni e lo propone; senza, si gioca in inglese e la si scarica dopo dalle Opzioni (**Lingua → Scarica italiano**).
-2. **Il progetto sul proprio PC.** Si clona il repository, si apre in Android Studio e si lancia la configurazione **"apk"** (`./gradlew :android-app:assembleRelease`): esce lo stesso APK, che si installa e funziona come il primo. Chi ha già estratto il gioco sul PC può anche copiare `estratto` e `traduzione.csv` nella cartella dell'app (`Android/data/io.github.michelelopsdev.paganrebirth/files/u8`), come oggi.
+1. **L'APK della release.** Lo si scarica da GitHub, lo si installa e al primo avvio si tocca **"Scegli la cartella di Pagan"**: il selettore di Android (memoria interna o SD, senza permessi) apre la cartella del gioco installato copiata sul telefono (quella con `STATIC`, `USECODE`, `SOUND`...). L'app controlla le impronte (docs/08), estrae da sola nella sua cartella privata con una barra di avanzamento (un paio di minuti) e parte. La lingua: se c'è la rete l'app scarica il pacchetto italiano dal repository delle traduzioni e lo propone; senza, si gioca in inglese e l'app riprova a ogni avvio.
+2. **Il progetto sul proprio PC.** Si clona il repository, si apre in Android Studio e si lancia la configurazione **"apk"** (niente script per chi non ha Android Studio: deciso dal maintainer il 18 dicembre, a chi non sviluppa basta il primo modo) (`./gradlew :android-app:assembleRelease`): esce lo stesso APK, che si installa e funziona come il primo. Chi ha già estratto il gioco sul PC può anche copiare `estratto` e `traduzione.csv` nella cartella dell'app (`Android/data/io.github.michelelopsdev.paganrebirth/files/u8`), come oggi.
 
 L'APK pubblico non contiene mai file del gioco né testi del gioco.
 
@@ -22,10 +22,10 @@ L'APK pubblico non contiene mai file del gioco né testi del gioco.
 
 ### 2.2 La lingua (come zmachine-rebirth)
 
-- **Dove**: il maintainer ha deciso (18 dicembre) che le traduzioni stanno nella cartella **`translations/`** di questo repository, non in un repository a parte: `translations/index.json` e i pacchetti `translations/pagan-it-1.zip` con `pack.json` (gioco, impronta di `EUSECODE.FLX`, lingua, versione, autori), il foglio della lingua, `LEGGIMI.txt`, `LICENSE.txt`.
-- Nell'app `translation-source.json` (dentro l'APK) dice dov'è l'indice: `https://raw.githubusercontent.com/MicheleLopsDev/pagan-rebirth/main/translations/index.json`. `TranslationIndex`, `downloadFile` (solo https, tempo massimo, misura massima) e il controllo SHA-256 si copiano da zmachine-rebirth (`content-pack/.../TranslationIndex.kt`, `Download.android.kt`). Permesso `INTERNET` nel manifest.
-- Il pacchetto scaricato e verificato diventa `traduzione.csv` nella cartella dell'app, che il gioco legge già (docs/26).
-- `tools-extractor --pack` e `--index` preparano zip e indice sul PC, da mettere in `translations/`.
+- **Dove**: il maintainer ha deciso (18 dicembre) che le traduzioni stanno nella cartella **`translations/`** di questo repository, non in un repository a parte: `translations/index.json` e il pacchetto `translations/pagan-it-1.csv`. Il pacchetto è un CSV semplice (`id`, `indirizzo`, `italiano`), senza zip: è la cosa più semplice, e l'indice ha già tutto quello che servirebbe in un `pack.json` (gioco, impronta di `EUSECODE.FLX`, lingua, versione, impronta del file).
+- Nell'app `translation-source.json` (dentro l'APK) dice dov'è l'indice: `https://raw.githubusercontent.com/MicheleLopsDev/pagan-rebirth/main/translations/index.json`. `TranslationIndex` e `downloadFile` (solo https, 15 secondi al massimo, 8 MB al massimo) si copiano da zmachine-rebirth; `downloadFile` sta in `content-pack` (`jvmShared`), così vale per il PC e per Android. Permesso `INTERNET` nel manifest.
+- **Sul telefono**: finita l'estrazione, l'app scrive `inglese.csv` (il foglio inglese, ricavato dal gioco del giocatore come fa `--export-csv`) nella sua cartella privata, scarica l'indice, sceglie il pacchetto con la lingua `it` e la stessa impronta di `EUSECODE.FLX`, lo scarica, controlla l'SHA-256 e lo unisce al foglio inglese in `traduzione.csv`, che il gioco legge già (docs/26). Senza rete si gioca in inglese; a ogni avvio, se `traduzione.csv` manca, l'app riprova da sola (al posto della voce "Scarica italiano" nelle Opzioni: più semplice e fa la stessa cosa).
+- `tools-extractor --pack [foglio] [cartella]` scrive il pacchetto e l'indice dal foglio del PC (`games/u8/traduzione.csv`). Nel pacchetto vanno solo le righe tradotte con l'italiano diverso dall'inglese: dove sono uguali il gioco mostra comunque l'inglese, e così nel repository non finisce testo inglese.
 - **Cosa c'è nel pacchetto**: scelta 4.1.
 
 ### 2.3 Release
@@ -51,5 +51,5 @@ L'APK pubblico non contiene mai file del gioco né testi del gioco.
 | --- | --- |
 | 46-1 | Estrattore in `content-pack` (`jvmShared`), `AndroidOutput`, avanzamento; impronte invariate |
 | 46-2 | Selettore della cartella (da open-mutant-rebirth), pagina "Scegli la cartella di Pagan", estrazione sul telefono |
-| 46-3 | Pacchetto della lingua (da zmachine-rebirth): indice, scaricamento, SHA-256, `--pack`/`--index`, Opzioni "Scarica italiano" |
+| 46-3 | Pacchetto della lingua (da zmachine-rebirth): indice, scaricamento, SHA-256, `--pack`, scaricamento a ogni avvio finché manca |
 | 46-4 | README con i due modi, workflow della release Android; APK pubblico come pre-release solo col via del maintainer |

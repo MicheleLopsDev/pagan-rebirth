@@ -24,6 +24,15 @@ import androidx.core.view.WindowInsetsControllerCompat
 import io.github.michelelopsdev.paganrebirth.content.ExtractedGame
 import io.github.michelelopsdev.paganrebirth.ui.FileSaveFolder
 import io.github.michelelopsdev.paganrebirth.ui.PaganApp
+import io.github.michelelopsdev.paganrebirth.content.downloadFile
+import io.github.michelelopsdev.paganrebirth.content.loadTranslationSource
+import io.github.michelelopsdev.paganrebirth.content.matches
+import io.github.michelelopsdev.paganrebirth.content.packFor
+import io.github.michelelopsdev.paganrebirth.content.parseTranslationIndex
+import io.github.michelelopsdev.paganrebirth.content.sha256Hex
+import io.github.michelelopsdev.paganrebirth.content.text.Csv
+import io.github.michelelopsdev.paganrebirth.content.text.TranslationPack
+import io.github.michelelopsdev.paganrebirth.content.text.TranslationSheet
 import java.io.File
 
 /**
@@ -59,6 +68,10 @@ class MainActivity : ComponentActivity() {
                 target.deleteRecursively()
                 return say(refusal(result.why))
             }
+            say("$WORKING: lingua italiana...")
+            File(data.home, ENGLISH_SHEET).writeText(TranslationPack.englishSheet(files), Charsets.UTF_8)
+            File(data.home, SHEET).delete()
+            fetchItalian()
             runOnUiThread {
                 extractStatus = null
                 opening = ExtractedGame.open(data::readExtracted)
@@ -68,6 +81,21 @@ class MainActivity : ComponentActivity() {
         } catch (e: Exception) {
             say("Estrazione non riuscita: ${e.message}")
         }
+    }
+
+    /**
+     * L'italiano (docs/61): il pacchetto di translations/ per questa copia, scaricato, controllato con l'SHA-256 e unito
+     * al foglio inglese ricavato dal gioco in traduzione.csv. Senza rete, o senza foglio inglese, non fa niente: si gioca
+     * in inglese e si riprova al prossimo avvio. Va chiamato fuori dal filo dell'interfaccia.
+     */
+    private fun fetchItalian() {
+        val english = File(data.home, ENGLISH_SHEET).takeIf(File::isFile)?.readText(Charsets.UTF_8)?.let(TranslationSheet::parse) ?: return
+        val usecode = data.readExtracted("original/EUSECODE.FLX") ?: return
+        val index = downloadFile(loadTranslationSource().indexUrl)?.let { parseTranslationIndex(it.decodeToString()) } ?: return
+        val pack = index.packFor(sha256Hex(usecode), "it") ?: return
+        val bytes = downloadFile(pack.url)?.takeIf(pack::matches) ?: return
+        val rows = TranslationPack.merge(english, bytes.decodeToString()) ?: return
+        File(data.home, SHEET).writeText(Csv.write(listOf(TranslationSheet.HEADER) + rows.map { it.cells() }), Charsets.UTF_8)
     }
 
     private fun refusal(v: Verification): String = when (v) {
@@ -96,6 +124,10 @@ class MainActivity : ComponentActivity() {
         }
         data = GameData(File(getExternalFilesDir(null) ?: filesDir, GameData.HOME), assets)
         opening = ExtractedGame.open(data::readExtracted)
+        // L'italiano non ancora scaricato (niente rete la prima volta): si riprova a ogni avvio, prima della partita.
+        if (!File(data.home, SHEET).isFile && File(data.home, ENGLISH_SHEET).isFile) {
+            Thread { runCatching { fetchItalian() } }.start()
+        }
         setContent {
             PaganApp(
                 opening,
@@ -134,6 +166,10 @@ class MainActivity : ComponentActivity() {
 
     override fun dispatchGenericMotionEvent(event: MotionEvent): Boolean = AndroidPads.motion(event) || super.dispatchGenericMotionEvent(event)
 }
+
+/** Il foglio della traduzione che il gioco legge, e quello inglese ricavato dal gioco del giocatore (docs/61). */
+private const val SHEET = "traduzione.csv"
+private const val ENGLISH_SHEET = "inglese.csv"
 
 /** I passi dell'estrazione, per l'avanzamento (GameExtraction.run). */
 private val STEP_NAMES = listOf("grafica", "mondo", "script e testi", "audio", "filmati", "armi", "file originali", "catalogo")
