@@ -63,6 +63,8 @@ Ogni aspetto del progetto ha il suo documento. Leggere nell'ordine:
 57. [Sessione 42: il gioco su Android, l'APK](57-sessione-42-android-apk.md): prima sessione Android.
 58. [Sessione 43: i comandi a tocco su Android](58-sessione-43-comandi-a-tocco.md): tocchi, pizzico, bottoni sullo schermo.
 59. [Sessione 44: la musica su Android](59-sessione-44-musica-su-android.md): MediaPlayer coi MIDI.
+60. [Sessione 45: pad, app in secondo piano, CRT e velocità su Android](60-sessione-45-pad-e-ciclo-di-vita-su-android.md)
+61. [Sessione 46: l'APK pubblico](61-sessione-46-apk-pubblico.md): cartella del gioco scelta sul telefono, lingua scaricata, come open-mutant-rebirth.
 
 ## Flusso di lavoro
 
