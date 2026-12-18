@@ -178,7 +178,7 @@ Molte opzioni vengono da PaganRebuild di scareglow23 (le "migliorie" di [docs/30
 
 ### 3.5 Tasti e Pad
 
-Queste due schede non hanno valori da cambiare: riassumono i comandi della tastiera, del mouse e del pad (come le tabelle del capitolo 2). I tasti del pad si cambiano nella scheda Comandi.
+Queste due schede non hanno valori da cambiare: riassumono i comandi della tastiera, del mouse, dei comandi moderni e del pad (come le tabelle del capitolo 2). I tasti del pad si cambiano nella scheda Comandi.
 
 ## 4. Il menu e i salvataggi
 

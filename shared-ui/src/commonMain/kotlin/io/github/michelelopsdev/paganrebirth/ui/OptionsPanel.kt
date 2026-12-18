@@ -319,6 +319,11 @@ class OptionsPanel(private val fonts: (Int) -> GameFont?) {
             "Doppio sinistro, F" to "colpisce",
             "Sinistro o Ctrl" to "para, finché è tenuto",
             "Doppio destro, G" to "calcia",
+            "" to "Comandi moderni",
+            "E" to "usa la cosa vicina",
+            "Y, X" to "scelgono la cosa prima o dopo",
+            "P" to "prende la cosa scelta",
+            "F" to "attacca il nemico più vicino",
         )
 
         /** La scheda del pad (docs/27): i tasti come nel fork; le sue voci stanno nella scheda Comandi. */
