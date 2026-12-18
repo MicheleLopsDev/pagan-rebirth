@@ -11,6 +11,7 @@ import androidx.compose.ui.window.rememberWindowState
 import io.github.michelelopsdev.paganrebirth.content.ExtractedGame
 import io.github.michelelopsdev.paganrebirth.engine.EngineInfo
 import io.github.michelelopsdev.paganrebirth.ui.FileSaveFolder
+import io.github.michelelopsdev.paganrebirth.ui.GameOptions
 import io.github.michelelopsdev.paganrebirth.ui.PaganApp
 import io.github.michelelopsdev.paganrebirth.ui.SoundFonts
 import io.github.michelelopsdev.paganrebirth.ui.WindowPlace
@@ -34,9 +35,16 @@ fun main(args: Array<String>) {
     // La finestra torna com'era all'ultima uscita (docs/35).
     val placeFile = folder.parentFile.resolve(WindowPlace.FILE)
     val place = WindowPlace.parse(placeFile.takeIf(File::isFile)?.readText())
+    // Lo schermo intero delle opzioni vale fin dalla prima immagine: chiederlo dopo, a finestra già aperta, su alcuni
+    // PC (due schermi) non bastava e la finestra restava normale.
+    val options = folder.parentFile.resolve(GameOptions.FILE).takeIf(File::isFile)?.readText()?.let(GameOptions::parse) ?: GameOptions()
     application {
         val state = rememberWindowState(
-            placement = if (place.maximized) WindowPlacement.Maximized else WindowPlacement.Floating,
+            placement = when {
+                options.fullscreen -> WindowPlacement.Fullscreen
+                place.maximized -> WindowPlacement.Maximized
+                else -> WindowPlacement.Floating
+            },
             position = if (place.x != null && place.y != null) WindowPosition(place.x!!.dp, place.y!!.dp) else WindowPosition.PlatformDefault,
             size = DpSize(place.width.dp, place.height.dp),
         )
