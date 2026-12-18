@@ -6,10 +6,15 @@
         android:icon="@android:drawable/sym_def_app_icon"
         android:label="Pagan Rebirth"
         android:theme="@android:style/Theme.Black.NoTitleBar.Fullscreen">
+        <!-- Android 16 con targetSdk 36 ignora l'orientamento fisso su certi schermi: così resta in orizzontale (docs/58). -->
+        <property
+            android:name="android.window.PROPERTY_COMPAT_ALLOW_RESTRICTED_RESIZABILITY"
+            android:value="true" />
         <activity
             android:name=".MainActivity"
             android:configChanges="orientation|screenSize|screenLayout|smallestScreenSize|keyboard|keyboardHidden|navigation|uiMode|density"
             android:exported="true"
+            android:resizeableActivity="false"
             android:screenOrientation="sensorLandscape">
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />
