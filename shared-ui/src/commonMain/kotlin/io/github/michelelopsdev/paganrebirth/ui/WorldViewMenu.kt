@@ -78,6 +78,7 @@ import kotlin.time.TimeSource
 fun WorldView.escape() {
     if (panel != null) return closeOptions()
     if (showing) return skipShow()
+    if (closeWorldMap()) return // (la mappa grande, docs/54)
     if (slider != null) return sliderCancel()
     if (peeking) return backToAvatar()
     val live = liveSession() ?: return
@@ -242,6 +243,7 @@ val WorldView.waitingBark: Boolean get() = session.overlay.let { it.pace == 0 &&
 
 /** Backspace: mette via pagine e frasi (non le domande) e chiude le finestre, come "chiudi tutto" dell'originale. */
 fun WorldView.closeAll(): Boolean {
+    if (closeWorldMap()) return true
     val live = liveSession()?.takeIf { worldShown && slider == null && !peeking } ?: return false
     val vm = live.game?.vm ?: return false
     val closed = live.overlay.closeAll(vm)
@@ -257,6 +259,7 @@ internal fun WorldView.load(slot: Int) {
         bytes?.let { runCatching { newGame.withSave(it) }.getOrNull() }
     }
     menu.close()
+    guide = null // (la guida è della partita che si lascia)
     if (loaded == null) {
         notice = "Il posto ${slot + 1} non si può caricare."
         return

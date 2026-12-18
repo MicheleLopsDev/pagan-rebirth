@@ -46,6 +46,7 @@ sealed interface Act {
 
     /** Il diario delle missioni (docs/53). */
     data object Journal : Act
+    data object WorldMap : Act
 
     /** Il puntatore torna sull'Avatar. */
     data object Home : Act
@@ -101,6 +102,7 @@ enum class PadAction(val key: String, val label: String, val act: Act) {
     TAKE("prendi", "Prendi", Act.Take),
     HEALTH_POTION("pozione", "Pozione di salute", Act.HealthPotion),
     JOURNAL("diario", "Diario delle missioni", Act.Journal),
+    MAP_GUIDE("mappa", "Mappa con guida", Act.WorldMap),
     NOTHING("niente", "Niente", Act.Idle);
 
     companion object {

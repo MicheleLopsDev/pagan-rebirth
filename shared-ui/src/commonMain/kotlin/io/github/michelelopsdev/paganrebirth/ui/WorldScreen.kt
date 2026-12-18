@@ -223,6 +223,23 @@ fun WorldScreen(view: WorldView) {
                         }
                         return@onKeyEvent true
                     }
+                    view.worldMap?.let { m ->
+                        // Con la mappa grande aperta (docs/54) i tasti vanno solo a lei.
+                        if (event.type == KeyEventType.KeyDown) {
+                            when (event.key) {
+                                Key.DirectionLeft, Key.A -> m.move(-1, 0)
+                                Key.DirectionRight, Key.D -> m.move(1, 0)
+                                Key.DirectionUp, Key.W -> m.move(0, -1)
+                                Key.DirectionDown, Key.S -> m.move(0, 1)
+                                Key.Plus, Key.Equals, Key.NumPadAdd -> m.zoomBy(-1)
+                                Key.Minus, Key.NumPadSubtract -> m.zoomBy(1)
+                                Key.O, Key.Backspace -> view.closeWorldMap()
+                                else -> Unit
+                            }
+                            changed()
+                        }
+                        return@onKeyEvent true
+                    }
                     view.slider?.let { slider ->
                         // Con la barra della quantità aperta i tasti vanno solo a lei.
                         if (event.type == KeyEventType.KeyDown) {
@@ -293,6 +310,7 @@ fun WorldScreen(view: WorldView) {
                         Key.X -> view.pickThing(1)
                         Key.P -> view.takeThing()
                         Key.Q -> view.openJournal() // (docs/53)
+                        Key.O -> view.toggleWorldMap() // (docs/54)
                         else -> false
                     }
                     if (used) {
@@ -406,7 +424,8 @@ fun WorldScreen(view: WorldView) {
                                 }
                                 PointerEventType.Scroll -> {
                                     val delta = pointer.scrollDelta.y
-                                    if (delta < 0) view.camera.zoomIn() else if (delta > 0) view.camera.zoomOut()
+                                    if (view.worldMap != null) view.worldMapWheel(pointer.position.x, pointer.position.y, delta)
+                                    else if (delta < 0) view.camera.zoomIn() else if (delta > 0) view.camera.zoomOut()
                                     changed()
                                 }
                                 else -> Unit

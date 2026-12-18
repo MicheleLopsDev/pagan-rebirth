@@ -99,9 +99,10 @@ object Pathfinder {
     /**
      * I passi di [action] che portano [id] entro [reach] (in x e in y) da [goal]; null se non ci si arriva (o non entro
      * la ricerca), come il Pathfinder di ScummVM: niente camminate a metà strada. Nel DOS Jenna, chiamata quando si
-     * colpisce Orlok dietro il banco, grida e resta dov'è.
+     * colpisce Orlok dietro il banco, grida e resta dov'è. [budget] quanti punti guarda al massimo; con [nearest] (la
+     * guida sulla mappa, docs/54), se non ci arriva, la strada fino al punto trovato più vicino a [goal].
      */
-    fun find(world: World, id: Int, action: Int, goal: Pair<Int, Int>, reach: Int, actors: Boolean): Route? {
+    fun find(world: World, id: Int, action: Int, goal: Pair<Int, Int>, reach: Int, actors: Boolean, budget: Int = MAX_EXPANDED, nearest: Boolean = false): Route? {
         val it = world.get(id) ?: return null
         val anim = world.shapes.anim(it.shape, action) ?: return null
         fun reached(p: Point) = maxOf(abs(p.x - goal.first), abs(p.y - goal.second)) <= reach
@@ -113,6 +114,7 @@ object Pathfinder {
         val visited = Visited()
         visited.add(start.at)
         var found: Int? = null
+        var best = 0 to octile(start.at.x, start.at.y, goal.first, goal.second)
         var expanded = 0
         while (true) {
             val n = open.pop() ?: break
@@ -121,8 +123,9 @@ object Pathfinder {
                 found = n
                 break
             }
+            if (nearest) octile(node.at.x, node.at.y, goal.first, goal.second).let { if (it < best.second) best = n to it }
             expanded++
-            if (expanded > MAX_EXPANDED) break
+            if (expanded > budget) break
             for ((dir, unit) in Geom.DIRS.withIndex()) {
                 val frames = anim.frames.getOrNull(dir) ?: continue
                 // (Dopo il primo passo l'ultima azione è sempre questa.)
@@ -166,7 +169,7 @@ object Pathfinder {
                 }
             }
         }
-        var n = found ?: return null
+        var n = found ?: best.first.takeIf { nearest && it != 0 } ?: return null
         val end = nodes[n].at
         val steps = mutableListOf<PathStep>()
         val points = mutableListOf<Point>()

@@ -22,6 +22,7 @@ import io.github.michelelopsdev.paganrebirth.engine.game.applyExtra
 import io.github.michelelopsdev.paganrebirth.engine.game.backpack
 import io.github.michelelopsdev.paganrebirth.engine.game.extra
 import io.github.michelelopsdev.paganrebirth.engine.game.GameTick
+import io.github.michelelopsdev.paganrebirth.engine.game.Guide
 import io.github.michelelopsdev.paganrebirth.engine.game.fadeIn
 import io.github.michelelopsdev.paganrebirth.engine.game.foesOfAvatar
 import io.github.michelelopsdev.paganrebirth.engine.game.glowingSpots
@@ -127,6 +128,11 @@ class WorldView(
 
     /** La minimappa in alto a destra (docs/43). */
     internal val minimap = Minimap()
+
+    /** La mappa grande aperta col tasto O (docs/54), o null; la guida verso il posto scelto lì, o null. */
+    internal var worldMap: WorldMap? = null
+    internal var guide: Guide? = null
+    private var mapDragRest = 0f to 0f
 
     /** Quanti pixel del sentiero invisibile ha colorato l'ultima immagine (docs/39; per le prove). */
     internal var shadedPath = 0
@@ -368,6 +374,7 @@ class WorldView(
         val live = liveSession()
         // Un filmato o i titoli di coda coprono tutto, nei loro colori.
         film?.draw(target, ::font) ?: roll?.draw(target) ?: drawWorld(view, target, live)
+        worldMap?.takeIf { film == null && roll == null }?.let { drawWorldMap(target, it, if (options.turnView) turn.angle(nowMs()) else 0f) }
         menu.draw(target)
         panel?.draw(target, ::panelValue)
         drawPadPointer(target)
@@ -542,6 +549,8 @@ class WorldView(
         // (L'anello del salto mirato, docs/45: dove atterrerebbe un salto da fermo verso il puntatore.)
         leapRing = if (live != null && options.aimedJump && guiding && !fighting) leapRingAt(live) else null
         leapRing?.let { (rx, ry) -> drawLeapRing(target, rx, ry) }
+        // (I segni della guida a terra, docs/54: dove si gioca.)
+        if (live != null && !peeking) drawGuideMarks(target, live) { x, y, z -> xf?.toScreen(x, y, z) ?: screenOf(view, x, y, z) }
         // (La minimappa, docs/43: dove si gioca, sotto le finestre.)
         val mapGame = live?.game?.takeIf { options.minimap && !peeking }
         if (live != null && mapGame != null) {
@@ -657,7 +666,7 @@ class WorldView(
 
     private fun gump(n: Int): SpriteSheet? = gumps.getOrPut(n) { game.gump(n, decode) }
 
-    private fun font(n: Int): GameFont? = fonts.getOrPut(n) { game.font(n, decode) }
+    internal fun font(n: Int): GameFont? = fonts.getOrPut(n) { game.font(n, decode) }
 
     /** La barra della quantità aperta (un mucchio lasciato, o la domanda di uno script); null: nessuna. */
     val slider: QuantitySlider? get() = liveSession()?.slider?.takeIf { !peeking }
@@ -715,7 +724,7 @@ class WorldView(
             if (r.tick(seconds)) endRoll()
             return true
         }
-        if (panel != null) return false // (con le Opzioni aperte il gioco è fermo)
+        if (panel != null || worldMap != null) return false // (con le Opzioni o la mappa grande aperte il gioco è fermo)
         val live = liveSession() ?: return false
         // Dopo la morte e la lapide il libro del menu resta aperto: si carica una partita o si esce.
         if (live.death == GameSession.Death.OVER && !menu.isOpen) {
@@ -752,6 +761,7 @@ class WorldView(
         live.game?.takeIf { options.questJournal }?.let { g ->
             journal.step(g, live.italian, g.inStasis() || live.overlay.blocking)?.let { notice = it }
         }
+        stepGuide(live) // (la mappa con guida, docs/54)
         val now = nowMs()
         // (Il movimento morbido, docs/47: non con la vista girata.)
         val smooth = options.smoothMoves && q == 0 && !turn.turning(now)
@@ -808,6 +818,10 @@ class WorldView(
         val (bx, by) = bufferPoint(x, y) ?: return false
         panel?.let {
             panelOut(it.click(bx, by))
+            return true
+        }
+        if (worldMap != null) {
+            worldMapClick(bx, by)
             return true
         }
         if (slider != null) return true // (la barra ha già avuto il tasto premuto)
@@ -895,7 +909,7 @@ class WorldView(
     val tombstone: Boolean get() = liveSession()?.death == GameSession.Death.TOMBSTONE && worldShown
 
     /** Si vede il mondo (niente menu, Opzioni o filmato davanti). */
-    internal val worldShown: Boolean get() = !menu.isOpen && panel == null && !showing
+    internal val worldShown: Boolean get() = !menu.isOpen && panel == null && !showing && worldMap == null
 
     /**
      * Il mouse si è mosso sul punto ([x], [y]) della finestra: si illumina la risposta sotto, e il puntatore dice dove
@@ -906,6 +920,10 @@ class WorldView(
         val (bx, by) = bufferPoint(x, y) ?: return false
         hovering.point = bx to by
         panel?.let { return it.hover(bx, by) }
+        worldMap?.let {
+            it.hover(bx, by)
+            return true
+        }
         if (menu.isOpen) return menu.hover(bx, by)
         lastView?.let { controls.pointAt(bx, by, it.width, it.height) }
         return live.overlay.hover(bx, by)
@@ -931,6 +949,10 @@ class WorldView(
         if (following) return false // (seguendo il puntatore non si prende niente)
         leftSince = null
         if (slider != null || showing || panel != null) return true // (si trascina il cursore della barra, non la vista)
+        if (worldMap != null) {
+            mapDragRest = 0f to 0f
+            return true // (si trascina la mappa grande)
+        }
         if (combatPressed) return true // (in guardia il sinistro para: non prende niente e non sposta la vista)
         if (controls.moveButton) return false // (il tasto che guida l'Avatar non prende le cose)
         val live = liveSession()?.takeIf { !menu.isOpen && !peeking && !it.overlay.blocking && it.targeting == null } ?: return false
@@ -950,7 +972,14 @@ class WorldView(
     /** Il mouse trascina di ([dx], [dy]) pixel della finestra: la finestra presa, o la cosa portata, lo segue. True se era loro. */
     fun dragBy(dx: Float, dy: Float): Boolean {
         if (combatPressed) return true
-        val zoom = lastFrame?.zoom ?: return grabbed != null || carried != null || slider != null
+        val zoom = lastFrame?.zoom ?: return grabbed != null || carried != null || slider != null || worldMap != null
+        worldMap?.let { m ->
+            val fx = mapDragRest.first + dx / zoom
+            val fy = mapDragRest.second + dy / zoom
+            mapDragRest = fx - fx.toInt() to fy - fy.toInt()
+            m.dragBy(fx.toInt(), fy.toInt())
+            return true
+        }
         slider?.let {
             sliderX += dx / zoom
             it.drag(floor(sliderX).toInt())
@@ -1156,6 +1185,10 @@ class WorldView(
             if (pressed) skipShow()
             return
         }
+        if (worldMap != null) {
+            if (pressed) closeWorldMap()
+            return
+        }
         if (slider != null) {
             if (pressed) sliderCancel()
             return
@@ -1262,6 +1295,13 @@ class WorldView(
     fun answerStep(step: Int): Pair<Float, Float>? =
         liveSession()?.overlay?.answerStep(step)?.let { (bx, by) -> windowPoint(bx, by) }
 
+    /** La rotella con la mappa grande aperta (docs/54): sull'elenco scorre, sulla mappa ingrandisce. */
+    fun worldMapWheel(x: Float, y: Float, delta: Float) {
+        val m = worldMap ?: return
+        val (bx, by) = bufferPoint(x, y) ?: return
+        if (delta != 0f) m.wheel(bx, by, if (delta > 0) 1 else -1)
+    }
+
     private fun bufferPoint(x: Float, y: Float): Pair<Int, Int>? {
         val frame = lastFrame ?: return null
         return floor((x - frame.offsetX) / frame.zoom).toInt() to floor((y - frame.offsetY) / frame.zoom).toInt()
@@ -1352,7 +1392,7 @@ class WorldView(
         }
     }
 
-    private fun sheet(shape: Int): SpriteSheet? =
+    internal fun sheet(shape: Int): SpriteSheet? =
         (if (shape == Outfit.AVATAR_SHAPE) avatarDress.dressed else null) ?: sheets.getOrPut(shape) { game.spriteSheet(shape, decode) }
 
     /** L'Avatar vestito con quello che indossa (docs/46); usa gli atlanti originali. */

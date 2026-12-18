@@ -247,6 +247,10 @@ class PadInput(private val view: WorldView, private val reader: () -> PadReader?
             }
             return
         }
+        view.worldMap?.takeIf { act is Act.Walk }?.let { m ->
+            m.move((act as Act.Walk).x, act.y) // (la croce sposta la mappa grande)
+            return
+        }
         if (act is Act.Walk) {
             // Con una domanda la croce porta il puntatore sulle risposte; altrimenti cammina.
             if (view.asking) return pointAt(view.answerStep(act.x + act.y))
@@ -274,6 +278,7 @@ class PadInput(private val view: WorldView, private val reader: () -> PadReader?
             Act.Take -> view.takeThing()
             Act.HealthPotion -> view.quickPotion(0) || view.quickPotion(1)
             Act.Journal -> view.openJournal()
+            Act.WorldMap -> view.toggleWorldMap()
             Act.Home -> pointAt(view.avatarPoint())
             is Act.Walk -> Unit
         }

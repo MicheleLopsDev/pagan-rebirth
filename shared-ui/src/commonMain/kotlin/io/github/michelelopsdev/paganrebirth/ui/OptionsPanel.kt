@@ -70,6 +70,7 @@ class OptionsPanel(private val fonts: (Int) -> GameFont?) {
         HIDDEN_KEYS("Chiavi nascoste"),
         BETTER_INVENTORY("Inventario migliore"),
         QUEST_JOURNAL("Diario delle missioni"),
+        MAP_GUIDE("Mappa con guida"),
         RECALL_ABOVE("Domanda del richiamo"),
         PAD("Pad"),
         PAD_SPEED("Velocità del puntatore"),
@@ -273,7 +274,7 @@ class OptionsPanel(private val fonts: (Int) -> GameFont?) {
             listOf(Setting.ZOOM, Setting.FULLSCREEN, Setting.BRIGHTNESS, Setting.FILTER, Setting.LIGHTS, Setting.LAMP_SHADOWS, Setting.TURN_VIEW, Setting.STORM, Setting.ENEMY_HEALTH, Setting.AVATAR_OUTLINE, Setting.MINIMAP, Setting.SHADOWS, Setting.SHOW_ARMOUR, Setting.SHOW_HELM, Setting.MAGIC_GLOW, Setting.SMOOTH_MOVES),
             listOf(Setting.MUSIC, Setting.VOLUME, Setting.EFFECTS, Setting.FOOTSTEPS, Setting.VOICES, Setting.AMBIENCE, Setting.FANFARE, Setting.BETTER_SOUND, Setting.BETTER_MUSIC, Setting.SPATIAL_SOUND),
             listOf(Setting.BUTTONS, Setting.PAD, Setting.PAD_SPEED, Setting.PAD_DEADZONE, Setting.PAD_SWAP, Setting.ROAD_KEYS, Setting.AIMED_JUMP, Setting.MODERN_CONTROLS, Setting.CLICK_WALK, Setting.HOLD_WALK, Setting.PICK_THINGS, Setting.CLICK_FIGHT) + PAD_BUTTONS.keys + Setting.PAD_RESET,
-            listOf(Setting.CLIMBING, Setting.LANGUAGE, Setting.NOTICE_FAR, Setting.TALK_TRUCE, Setting.MAP_FIXES, Setting.HIDDEN_KEYS, Setting.BETTER_INVENTORY, Setting.QUEST_JOURNAL, Setting.RECALL_ABOVE, Setting.BARK_SHADE, Setting.BARK_PACE, Setting.HOVER, Setting.TEXT_SIZE, Setting.PRACTICE, Setting.SLEEP_UNTIL, Setting.MONSTER_FADE, Setting.AVOID_FLAMES, Setting.PATH_REVEAL, Setting.PUZZLE_SPOTS, Setting.PENTACLE_REACH, Setting.PENTACLE_SNAP),
+            listOf(Setting.CLIMBING, Setting.LANGUAGE, Setting.NOTICE_FAR, Setting.TALK_TRUCE, Setting.MAP_FIXES, Setting.HIDDEN_KEYS, Setting.BETTER_INVENTORY, Setting.QUEST_JOURNAL, Setting.MAP_GUIDE, Setting.RECALL_ABOVE, Setting.BARK_SHADE, Setting.BARK_PACE, Setting.HOVER, Setting.TEXT_SIZE, Setting.PRACTICE, Setting.SLEEP_UNTIL, Setting.MONSTER_FADE, Setting.AVOID_FLAMES, Setting.PATH_REVEAL, Setting.PUZZLE_SPOTS, Setting.PENTACLE_REACH, Setting.PENTACLE_SNAP),
         )
         const val KEYS_TAB = 4
         const val PAD_TAB = 5
@@ -287,6 +288,7 @@ class OptionsPanel(private val fonts: (Int) -> GameFont?) {
             "1-9" to "sceglie una risposta",
             "1-5" to "bevono le pozioni (inventario)",
             "Q" to "il diario delle missioni",
+            "O" to "la mappa con guida",
             "Esc" to "il menu del gioco",
             "J" to "il diario: salvare e caricare",
             "F7, F8" to "salva e carica al volo",

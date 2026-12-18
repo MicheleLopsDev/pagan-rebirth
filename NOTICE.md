@@ -17,7 +17,7 @@ Il porting è un'opera derivata: per questo resta sotto **GPL-3.0-or-later** e c
 | open-ultima8-italian (fork) | MicheleLopsDev, sopra il lavoro di fswolf | GPL-3.0-or-later | Punto di partenza del porting |
 | Pentagram | Il team di Pentagram | GPL-2.0-or-later | Solo come riferimento dei formati, attraverso Open Ultima8 |
 | ScummVM, motore `ultima8` | Il team di ScummVM | GPL-3.0-or-later | Solo come riferimento per i casi dubbi |
-| [PaganRebuild](https://github.com/scareglow23/PaganRebuild) (porting in Rust, attraverso il fork [PaganRebuildIItalian](https://github.com/MicheleLopsDev/PaganRebuildIItalian)) | scareglow23 | GPL-3.0-or-later | Migliorie: filtri xBR e CRT, illuminazione, vista ruotabile e le altre di docs/30; i testi del diario delle missioni (`Quests.kt`, tradotti in italiano) |
+| [PaganRebuild](https://github.com/scareglow23/PaganRebuild) (porting in Rust, attraverso il fork [PaganRebuildIItalian](https://github.com/MicheleLopsDev/PaganRebuildIItalian)) | scareglow23 | GPL-3.0-or-later | Migliorie: filtri xBR e CRT, illuminazione, vista ruotabile e le altre di docs/30; i testi del diario delle missioni (`Quests.kt`, tradotti in italiano); i luoghi della mappa con guida (`GuidePlaces.kt`, tradotti in italiano) |
 
 Ogni file Kotlin portato da un file Rust dice in cima da quale file viene. Se si copia o si porta codice da un'altra fonte, si aggiunge qui con autore e licenza, e la nota di copyright richiesta va in cima al file.
 

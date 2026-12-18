@@ -106,48 +106,103 @@ class Minimap {
             return
         }
         area = intArrayOf(x0 - 3, y0 - 3, x0 + WIDTH + 3, y0 + HEIGHT + 3)
-        val rad = angle * kotlin.math.PI / 180
-        val s = sin(rad).toFloat()
-        val c = cos(rad).toFloat()
-        fun toWorld(du: Int, dv: Int): Pair<Int, Int> {
-            val a = (du * 4 * ZOOM).toFloat()
-            val b = (dv * 8 * ZOOM).toFloat()
-            val rx = (a + b) / 2
-            val ry = (b - a) / 2
-            return (av.x + (c * rx + s * ry).roundToInt()) to (av.y + (-s * rx + c * ry).roundToInt())
-        }
-        fun toMap(x: Int, y: Int): Pair<Int, Int> {
-            val dx = (x - av.x).toFloat()
-            val dy = (y - av.y).toFloat()
-            val rx = c * dx - s * dy
-            val ry = s * dx + c * dy
-            return ((rx - ry) / (4 * ZOOM)).roundToInt() to ((rx + ry) / (8 * ZOOM)).roundToInt()
-        }
+        val look = Look(av.x, av.y, av.z, 4 * ZOOM, angle)
         val hw = WIDTH / 2
         val hh = HEIGHT / 2
-        // I pezzi sotto la mappa: fatti se mancano, i più vecchi rifatti.
+        frame(target, x0, y0, WIDTH, HEIGHT)
+        paintTerrain(target, x0, y0, WIDTH, HEIGHT, look, world, sheet, zLimit, Int.MAX_VALUE)
+        // Le persone.
+        for (id in world.area(av.x, av.y, 6000)) {
+            if (id == World.AVATAR || world.isVoid(id)) continue
+            val i = world.index(id) ?: continue
+            val e = world.entry(i)
+            if (!e.traits.actor || e.parent != null || e.item.flags and ItemFlag.INVISIBLE != 0 || !alive(id)) continue
+            if (zLimit != null && e.item.z >= zLimit) continue // (di sopra, sotto il tetto nascosto alla vista)
+            val (u, v) = look.toMap(e.item.x, e.item.y)
+            if (abs(u) >= hw - 1 || abs(v) >= hh - 1) continue
+            val col = if (id in foes) 0xF03020 else 0xD8D8C8
+            for ((dx, dy) in listOf(0 to 0, 1 to 0, 0 to 1, 1 to 1)) put(target, x0 + hw + u + dx, y0 + hh + v + dy, col)
+        }
+        avatarDot(target, x0 + hw, y0 + hh)
+    }
+
+    /**
+     * Come si guarda la mappa: il punto del mondo ([cx], [cy], all'altezza [cz]) nel mezzo, [scale] unità del mondo per
+     * pixel in orizzontale (in verticale il doppio, come la vista), girata di [angle] gradi come la vista.
+     */
+    class Look(val cx: Int, val cy: Int, val cz: Int, val scale: Int, val angle: Float) {
+        private val s = sin(angle * kotlin.math.PI / 180).toFloat()
+        private val c = cos(angle * kotlin.math.PI / 180).toFloat()
+
+        /** Il punto del mondo al pixel ([du], [dv]) dal mezzo della mappa. */
+        fun toWorld(du: Int, dv: Int): Pair<Int, Int> {
+            val a = (du * scale).toFloat()
+            val b = (dv * 2 * scale).toFloat()
+            val rx = (a + b) / 2
+            val ry = (b - a) / 2
+            return (cx + (c * rx + s * ry).roundToInt()) to (cy + (-s * rx + c * ry).roundToInt())
+        }
+
+        /** Il pixel (dal mezzo della mappa) del punto del mondo ([x], [y]). */
+        fun toMap(x: Int, y: Int): Pair<Int, Int> {
+            val dx = (x - cx).toFloat()
+            val dy = (y - cy).toFloat()
+            val rx = c * dx - s * dy
+            val ry = s * dx + c * dy
+            return ((rx - ry) / scale).roundToInt() to ((rx + ry) / (2 * scale)).roundToInt()
+        }
+    }
+
+    /**
+     * La terra nel rettangolo ([x0], [y0], [width], [height]) di [target], vista come dice [look]: più alta più chiara,
+     * più bassa più scura, all'ombra di un muro più scura; dove i pezzi della mappa non sono ancora fatti, buio. Fa al
+     * massimo [newChunks] pezzi nuovi (la mappa grande si riempie in qualche immagine senza fermare tutto).
+     */
+    fun paintTerrain(target: FrameBuffer, x0: Int, y0: Int, width: Int, height: Int, look: Look, world: World, sheet: (Int) -> SpriteSheet?, zLimit: Int?, newChunks: Int) {
+        val hw = width / 2
+        val hh = height / 2
+        // I pezzi sotto la mappa: fatti se mancano (i più vicini al mezzo prima), i più vecchi rifatti.
         if (madeFor != world.map to zLimit) {
             chunks.clear()
             madeFor = world.map to zLimit
         }
         clock++
-        val corners = listOf(toWorld(-hw, -hh), toWorld(hw, -hh), toWorld(-hw, hh), toWorld(hw, hh))
+        val corners = listOf(look.toWorld(-hw, -hh), look.toWorld(hw, -hh), look.toWorld(-hw, hh), look.toWorld(hw, hh))
         val cx0 = (corners.minOf { it.first }).floorDiv(CHUNK) - 1
         val cx1 = (corners.maxOf { it.first }).floorDiv(CHUNK) + 1
         val cy0 = (corners.minOf { it.second }).floorDiv(CHUNK) - 1
         val cy1 = (corners.maxOf { it.second }).floorDiv(CHUNK) + 1
         val stale = mutableListOf<Pair<Int, Long>>()
+        val missing = mutableListOf<Long>()
         for (cy in cy0..cy1) for (cx in cx0..cx1) {
             val k = key(cx, cy)
             val ch = chunks[k]
-            if (ch == null) chunks[k] = makeChunk(cx, cy, world, sheet, zLimit)
+            if (ch == null) missing += k
             else if (clock - ch.made > STALE) stale += ch.made to k
         }
+        val mx = look.cx.floorDiv(CHUNK)
+        val my = look.cy.floorDiv(CHUNK)
+        val first = if (missing.size <= newChunks) missing else missing.sortedBy { k -> abs((k shr 32).toInt() - mx) + abs(k.toInt() - my) }.take(newChunks)
+        for (k in first) chunks[k] = makeChunk((k shr 32).toInt(), k.toInt(), world, sheet, zLimit)
         for ((_, k) in stale.sortedBy { it.first }.take(REFRESH_PER_PICTURE)) chunks[k] = makeChunk((k shr 32).toInt(), k.toInt(), world, sheet, zLimit)
         chunks.keys.removeAll { k -> (k shr 32).toInt() !in cx0 - 4..cx1 + 4 || k.toInt() !in cy0 - 4..cy1 + 4 }
-        // La cornice, nell'oro del menu.
-        for (y in -3 until HEIGHT + 3) for (x in -3 until WIDTH + 3) {
-            val ring = maxOf(-x - 1, x - WIDTH, -y - 1, y - HEIGHT)
+        for (py in 0 until height) for (px in 0 until width) {
+            val (wx, wy) = look.toWorld(px - hw, py - hh)
+            val (top, colour) = spot(wx, wy)
+            val col = if (top == EMPTY) 0x0C0804 else {
+                var f = 1f + ((top - look.cz) / 200f).coerceIn(-0.45f, 0.3f)
+                val behind = spot(wx - CELL, wy - CELL).first
+                if (behind != EMPTY && behind > top + 16) f *= 0.6f
+                shade(colour, f)
+            }
+            put(target, x0 + px, y0 + py, col)
+        }
+    }
+
+    /** La cornice, nell'oro del menu, intorno al rettangolo ([x0], [y0], [width], [height]). */
+    fun frame(target: FrameBuffer, x0: Int, y0: Int, width: Int, height: Int) {
+        for (y in -3 until height + 3) for (x in -3 until width + 3) {
+            val ring = maxOf(-x - 1, x - width, -y - 1, y - height)
             val col = when (ring) {
                 2 -> 0x301800
                 1 -> 0xE0A830
@@ -156,38 +211,17 @@ class Minimap {
             }
             put(target, x0 + x, y0 + y, col)
         }
-        // La terra: più alta più chiara, più bassa più scura; all'ombra di un muro più scura.
-        for (py in 0 until HEIGHT) for (px in 0 until WIDTH) {
-            val (wx, wy) = toWorld(px - hw, py - hh)
-            val (top, colour) = spot(wx, wy)
-            val col = if (top == EMPTY) 0x0C0804 else {
-                var f = 1f + ((top - av.z) / 200f).coerceIn(-0.45f, 0.3f)
-                val behind = spot(wx - CELL, wy - CELL).first
-                if (behind != EMPTY && behind > top + 16) f *= 0.6f
-                shade(colour, f)
-            }
-            put(target, x0 + px, y0 + py, col)
-        }
-        // Le persone.
-        for (id in world.area(av.x, av.y, 6000)) {
-            if (id == World.AVATAR || world.isVoid(id)) continue
-            val i = world.index(id) ?: continue
-            val e = world.entry(i)
-            if (!e.traits.actor || e.parent != null || e.item.flags and ItemFlag.INVISIBLE != 0 || !alive(id)) continue
-            if (zLimit != null && e.item.z >= zLimit) continue // (di sopra, sotto il tetto nascosto alla vista)
-            val (u, v) = toMap(e.item.x, e.item.y)
-            if (abs(u) >= hw - 1 || abs(v) >= hh - 1) continue
-            val col = if (id in foes) 0xF03020 else 0xD8D8C8
-            for ((dx, dy) in listOf(0 to 0, 1 to 0, 0 to 1, 1 to 1)) put(target, x0 + hw + u + dx, y0 + hh + v + dy, col)
-        }
-        // L'Avatar: un punto giallo con l'orlo scuro.
+    }
+
+    /** L'Avatar: un punto giallo con l'orlo scuro, in ([x], [y]). */
+    fun avatarDot(target: FrameBuffer, x: Int, y: Int) {
         for (dy in -2..2) for (dx in -2..2) {
             if (abs(dx) == 2 && abs(dy) == 2) continue
-            put(target, x0 + hw + dx, y0 + hh + dy, if (abs(dx) == 2 || abs(dy) == 2) 0x201000 else 0xFFE040)
+            put(target, x + dx, y + dy, if (abs(dx) == 2 || abs(dy) == 2) 0x201000 else 0xFFE040)
         }
     }
 
-    private fun put(t: FrameBuffer, x: Int, y: Int, rgb: Int) {
+    internal fun put(t: FrameBuffer, x: Int, y: Int, rgb: Int) {
         if (x in 0 until t.width && y in 0 until t.height) t.argb[y * t.width + x] = rgb or 0xFF000000.toInt()
     }
 

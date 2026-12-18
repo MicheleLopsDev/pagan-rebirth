@@ -110,6 +110,8 @@ data class GameOptions(
     val betterInventory: Boolean = true,
     /** Il diario delle missioni (tasto Q) e l'annuncio delle voci nuove (docs/53). */
     val questJournal: Boolean = true,
+    /** La mappa grande (tasto O) e la guida a terra verso il posto scelto (docs/54). */
+    val mapGuide: Boolean = true,
     val recallAbove: Boolean = true,
 ) {
     /** Le righe del file, nell'ordine del fork. */
@@ -128,7 +130,7 @@ data class GameOptions(
         append("sfondo_frasi = $barkShade\nfrasi = $barkPace\nsotto_puntatore = $hoverMode\ntesto = $textSize\n")
         append("contorno_avatar = $avatarOutline\nallenamento = $practice\ndormire_fino = $sleepUntil\n")
         for (b in REMAPPABLE) append("pad_${b.name.lowercase()} = ${(padActions[b] ?: DEFAULT_ACTIONS.getValue(b)).key}\n")
-        append("chiavi_nascoste = $hiddenKeys\nrichiamo_avatar = $recallAbove\ninventario_migliore = $betterInventory\ndiario_missioni = $questJournal\n")
+        append("chiavi_nascoste = $hiddenKeys\nrichiamo_avatar = $recallAbove\ninventario_migliore = $betterInventory\ndiario_missioni = $questJournal\nmappa_guida = $mapGuide\n")
         append("mostri_sfumati = $monsterFade\nevita_fiamme = $avoidFlames\nsentiero = $pathReveal\n")
         append("punti_rompicapi = $puzzleSpots\npentacolo_portata = $pentacleReach\npentacolo_posto = $pentacleSnap\n")
         append("suono_pulito = $betterSound\nmusica_soundfont = $betterMusic\nsuono_spazio = $spatialSound\nminimappa = $minimap\nombre = $shadows\n")
@@ -217,6 +219,7 @@ data class GameOptions(
                     "chiavi_nascoste" -> o.copy(hiddenKeys = on)
                     "inventario_migliore" -> o.copy(betterInventory = on)
                     "diario_missioni" -> o.copy(questJournal = on)
+                    "mappa_guida" -> o.copy(mapGuide = on)
                     "richiamo_avatar" -> o.copy(recallAbove = on)
                     "tempesta" -> o.copy(storm = v.toIntOrNull()?.coerceIn(0, 2) ?: o.storm)
                     else -> o
