@@ -93,7 +93,7 @@ class ViewFrame(
  * fermo; Home o Esc tornano all'Avatar.
  */
 class WorldView(
-    private val newGame: ExtractedGame,
+    internal val newGame: ExtractedGame,
     private val decode: (ByteArray) -> IntArray? = ::decodePng,
     private val audio: GameAudio? = null,
     /** La cartella dei salvataggi del diario (games/u8/salvataggi sul PC); null: il diario non salva. */
@@ -147,19 +147,19 @@ class WorldView(
     private var firstStart = true
 
     /** Il diario dell'avvio è aperto: chiuso senza scegliere, comincia la partita nuova. */
-    private var choosing = false
+    internal var choosing = false
 
     /** Le chiavi quasi nascoste (docs/34). */
     internal val hiddenKeys = HiddenKeys()
     private val clockStart = TimeSource.Monotonic.markNow()
-    private fun nowMs(): Long = clockStart.elapsedNow().inWholeMilliseconds
+    internal fun nowMs(): Long = clockStart.elapsedNow().inWholeMilliseconds
     private var gammaTable: IntArray? = options.gammaTable()
 
     /** Schermo intero sì o no: chi apre la finestra lo fa (l'opzione Schermo intero). */
     var onFullscreen: (Boolean) -> Unit = {}
 
     /** Il gioco con la partita che si sta giocando: la nuova, o quella caricata dal diario. */
-    private var game: ExtractedGame = newGame
+    internal var game: ExtractedGame = newGame
     val maps: List<Int> = game.maps
     val camera = Camera()
 
@@ -174,7 +174,7 @@ class WorldView(
     private val sheets = HashMap<Int, SpriteSheet?>()
     private val fonts = HashMap<Int, GameFont?>()
     private val gumps = HashMap<Int, SpriteSheet?>()
-    private val slots = saves?.let(::SaveSlots)
+    internal val slots = saves?.let(::SaveSlots)
 
     /** Il menu del gioco (Esc), il diario (J) e la domanda per uscire (Alt-X): aperto, il gioco è fermo. */
     val menu = MenuBook(
@@ -201,7 +201,7 @@ class WorldView(
 
     /** L'ultimo avviso del diario (salvato, caricato, non riuscito), per la riga in alto. */
     var notice: String? = null
-        private set
+        internal set
 
 
     /** La mappa che si vede. */
@@ -273,159 +273,11 @@ class WorldView(
         }
     }
 
-    /** Il valore di una riga del pannello, come lo scrive il fork. */
-    private fun panelValue(s: OptionsPanel.Setting): String {
-        val o = options
-        fun on(b: Boolean) = if (b) "Sì" else "No"
-        fun percent(f: Float) = "${kotlin.math.round(f * 100).toInt()}%"
-        return when (s) {
-            OptionsPanel.Setting.ZOOM -> "x${Camera.ZOOMS[camera.zoomStep]}" + if (o.zoom == 0f) " (auto)" else ""
-            OptionsPanel.Setting.FULLSCREEN -> on(o.fullscreen)
-            OptionsPanel.Setting.BRIGHTNESS -> (kotlin.math.round(o.gamma * 10) / 10f).toString()
-            OptionsPanel.Setting.FILTER -> o.filter.label
-            OptionsPanel.Setting.LIGHTS -> on(o.lights)
-            OptionsPanel.Setting.LAMP_SHADOWS -> on(o.lampShadows)
-            OptionsPanel.Setting.TURN_VIEW -> on(o.turnView)
-            OptionsPanel.Setting.STORM -> STORM_NAMES[o.storm]
-            OptionsPanel.Setting.ENEMY_HEALTH -> on(o.enemyHealth)
-            OptionsPanel.Setting.AVATAR_OUTLINE -> if (o.avatarOutline == 0) "Mai" else "${AvatarOutline.SHARES[o.avatarOutline]}%"
-            OptionsPanel.Setting.NOTICE_FAR -> on(o.noticeFar)
-            OptionsPanel.Setting.TALK_TRUCE -> on(o.talkTruce)
-            OptionsPanel.Setting.MAP_FIXES -> on(o.mapFixes)
-            OptionsPanel.Setting.BARK_SHADE -> on(o.barkShade)
-            OptionsPanel.Setting.BARK_PACE -> PACE_NAMES[o.barkPace]
-            OptionsPanel.Setting.HOVER -> HOVER_NAMES[o.hoverMode]
-            OptionsPanel.Setting.PRACTICE -> on(o.practice)
-            OptionsPanel.Setting.SLEEP_UNTIL -> on(o.sleepUntil)
-            OptionsPanel.Setting.MONSTER_FADE -> on(o.monsterFade)
-            OptionsPanel.Setting.AVOID_FLAMES -> on(o.avoidFlames)
-            OptionsPanel.Setting.PATH_REVEAL -> on(o.pathReveal)
-            OptionsPanel.Setting.PUZZLE_SPOTS -> on(o.puzzleSpots)
-            OptionsPanel.Setting.MINIMAP -> on(o.minimap)
-            OptionsPanel.Setting.SHADOWS -> on(o.shadows)
-            OptionsPanel.Setting.SHOW_ARMOUR -> on(o.showArmour)
-            OptionsPanel.Setting.SHOW_HELM -> on(o.showHelm)
-            OptionsPanel.Setting.MAGIC_GLOW -> on(o.magicGlow)
-            OptionsPanel.Setting.SMOOTH_MOVES -> on(o.smoothMoves)
-            OptionsPanel.Setting.BETTER_SOUND -> on(o.betterSound)
-            OptionsPanel.Setting.BETTER_MUSIC -> on(o.betterMusic)
-            OptionsPanel.Setting.SPATIAL_SOUND -> on(o.spatialSound)
-            OptionsPanel.Setting.PENTACLE_REACH -> on(o.pentacleReach)
-            OptionsPanel.Setting.PENTACLE_SNAP -> on(o.pentacleSnap)
-            OptionsPanel.Setting.TEXT_SIZE -> if (o.textSize == 2) "Grande" else "Originale"
-            OptionsPanel.Setting.HIDDEN_KEYS -> on(o.hiddenKeys)
-            OptionsPanel.Setting.BETTER_INVENTORY -> on(o.betterInventory)
-            OptionsPanel.Setting.RECALL_ABOVE -> if (o.recallAbove) "Sull'Avatar" else "Sull'oggetto"
-            OptionsPanel.Setting.FANFARE -> on(o.fanfare)
-            OptionsPanel.Setting.ROAD_KEYS -> on(o.roadKeys)
-            OptionsPanel.Setting.AIMED_JUMP -> on(o.aimedJump)
-            OptionsPanel.Setting.MODERN_CONTROLS -> on(o.modernControls)
-            OptionsPanel.Setting.CLICK_WALK -> on(o.clickWalk)
-            OptionsPanel.Setting.HOLD_WALK -> on(o.holdWalk)
-            OptionsPanel.Setting.PICK_THINGS -> on(o.pickThings)
-            OptionsPanel.Setting.CLICK_FIGHT -> on(o.clickFight)
-            OptionsPanel.Setting.MUSIC -> on(o.music)
-            OptionsPanel.Setting.VOLUME -> percent(o.volume)
-            OptionsPanel.Setting.EFFECTS -> on(o.effects)
-            OptionsPanel.Setting.FOOTSTEPS -> on(o.footsteps)
-            OptionsPanel.Setting.VOICES -> on(o.voices)
-            OptionsPanel.Setting.AMBIENCE -> percent(o.ambience)
-            OptionsPanel.Setting.BUTTONS -> if (o.leftHanded) "Mancini" else "Destrimani"
-            OptionsPanel.Setting.CLIMBING -> if (o.classicClimbing) "Classica" else "Migliorata"
-            OptionsPanel.Setting.LANGUAGE -> if (translation.size > 0) "Italiano" else "English"
-            OptionsPanel.Setting.PAD -> on(o.pad)
-            OptionsPanel.Setting.PAD_SPEED -> (kotlin.math.round(o.padSpeed * 10) / 10f).toString()
-            OptionsPanel.Setting.PAD_DEADZONE -> (kotlin.math.round(o.padDeadzone * 100) / 100f).toString()
-            OptionsPanel.Setting.PAD_SWAP -> if (o.padSwap) "Stick destro" else "Stick sinistro"
-            OptionsPanel.Setting.PAD_RESET -> if (o.padActions == DEFAULT_ACTIONS) "Sì" else "Rimetti"
-            OptionsPanel.Setting.PAD_A, OptionsPanel.Setting.PAD_B, OptionsPanel.Setting.PAD_X, OptionsPanel.Setting.PAD_Y,
-            OptionsPanel.Setting.PAD_LB, OptionsPanel.Setting.PAD_RB, OptionsPanel.Setting.PAD_LT, OptionsPanel.Setting.PAD_RT -> OptionsPanel.PAD_BUTTONS.getValue(s).let { b -> (o.padActions[b] ?: DEFAULT_ACTIONS.getValue(b)).label }
-        }
-    }
+    /** Il valore di una riga del pannello (OptionSettings.kt). */
+    private fun panelValue(s: OptionsPanel.Setting): String = settingValue(options, s, camera.zoomStep, translation.size > 0)
 
     /** Cambia l'opzione [s] di [d] passi; [wrap]: oltre una fine si ricomincia dall'altra (se no si resta lì). */
-    fun changeSetting(s: OptionsPanel.Setting, d: Int, wrap: Boolean) {
-        fun by(v: Float, step: Float, lo: Float, hi: Float): Float {
-            val n = kotlin.math.round((hi - lo) / step).toInt() + 1
-            val i = kotlin.math.round((v - lo) / step).toInt() + d
-            val k = if (wrap) i.mod(n) else i.coerceIn(0, n - 1)
-            return kotlin.math.round((lo + k * step) * 100) / 100f
-        }
-        val o = options
-        val next = when (s) {
-            OptionsPanel.Setting.ZOOM -> {
-                val n = Camera.ZOOMS.size
-                val i = camera.zoomStep + d
-                o.copy(zoom = Camera.ZOOMS[if (wrap) i.mod(n) else i.coerceIn(0, n - 1)])
-            }
-            OptionsPanel.Setting.FULLSCREEN -> o.copy(fullscreen = !o.fullscreen)
-            OptionsPanel.Setting.BRIGHTNESS -> o.copy(gamma = by(o.gamma, 0.1f, 0.3f, 3f))
-            OptionsPanel.Setting.FILTER -> o.copy(filter = o.filter.next(if (d < 0) -1 else 1))
-            OptionsPanel.Setting.LIGHTS -> o.copy(lights = !o.lights)
-            OptionsPanel.Setting.LAMP_SHADOWS -> o.copy(lampShadows = !o.lampShadows)
-            OptionsPanel.Setting.TURN_VIEW -> o.copy(turnView = !o.turnView)
-            OptionsPanel.Setting.STORM -> o.copy(storm = (o.storm + if (d < 0) -1 else 1).mod(STORM_NAMES.size))
-            OptionsPanel.Setting.FANFARE -> o.copy(fanfare = !o.fanfare)
-            OptionsPanel.Setting.ENEMY_HEALTH -> o.copy(enemyHealth = !o.enemyHealth)
-            OptionsPanel.Setting.AVATAR_OUTLINE -> o.copy(avatarOutline = (o.avatarOutline + if (d < 0) -1 else 1).mod(AvatarOutline.SHARES.size))
-            OptionsPanel.Setting.NOTICE_FAR -> o.copy(noticeFar = !o.noticeFar)
-            OptionsPanel.Setting.TALK_TRUCE -> o.copy(talkTruce = !o.talkTruce)
-            OptionsPanel.Setting.MAP_FIXES -> o.copy(mapFixes = !o.mapFixes)
-            OptionsPanel.Setting.BARK_SHADE -> o.copy(barkShade = !o.barkShade)
-            OptionsPanel.Setting.TEXT_SIZE -> o.copy(textSize = 3 - o.textSize)
-            OptionsPanel.Setting.PRACTICE -> o.copy(practice = !o.practice)
-            OptionsPanel.Setting.SLEEP_UNTIL -> o.copy(sleepUntil = !o.sleepUntil)
-            OptionsPanel.Setting.MONSTER_FADE -> o.copy(monsterFade = !o.monsterFade)
-            OptionsPanel.Setting.AVOID_FLAMES -> o.copy(avoidFlames = !o.avoidFlames)
-            OptionsPanel.Setting.PATH_REVEAL -> o.copy(pathReveal = !o.pathReveal)
-            OptionsPanel.Setting.PUZZLE_SPOTS -> o.copy(puzzleSpots = !o.puzzleSpots)
-            OptionsPanel.Setting.MINIMAP -> o.copy(minimap = !o.minimap)
-            OptionsPanel.Setting.SHADOWS -> o.copy(shadows = !o.shadows)
-            OptionsPanel.Setting.SHOW_ARMOUR -> o.copy(showArmour = !o.showArmour)
-            OptionsPanel.Setting.SHOW_HELM -> o.copy(showHelm = !o.showHelm)
-            OptionsPanel.Setting.MAGIC_GLOW -> o.copy(magicGlow = !o.magicGlow)
-            OptionsPanel.Setting.SMOOTH_MOVES -> o.copy(smoothMoves = !o.smoothMoves)
-            OptionsPanel.Setting.BETTER_SOUND -> o.copy(betterSound = !o.betterSound)
-            OptionsPanel.Setting.BETTER_MUSIC -> o.copy(betterMusic = !o.betterMusic)
-            OptionsPanel.Setting.SPATIAL_SOUND -> o.copy(spatialSound = !o.spatialSound)
-            OptionsPanel.Setting.PENTACLE_REACH -> o.copy(pentacleReach = !o.pentacleReach)
-            OptionsPanel.Setting.PENTACLE_SNAP -> o.copy(pentacleSnap = !o.pentacleSnap)
-            OptionsPanel.Setting.HOVER -> o.copy(hoverMode = (o.hoverMode + if (d < 0) -1 else 1).mod(HOVER_NAMES.size))
-            OptionsPanel.Setting.BARK_PACE -> o.copy(barkPace = (o.barkPace + if (d < 0) -1 else 1).mod(PACE_NAMES.size))
-            OptionsPanel.Setting.HIDDEN_KEYS -> o.copy(hiddenKeys = !o.hiddenKeys)
-            OptionsPanel.Setting.BETTER_INVENTORY -> o.copy(betterInventory = !o.betterInventory)
-            OptionsPanel.Setting.RECALL_ABOVE -> o.copy(recallAbove = !o.recallAbove)
-            OptionsPanel.Setting.ROAD_KEYS -> o.copy(roadKeys = !o.roadKeys)
-            OptionsPanel.Setting.AIMED_JUMP -> o.copy(aimedJump = !o.aimedJump)
-            OptionsPanel.Setting.MODERN_CONTROLS -> o.copy(modernControls = !o.modernControls)
-            OptionsPanel.Setting.CLICK_WALK -> o.copy(clickWalk = !o.clickWalk)
-            OptionsPanel.Setting.HOLD_WALK -> o.copy(holdWalk = !o.holdWalk)
-            OptionsPanel.Setting.PICK_THINGS -> o.copy(pickThings = !o.pickThings)
-            OptionsPanel.Setting.CLICK_FIGHT -> o.copy(clickFight = !o.clickFight)
-            OptionsPanel.Setting.MUSIC -> o.copy(music = !o.music)
-            OptionsPanel.Setting.VOLUME -> o.copy(volume = by(o.volume, 0.05f, 0f, 1f))
-            OptionsPanel.Setting.EFFECTS -> o.copy(effects = !o.effects)
-            OptionsPanel.Setting.FOOTSTEPS -> o.copy(footsteps = !o.footsteps)
-            OptionsPanel.Setting.VOICES -> o.copy(voices = !o.voices)
-            OptionsPanel.Setting.AMBIENCE -> o.copy(ambience = by(o.ambience, 0.1f, 0f, 1f))
-            OptionsPanel.Setting.BUTTONS -> o.copy(leftHanded = !o.leftHanded)
-            OptionsPanel.Setting.CLIMBING -> o.copy(classicClimbing = !o.classicClimbing)
-            // (Senza il foglio tradotto c'è solo l'inglese.)
-            OptionsPanel.Setting.LANGUAGE -> if (!hasItalian) o else o.copy(language = if (o.language == GameOptions.ITALIAN) GameOptions.ENGLISH else GameOptions.ITALIAN)
-            OptionsPanel.Setting.PAD -> o.copy(pad = !o.pad)
-            OptionsPanel.Setting.PAD_SPEED -> o.copy(padSpeed = by(o.padSpeed, 0.1f, 0.1f, 1f))
-            OptionsPanel.Setting.PAD_DEADZONE -> o.copy(padDeadzone = by(o.padDeadzone, 0.05f, 0.05f, 0.5f))
-            OptionsPanel.Setting.PAD_SWAP -> o.copy(padSwap = !o.padSwap)
-            OptionsPanel.Setting.PAD_RESET -> o.copy(padActions = DEFAULT_ACTIONS)
-            OptionsPanel.Setting.PAD_A, OptionsPanel.Setting.PAD_B, OptionsPanel.Setting.PAD_X, OptionsPanel.Setting.PAD_Y,
-            OptionsPanel.Setting.PAD_LB, OptionsPanel.Setting.PAD_RB, OptionsPanel.Setting.PAD_LT, OptionsPanel.Setting.PAD_RT -> OptionsPanel.PAD_BUTTONS.getValue(s).let { b ->
-                val now = o.padActions[b] ?: DEFAULT_ACTIONS.getValue(b)
-                val next = PadAction.entries[(now.ordinal + if (d < 0) -1 else 1).mod(PadAction.entries.size)]
-                o.copy(padActions = o.padActions + (b to next))
-            }
-        }
-        changeOptions(next)
-    }
+    fun changeSetting(s: OptionsPanel.Setting, d: Int, wrap: Boolean) = changeOptions(changedOptions(options, s, d, wrap, camera.zoomStep, hasItalian))
 
     /** Le opzioni che toccano la partita e il suono. */
     private fun applyOptions() {
@@ -989,154 +841,14 @@ class WorldView(
         return true
     }
 
-    /** I comandi moderni sono accesi e si guida l'Avatar (docs/48). */
-    private val modern: Boolean get() = options.modernControls && guiding
-
-    /** Con i comandi moderni si combatte a clic (docs/50). */
-    private val clickFights: Boolean get() = modern && options.clickFight
-
-    /**
-     * Un clic sul mondo con i comandi moderni: una cosa che si usa si usa (l'Avatar ci va prima se è lontana); con
-     * "clic per camminare" su una cosa che non si usa, o a terra, l'Avatar cammina lì; se no si usa comunque.
-     */
-    private fun modernClick(live: GameSession, bx: Int, by: Int, id: Int?) {
-        val game = live.game ?: return
-        if (live.overlay.blocking) return
-        if (id != null && clickFights && game.attackable(id)) {
-            // (docs/50: un nemico si attacca. Il clic arriva a tasto già lasciato: ci va e dà un colpo; poi, in guardia,
-            // tenere premuto continua a colpire.)
-            if (game.orderFight(id)) game.fightRelease()
-            return
-        }
-        if (id != null && game.usable(id)) {
-            game.orderUse(id)
-            return
-        }
-        if (options.clickWalk && worldFree && !fighting) {
-            val at = aimPoint(bx, by)
-            if (at != null && game.orderWalk(at.at)) return
-        }
-        if (id != null) game.orderUse(id)
-    }
-
     /** La cosa scelta con i tasti (comandi moderni, docs/49). */
     internal val thingPicker = ThingPicker()
-    private var pickStands: Pair<Int, Int>? = null
-
-    /** Le cose dei contenitori aperti (non la finestra dell'Avatar), in ordine di finestra. */
-    private fun windowThings(live: GameSession): List<Int> =
-        live.windows?.items().orEmpty().filter { it != AVATAR }.flatMap { live.world.contents(it) }
-
-    /** Y / X, o le azioni del pad: la cosa prima o dopo, nelle finestre aperte se ce ne sono, se no nel mondo. True se valeva. */
-    fun pickThing(step: Int): Boolean {
-        if (!options.modernControls || !options.pickThings) return false
-        val live = liveSession()?.takeIf { guiding && (worldFree || it.targeting != null) } ?: return false
-        val game = live.game ?: return false
-        val inWindows = windowThings(live)
-        if (inWindows.isNotEmpty() && live.targeting == null) return thingPicker.pickInWindows(step, inWindows) != null || true
-        val me = live.world.get(AVATAR) ?: return false
-        val ax = Projection.screenX(me.x, me.y)
-        val ay = Projection.screenY(me.x, me.y, me.z)
-        fun angle(id: Int): Float {
-            val it = live.world.get(id) ?: return 0f
-            val a = kotlin.math.atan2((Projection.screenX(it.x, it.y) - ax).toFloat(), -2f * (Projection.screenY(it.x, it.y, it.z) - ay))
-            return if (a < 0) a + 2 * kotlin.math.PI.toFloat() else a
-        }
-        thingPicker.pick(step, game.inReach(true), ::angle, me.x to me.y)
-        pickStands = me.x to me.y
-        return true
-    }
-
-    /** E, o l'azione del pad: usa la cosa scelta, o la più vicina; chiedendo un bersaglio risponde con quella scelta. */
-    fun useThing(): Boolean {
-        if (!options.modernControls) return false
-        val live = liveSession()?.takeIf { guiding } ?: return false
-        val game = live.game ?: return false
-        if (live.targeting != null) {
-            val id = thingPicker.picked ?: return false
-            thingPicker.clear()
-            live.endTargeting(id)
-            return true
-        }
-        if (!worldFree || live.overlay.blocking || !game.mayOrder()) return false
-        val picked = thingPicker.picked
-        val id = when {
-            picked != null && thingPicker.inWindow -> picked
-            picked != null && picked in game.inReach(true) -> picked.also { thingPicker.clear() }
-            else -> game.inReach(false).firstOrNull()
-        } ?: return false
-        game.useThing(id)?.let { notice = it }
-        return true
-    }
-
-    /** P, o l'azione del pad: la cosa scelta nello zaino, o dallo zaino all'altro contenitore aperto. */
-    fun takeThing(): Boolean {
-        if (!options.modernControls) return false
-        val live = liveSession()?.takeIf { guiding && worldFree } ?: return false
-        val game = live.game ?: return false
-        val id = thingPicker.picked ?: return false
-        val other = live.windows?.items().orEmpty().lastOrNull { it != AVATAR && live.world.root(it) != AVATAR }
-        game.takeThing(id, other)?.let { notice = it }
-        if (!thingPicker.inWindow) thingPicker.clear()
-        return true
-    }
-
-    /**
-     * I tasti 1-5 con l'inventario migliore (docs/51): beve una pozione del colore [n] (gialla, rossa, arancione, viola,
-     * nera) fra quelle che porta l'Avatar. True se ce n'era una.
-     */
-    fun quickPotion(n: Int): Boolean {
-        if (!options.betterInventory) return false
-        val live = liveSession()?.takeIf { guiding && worldFree && !it.overlay.blocking } ?: return false
-        val frame = BackpackGrid.QUICK_FRAMES.getOrNull(n) ?: return false
-        val w = live.world
-        fun find(c: Int): Int? {
-            for (id in w.contents(c)) {
-                val it = w.get(id) ?: continue
-                if (it.shape == BackpackGrid.POTION && it.frame == frame) return id
-                if (w.holds(id)) find(id)?.let { found -> return found }
-            }
-            return null
-        }
-        val id = find(AVATAR) ?: return false
-        live.use(id)
-        return true
-    }
-
-    /** La scelta nel mondo si perde quando l'Avatar si sposta e la cosa non è più a portata; nelle finestre, se non c'è più. */
-    private fun keepPicked(live: GameSession) {
-        val picked = thingPicker.picked ?: return
-        if (!options.modernControls || !options.pickThings) return thingPicker.clear()
-        if (thingPicker.inWindow) return thingPicker.keep(windowThings(live))
-        val me = live.world.get(AVATAR) ?: return
-        if (pickStands == me.x to me.y && live.world.get(picked) != null) return
-        pickStands = me.x to me.y
-        live.game?.let { thingPicker.keep(it.inReach(true)) }
-    }
+    internal var pickStands: Pair<Int, Int>? = null
 
     /** Il sinistro premuto adesso (comandi moderni: tenuto a terra fa seguire il puntatore, docs/48). */
-    private var leftSince: Long? = null
-    private var following = false
-    private var swallowClick = false
-
-    /** Il sinistro è stato premuto sul mondo (non sulle finestre, non in guardia). */
-    fun leftPress() {
-        leftSince = if (modern && options.clickWalk && options.holdWalk && worldFree && !fighting) nowMs() else null
-    }
-
-    /** Tenuto abbastanza su un posto senza cose da usare: l'Avatar segue il puntatore finché si lascia. */
-    private fun checkHold() {
-        val since = leftSince ?: return
-        if (following || nowMs() - since < HOLD_MS || carried != null || grabbed != null) return
-        val live = liveSession() ?: return
-        val (bx, by) = controls.pointerAt ?: return
-        if (live.windowHit(bx, by) != null || minimap.contains(bx, by)) return
-        val id = mapThingAt(bx, by)
-        if (id != null && live.game?.usable(id) == true) return
-        live.game?.cancelOrder()
-        following = true
-        controls.moveButton = true
-    }
+    internal var leftSince: Long? = null
+    internal var following = false
+    internal var swallowClick = false
 
     /** La chiave nascosta sotto la cosa [top] nel punto ([bx], [by]), se c'è (docs/34); altrimenti [top]. Mai sotto una persona. */
     internal fun hiddenUnder(bx: Int, by: Int, top: Int): Int {
@@ -1176,7 +888,7 @@ class WorldView(
     val tombstone: Boolean get() = liveSession()?.death == GameSession.Death.TOMBSTONE && worldShown
 
     /** Si vede il mondo (niente menu, Opzioni o filmato davanti). */
-    private val worldShown: Boolean get() = !menu.isOpen && panel == null && !showing
+    internal val worldShown: Boolean get() = !menu.isOpen && panel == null && !showing
 
     /**
      * Il mouse si è mosso sul punto ([x], [y]) della finestra: si illumina la risposta sotto, e il puntatore dice dove
@@ -1193,7 +905,7 @@ class WorldView(
     }
 
     /** La finestra che si sta spostando con il mouse, e la parte di pixel del gioco non ancora fatta. */
-    private var grabbed: Int? = null
+    internal var grabbed: Int? = null
     private var grabRest = 0f to 0f
 
     /** La cosa portata dal mouse, e dove è il puntatore (pixel del buffer, con la parte non intera). */
@@ -1322,7 +1034,7 @@ class WorldView(
     private var combatPressed = false
 
     /** Niente davanti al mondo: menu, Opzioni, filmato, barra, domanda o pagina aperta. */
-    private val worldFree: Boolean
+    internal val worldFree: Boolean
         get() = worldShown && slider == null && liveSession()?.let { it.overlay.blocking || it.targeting != null } != true
 
     /**
@@ -1451,193 +1163,6 @@ class WorldView(
     /** Si chiede di uscire dal gioco (Sì nella domanda): chi apre la finestra la chiude. */
     var onQuit: () -> Unit = {}
 
-    /** Esc: apre il menu, o torna indietro di un livello. */
-    fun escape() {
-        if (panel != null) return closeOptions()
-        if (showing) return skipShow()
-        if (slider != null) return sliderCancel()
-        if (peeking) return backToAvatar()
-        val live = liveSession() ?: return
-        if (live.targeting != null && !menu.isOpen) return live.endTargeting(0) // (il mirino: rinuncia, non apre il menu)
-        controls.release() // (l'Avatar si ferma: i tasti tenuti non contano più)
-        menuAction(menu.escape())
-    }
-
-    /** J: il diario per scrivere (salvare). */
-    fun diary() {
-        if (liveSession() == null) return
-        controls.release()
-        menu.open(MenuBook.Page.WRITE)
-    }
-
-    /** Alt-X: la domanda per uscire. */
-    fun askQuit() {
-        controls.release()
-        menu.open(MenuBook.Page.QUIT)
-    }
-
-    /** Un tasto con il menu aperto: i numeri scelgono una voce, S/Y o Invio e N rispondono alla domanda. */
-    fun menuNumber(n: Int) = menuAction(menu.number(n))
-
-    fun menuYes() = menuAction(menu.yes())
-
-    fun menuNo() = menuAction(menu.no())
-
-    /** Una lettera scritta con il menu aperto (la descrizione di un salvataggio). */
-    fun menuType(c: Char) = menu.type(c)
-
-    fun menuBackspace() = menu.backspace()
-
-    /** Frecce o PagSu e PagGiù con il menu aperto: le doppie pagine del diario. */
-    fun menuTurn(d: Int) = menu.turn(d)
-
-    private fun menuAction(a: MenuBook.Action?) {
-        when (a) {
-            MenuBook.Action.Quit -> onQuit()
-            is MenuBook.Action.Save -> save(a.slot, a.description)
-            is MenuBook.Action.Load -> {
-                choosing = false
-                load(a.slot)
-            }
-            MenuBook.Action.Close -> if (choosing) {
-                choosing = false
-                if (session.needsName) beginNewGame()
-            }
-            MenuBook.Action.Intro -> playFilm(INTRO, FilmPlayer.After.MENU)
-            MenuBook.Action.Credits -> rollCredits()
-            MenuBook.Action.Options -> openOptions(fromMenu = true)
-            is MenuBook.Action.Name -> {
-                session.nameAvatar(a.name)
-                menu.avatar = a.name
-            }
-            else -> Unit
-        }
-    }
-
-    /** Salva la partita nel posto [slot] del diario e chiude il menu; se non si può, il diario resta aperto. */
-    private fun save(slot: Int, description: String) {
-        val done = writeSave(slot, description)
-        notice = if (done) "Salvato nel posto ${slot + 1}." else notice
-        if (done) menu.close() else menu.open(MenuBook.Page.WRITE)
-    }
-
-    /** Scrive il salvataggio nel posto [slot], con il file accanto; se non si può, [notice] dice perché. True se fatto. */
-    private fun writeSave(slot: Int, description: String): Boolean {
-        val save = session.snapshot()
-        val folder = slots
-        notice = when {
-            folder == null -> "Il diario non ha una cartella dove salvare."
-            save == null -> "Si salva solo in una partita con l'Avatar."
-            else -> runCatching { folder.write(slot, description, save, session.game?.let { g -> { print: Long -> g.extra(print) } }) }
-                .exceptionOrNull()?.let { "Salvataggio non riuscito: ${it.message}" }
-        }
-        return notice == null
-    }
-
-    /**
-     * F7: salva al volo nel posto rapido (U8SAVE.999, come il fork), non durante una scena o con una domanda o una
-     * pagina aperta (lo stato degli script non si salva).
-     */
-    fun quickSave() {
-        val live = liveSession() ?: return
-        if (menu.isOpen || panel != null || showing || peeking) return
-        if (live.game?.inStasis() == true || live.overlay.blocking || live.targeting != null || live.death != GameSession.Death.ALIVE) {
-            notice = "Non adesso."
-            return
-        }
-        if (writeSave(SaveSlots.QUICK, "Quick save")) notice = "Salvato al volo (F8 per ricaricare)."
-    }
-
-    /** F8: ricarica il salvataggio rapido (anche dopo la morte); se non c'è, un avviso. */
-    fun quickLoad() {
-        if (showing || panel != null) return
-        if (slots?.read(SaveSlots.QUICK) == null) {
-            notice = "Nessun salvataggio rapido da caricare."
-            return
-        }
-        load(SaveSlots.QUICK)
-    }
-
-    /** La partita, se l'Avatar si può guidare adesso (mondo libero, nessuno script lo tiene fermo). */
-    private fun handsFree(): GameSession? =
-        liveSession()?.takeIf { guiding && worldFree && it.game?.inStasis() == false && it.death == GameSession.Death.ALIVE }
-
-    /** I: apre lo zaino dell'Avatar (il suo script apre la finestra). */
-    fun backpack(): Boolean {
-        val live = handsFree() ?: return false
-        val bag = live.game?.backpack()
-        if (bag == null) notice = "Nessuno zaino." else live.use(bag)
-        return true
-    }
-
-    /** Z: la paperdoll (lo script dell'Avatar la apre). */
-    fun paperdoll(): Boolean {
-        val live = handsFree() ?: return false
-        live.use(AVATAR)
-        return true
-    }
-
-    /**
-     * K, B, R: usa la prima cosa con la shape [shape] che porta l'Avatar, guardando dentro ogni borsa quando la
-     * incontra (WORLD.C, il tasto K), come con un doppio clic: il portachiavi, il sacco a pelo, l'oggetto del richiamo.
-     */
-    fun useCarried(shape: Int): Boolean {
-        val live = handsFree() ?: return false
-        val w = live.world
-        val todo = ArrayDeque(w.contents(AVATAR))
-        while (todo.isNotEmpty()) {
-            val id = todo.removeFirst()
-            if (w.get(id)?.shape == shape) {
-                live.use(id)
-                return true
-            }
-            w.contents(id).asReversed().forEach(todo::addFirst)
-        }
-        return true
-    }
-
-    /** Invio (o A del pad con una frase che aspetta): le frasi passano alla pagina dopo o finiscono. True se c'erano. */
-    fun skipBarks(): Boolean {
-        val live = liveSession()?.takeIf { worldShown && slider == null && !peeking && !it.overlay.blocking } ?: return false
-        val vm = live.game?.vm ?: return false
-        if (!live.overlay.barking) return false
-        live.overlay.skipBarks(vm)
-        return true
-    }
-
-    /** Una frase aspetta un tasto (ritmo "A tasto") e non c'è una domanda. */
-    val waitingBark: Boolean get() = session.overlay.let { it.pace == 0 && it.barking && !it.blocking }
-
-    /** Backspace: mette via pagine e frasi (non le domande) e chiude le finestre, come "chiudi tutto" dell'originale. */
-    fun closeAll(): Boolean {
-        val live = liveSession()?.takeIf { worldShown && slider == null && !peeking } ?: return false
-        val vm = live.game?.vm ?: return false
-        val closed = live.overlay.closeAll(vm)
-        return live.closeWindows() || closed
-    }
-
-    /** Carica la partita del posto [slot] (il primo: la partita nuova) e la riapre sulla mappa dell'Avatar. */
-    private fun load(slot: Int) {
-        val loaded = if (slot == 0) {
-            newGame
-        } else {
-            val bytes = slots?.read(slot)
-            bytes?.let { runCatching { newGame.withSave(it) }.getOrNull() }
-        }
-        menu.close()
-        if (loaded == null) {
-            notice = "Il posto ${slot + 1} non si può caricare."
-            return
-        }
-        game = loaded
-        notice = if (slot == SaveSlots.QUICK) "Caricato il salvataggio rapido." else "Caricato il posto ${slot + 1}."
-        start()
-        // Quello che il salvataggio dell'originale non tiene, dal file accanto (se va con questo salvataggio).
-        val bytes = if (slot == 0) null else slots?.read(slot)
-        val text = if (slot == 0) null else slots?.readExtra(slot)
-        if (bytes != null && text != null) session.game?.applyExtra(text, Extra.fingerprint(bytes))
-    }
-
     /** In questa mappa i tasti di movimento guidano l'Avatar (se no spostano la vista). */
     val guiding: Boolean get() = liveSession()?.hasAvatar == true && !peeking
 
@@ -1647,7 +1172,7 @@ class WorldView(
     /** C'è una domanda o una pagina aperta: i tasti dei numeri servono a rispondere. */
     val asking: Boolean get() = liveSession()?.overlay?.blocking == true
 
-    private fun liveSession(): GameSession? = session.takeIf { it.scripted }
+    internal fun liveSession(): GameSession? = session.takeIf { it.scripted }
 
     /** Il punto della finestra nel buffer dell'ultima immagine (pixel del gioco); null se non c'è ancora un'immagine. */
     /** Il puntatore del pad (docs/27): disegnato da noi dove quello del sistema non si può mettere (che è nascosto). */
@@ -1758,7 +1283,7 @@ class WorldView(
     }
 
     /** Comincia la partita di [game] sulla mappa dell'Avatar (o sulla prima mappa piena). */
-    private fun start() {
+    internal fun start() {
         controls.release()
         healthBars.reset()
         audio?.stopAll()
@@ -1785,7 +1310,7 @@ class WorldView(
     }
 
     /** La partita nuova aspetta che l'Avatar abbia un nome: prima il filmato, poi "Give thy name:". */
-    private fun beginNewGame() {
+    internal fun beginNewGame() {
         if (!playFilm(INTRO, FilmPlayer.After.NAME)) menu.open(MenuBook.Page.NAME)
     }
 
@@ -1832,22 +1357,13 @@ class WorldView(
     companion object {
         /** I colori dell'anello del salto mirato (docs/45). */
         /** Il sinistro tenuto tanto a terra fa seguire il puntatore (comandi moderni, docs/48). */
-        private const val HOLD_MS = 300L
+        internal const val HOLD_MS = 300L
 
         private const val LEAP_YELLOW = 0xFFFFD83A.toInt()
         private const val LEAP_EDGE = 0xFF3A2A00.toInt()
 
         /** Oltre questa distanza dall'Avatar un effetto non si sente col suono nello spazio (docs/42). */
         const val SOUND_REACH = 1600f
-
-        /** I colori della tempesta (opzione tempesta 0, 1, 2: docs/33). */
-        val STORM_NAMES = listOf("Originale", "Leggera", "Nessuna")
-
-        /** Il ritmo delle frasi, nell'ordine del valore di `frasi`. */
-        val PACE_NAMES = listOf("A tasto", "Normali", "Lente")
-
-        /** Quello che si vede sotto il puntatore, nell'ordine del valore di `sotto_puntatore`. */
-        val HOVER_NAMES = listOf("Niente", "Contorno", "Contorno e nome")
 
         /** Il puntatore del pad fuori dal gioco (menu, Opzioni): il puntino di U8MOUSE.SHP, come mouse::DOT del fork. */
         const val PAD_DOT = 24
