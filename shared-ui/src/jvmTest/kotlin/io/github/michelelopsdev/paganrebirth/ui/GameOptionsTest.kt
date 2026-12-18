@@ -106,4 +106,14 @@ class GameOptionsTest {
         assertEquals(false, again.options.modernControls, "spenti dalle Opzioni restano spenti")
         assertEquals(false, again.options.touchButtons)
     }
+
+    @Test
+    fun `posti e trasparenza dei comandi a tocco si scrivono e si rileggono`() {
+        val o = GameOptions(touchClear = 0.7f, stickAt = 0.5f to 0.25f, buttonsAt = 0f to 1f)
+        assertEquals(o, GameOptions.parse(o.toText()))
+        val odd = GameOptions.parse("tocco_stick = 9,x\ntocco_bottoni = 2,-1\ntocco_trasparenza = 5\n")
+        assertEquals(GameOptions().stickAt, odd.stickAt, "un posto sbagliato resta di serie")
+        assertEquals(1f to 0f, odd.buttonsAt, "fuori dallo schermo torna dentro")
+        assertEquals(0.9f, odd.touchClear)
+    }
 }

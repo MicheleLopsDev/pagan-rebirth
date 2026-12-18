@@ -88,6 +88,24 @@ Il pad funziona sul PC (Windows e Linux) con lo schema di serie qui sotto. Gli o
 
 Nei menu: A sceglie, B, Start e Back tornano indietro, la croce cambia risposte, valori e pagine, LB e RB cambiano scheda nelle Opzioni.
 
+### 2.4 Tocco (Android)
+
+Sul telefono i comandi moderni si accendono da soli la prima volta.
+
+| Gesto | Cosa fa |
+| --- | --- |
+| stick in basso a sinistra | l'Avatar cammina nella direzione del dito; verso il bordo corre |
+| tocco su una cosa, una persona, un nemico | la usa, ci parla, lo attacca (se è lontana l'Avatar ci va) |
+| tocco a terra | l'Avatar cammina lì |
+| dito tenuto a terra | l'Avatar segue il dito |
+| dito tenuto su una cosa | la guarda |
+| trascinare | sposta cose e finestre; a terra sposta la vista |
+| due dita | zoom |
+| tasto Indietro | come Esc |
+| bottoni a destra | Salta, Guardia, Zaino, Figura, Mappa, Missioni, Menu |
+
+Stick e colonna dei bottoni si spostano: dito tenuto fermo mezzo secondo al centro dello stick o su un bottone, poi si trascina. Il posto resta.
+
 ## 3. Le opzioni
 
 Il pannello delle Opzioni ha sei schede: **Grafica**, **Suono**, **Comandi**, **Gioco**, **Tasti** e **Pad**. Le ultime due riassumono soltanto i comandi. Con le frecce si sceglie una riga e se ne cambia il valore, Tab cambia scheda, Esc chiude. Si può fare tutto anche col mouse. Mentre le Opzioni sono aperte il gioco è fermo.
@@ -147,6 +165,8 @@ Molte opzioni vengono da PaganRebuild di scareglow23 (le "migliorie" di [docs/30
 | **Scorrere le cose** (`scorrere_cose`) | Sì | con i comandi moderni, Y e X (o le azioni del pad) scelgono una dopo l'altra le cose a portata, contornate di giallo; E le usa, P le prende |
 | **Combattere a clic** (`combattere_a_clic`) | Sì | con i comandi moderni, un clic su un nemico estrae l'arma, va da lui e colpisce; tenere premuto continua a colpire; F attacca il nemico più vicino |
 | **Tasto A ... Tasto RT** | come 2.3 | l'azione di ogni tasto del pad. Le azioni sono: Clic, Chiudi, Usa o colpisci, Zaino, Paperdoll, Salta o calcia, Arma, Usa la cosa vicina, Cosa prima, Cosa dopo, Prendi, Pozione di salute, Diario delle missioni, Mappa con guida, Niente |
+| **Bottoni a tocco** (`bottoni_tocco`) | Sì | solo su Android: stick e bottoni sullo schermo; spenti per giocare con un pad o una tastiera |
+| **Trasparenza tocco** (`tocco_trasparenza`) | 40% | quanto si vede attraverso stick e bottoni, da 0% a 90%; i loro posti sono `tocco_stick` e `tocco_bottoni` |
 | **Tasti del pad di serie** | Sì | dice se lo schema è quello di serie; se no, premuta lo rimette |
 
 ### 3.4 Gioco

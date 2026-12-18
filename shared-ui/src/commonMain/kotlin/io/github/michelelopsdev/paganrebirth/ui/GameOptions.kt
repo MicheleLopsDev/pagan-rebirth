@@ -106,6 +106,11 @@ data class GameOptions(
     val clickFight: Boolean = true,
     /** Su telefoni e tablet (docs/58): i bottoni sullo schermo; e se i comandi moderni sono già stati accesi da soli una volta. */
     val touchButtons: Boolean = true,
+    /** La trasparenza di stick e bottoni, da 0 (pieni) a 0,9 (quasi invisibili). */
+    val touchClear: Float = 0.4f,
+    /** Dove stanno stick e colonna dei bottoni: frazioni (0-1) dello spazio libero da sinistra e dall'alto; si spostano col dito tenuto. */
+    val stickAt: Pair<Float, Float> = 0.03f to 0.92f,
+    val buttonsAt: Pair<Float, Float> = 0.98f to 0.5f,
     val touchSetup: Boolean = false,
     /** Chiavi quasi nascoste che si vedono e si prendono; la domanda del richiamo sopra l'Avatar (docs/34). */
     val hiddenKeys: Boolean = true,
@@ -139,7 +144,7 @@ data class GameOptions(
         append("suono_pulito = $betterSound\nmusica_soundfont = $betterMusic\nsuono_spazio = $spatialSound\nminimappa = $minimap\nombre = $shadows\n")
         append("salto_mirato = $aimedJump\narmatura = $showArmour\nelmo = $showHelm\nbagliore_magico = $magicGlow\nmovimento_morbido = $smoothMoves\n")
         append("comandi_moderni = $modernControls\nclic_cammina = $clickWalk\ntenere_segue = $holdWalk\nscorrere_cose = $pickThings\ncombattere_a_clic = $clickFight\n")
-        append("bottoni_tocco = $touchButtons\ncomandi_tocco_di_serie = $touchSetup\n")
+        append("bottoni_tocco = $touchButtons\ntocco_trasparenza = ${fmt(touchClear, 1)}\ntocco_stick = ${place(stickAt)}\ntocco_bottoni = ${place(buttonsAt)}\ncomandi_tocco_di_serie = $touchSetup\n")
     }
 
     /** I 256 valori di ogni canale con la luminosità scelta (null con gamma 1: niente da fare). */
@@ -220,6 +225,9 @@ data class GameOptions(
                     "scorrere_cose" -> o.copy(pickThings = on)
                     "combattere_a_clic" -> o.copy(clickFight = on)
                     "bottoni_tocco" -> o.copy(touchButtons = on)
+                    "tocco_stick" -> o.copy(stickAt = place(v) ?: o.stickAt)
+                    "tocco_bottoni" -> o.copy(buttonsAt = place(v) ?: o.buttonsAt)
+                    "tocco_trasparenza" -> o.copy(touchClear = v.toFloatOrNull()?.coerceIn(0f, 0.9f) ?: o.touchClear)
                     "comandi_tocco_di_serie" -> o.copy(touchSetup = on)
                     "contorno_avatar" -> o.copy(avatarOutline = v.toIntOrNull()?.coerceIn(0, AvatarOutline.SHARES.size - 1) ?: o.avatarOutline)
                     "testo" -> o.copy(textSize = v.toIntOrNull()?.coerceIn(1, 2) ?: o.textSize)
@@ -238,6 +246,14 @@ data class GameOptions(
             // anche senza che il giocatore l'avesse scelto. Letto la prima volta, lo schermo intero si accende.)
             if (text.lines().none { it.substringBefore('=').trim() == FULLSCREEN_DEFAULT_KEY }) o = o.copy(fullscreen = true)
             return o
+        }
+
+        /** Un posto sullo schermo come "x,y" (frazioni da 0 a 1). */
+        private fun place(p: Pair<Float, Float>) = "${fmt(p.first, 3)},${fmt(p.second, 3)}"
+
+        private fun place(v: String): Pair<Float, Float>? {
+            val (x, y) = v.split(',').mapNotNull { it.trim().toFloatOrNull()?.takeIf(Float::isFinite) }.takeIf { it.size == 2 } ?: return null
+            return x.coerceIn(0f, 1f) to y.coerceIn(0f, 1f)
         }
 
         /** [v] con [decimals] cifre dopo il punto (sempre il punto, come il file del fork). */

@@ -56,3 +56,17 @@ Al primo avvio su Android i **comandi moderni si accendono da soli** (anche sul 
 ## Blocco 43-1 (fatto)
 
 Commit d35072d. `GameOptions.touchButtons` (`bottoni_tocco`) e `touchSetup` (`comandi_tocco_di_serie`); `WorldView(touch = true)` accende i comandi moderni la prima volta; `PaganApp`/`WorldScreen` con `touch` al posto di `touchKeyboard`; tasto Indietro con `BackHandler` di `org.jetbrains.compose.ui:ui-backhandler` (sperimentale, solo con `touch`). Test in `GameOptionsTest`.
+
+## Blocchi 43-2 e 43-3 (fatti)
+
+Commit c8d7226 e il successivo. Chiesti dal maintainer durante la sessione: il tasto **Menu** tra i bottoni (c'era già, ultimo della colonna), **stick e colonna spostabili** (scheda: "Stick e colonna, dito tenuto": dito fermo mezzo secondo al centro dello stick o su un bottone, poi si trascina; posti `tocco_stick` e `tocco_bottoni` come frazioni dello spazio libero) e la **trasparenza** scelta nelle Opzioni (`tocco_trasparenza`, 0-90%, di serie 40%).
+
+- `TouchInput.kt`: `TouchInput.pinch/end` (un passo di zoom ogni 20% di distanza tra le dita, anche sulla mappa grande); `TouchControls` (stick e colonna in un `BoxWithConstraints` sopra il mondo, fratelli dell'immagine così i loro tocchi non arrivano al mondo); `holdStill`/`dragFrom` per lo spostamento.
+- `WorldViewModern.kt`: `touchStick` (`stickWalk` di `Pad.kt` in `Controls.touchWalk`), `lookAt` (anche il destro moderno lo usa), `checkHold` che sul telefono guarda la cosa usabile sotto il dito.
+- `WorldScreen.kt`: al tocco il puntatore va subito sotto il dito (`hover`); due dita fanno zoom e non sono un tocco.
+- Opzioni Comandi: Bottoni a tocco, Trasparenza tocco. Manuale (docs/55) con la sezione 2.4.
+- Test: `TouchTest` (3) e due in `GameOptionsTest`; 526 test, prova completa 18 [OK].
+
+## Fine della sessione 43
+
+Sul telefono, con l'APK nuovo: stick (cammina e corre), tocchi su cose e terra, dito tenuto (guarda o segue), due dita per lo zoom, Indietro come Esc, i sette bottoni, lo spostamento di stick e colonna e la trasparenza nelle Opzioni (scheda Comandi).
