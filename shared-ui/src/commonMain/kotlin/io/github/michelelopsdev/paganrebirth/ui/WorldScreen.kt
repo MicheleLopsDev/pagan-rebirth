@@ -69,12 +69,14 @@ fun PaganApp(
     extractHint: String = "la configurazione \"estrai tutto\"",
     /** Su telefoni e tablet (docs/57): per scrivere nomi e diario si apre la tastiera dello schermo. */
     touchKeyboard: Boolean = false,
+    /** La riga in alto con mappa, posizione e tasti: sul PC sì, su Android no (docs/57). */
+    statusBar: Boolean = true,
 ) {
     when (opening) {
         is Opening.Ready -> {
             val audio = remember(opening) { GameAudio(opening.game, platformAudio()) }
             DisposableEffect(audio) { onDispose { audio.close() } }
-            WorldScreen(touchKeyboard = touchKeyboard, view = remember(opening) { WorldView(opening.game, audio = audio, saves = saves, askName = true, optionsFolder = optionsFolder, pads = ::platformPads).also {
+            WorldScreen(touchKeyboard = touchKeyboard, statusBar = statusBar, view = remember(opening) { WorldView(opening.game, audio = audio, saves = saves, askName = true, optionsFolder = optionsFolder, pads = ::platformPads).also {
                     it.onQuit = onQuit
                     it.onFullscreen = onFullscreen
                 } })
@@ -104,7 +106,7 @@ private fun Message(text: String) {
  * e Invio salva. Si ridisegna solo quando qualcosa cambia.
  */
 @Composable
-fun WorldScreen(view: WorldView, touchKeyboard: Boolean = false) {
+fun WorldScreen(view: WorldView, touchKeyboard: Boolean = false, statusBar: Boolean = true) {
     var version by remember { mutableIntStateOf(0) }
     var size by remember { mutableStateOf(IntSize.Zero) }
     val focus = remember { FocusRequester() }
@@ -132,7 +134,7 @@ fun WorldScreen(view: WorldView, touchKeyboard: Boolean = false) {
         }
     }
     Column(Modifier.fillMaxSize().background(Color.Black)) {
-        BasicText(
+        if (statusBar) BasicText(
             remember(version, size) { view.status(size.width.coerceAtLeast(1), size.height.coerceAtLeast(1)) },
             modifier = Modifier.fillMaxWidth().padding(horizontal = 8.dp, vertical = 4.dp),
             style = TextStyle(color = Color.White, fontSize = 13.sp),

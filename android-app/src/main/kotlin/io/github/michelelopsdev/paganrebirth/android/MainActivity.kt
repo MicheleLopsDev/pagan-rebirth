@@ -36,6 +36,7 @@ class MainActivity : ComponentActivity() {
                 optionsFolder = data.optionsFolder,
                 extractHint = "l'estrattore sul PC e copia la cartella estratto qui (col cavo USB)",
                 touchKeyboard = true,
+                statusBar = false,
             )
         }
     }
