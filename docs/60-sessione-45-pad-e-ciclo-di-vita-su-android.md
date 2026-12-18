@@ -29,3 +29,9 @@
 | 45-1 | `PadState` (commonMain) + `PadStateTest`; `AndroidPads`, eventi da `MainActivity`, `platformPads()` |
 | 45-2 | Secondo piano: `paused`, `view.pause()`, `AudioOut.pause` su Android; misura della velocità |
 | 45-3 | CRT con AGSL; APK interno sul telefono; "Fine della sessione 45" |
+
+## Fatto finora (blocchi 45-1 e 45-2, più le richieste del maintainer)
+
+- 86f1293: `PadState` + `PadStateTest`, `AndroidPads` (eventi dei gamepad da `MainActivity`, dispositivi staccati con `InputManager`); `paused` da `onPause`/`onResume`, `WorldView.pause` (salvataggio rapido se si sta giocando, `AudioOut.pause`), `FrameStats` nel log; bottone **Indietro** in alto a sinistra con menu, Opzioni o mappa aperti (dal telefono non si usciva dal menu); colonna dei bottoni con bordo e in alto a sinistra (in alto a destra c'è la minimappa); `setStereoVolume` solo quando cambia.
+- Chiesto dal maintainer: **i tasti del pad visibili sullo schermo, separati e spostabili uno per uno** (A, B, X, Y, LB, RB, LT, RT). Passano da `PadInput.touch(btn, down, now)` come i tasti veri, quindi fanno quello che dice la rimappatura (scritta sotto la lettera). La colonna tiene Zaino, Figura, Mappa, Missioni e Menu e si sposta tutta insieme. Posti in `tocco_a` ... `tocco_rt`. Un tasto si sposta tenendolo fermo un secondo fuori dalla guardia.
+- Resta 45-3: CRT con AGSL.

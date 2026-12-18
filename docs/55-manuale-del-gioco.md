@@ -102,9 +102,11 @@ Sul telefono i comandi moderni si accendono da soli la prima volta.
 | trascinare | sposta cose e finestre; a terra sposta la vista |
 | due dita | zoom |
 | tasto Indietro | come Esc |
-| bottoni a destra | Salta, Guardia, Zaino, Figura, Mappa, Missioni, Menu |
+| colonna di bottoni | Zaino, Figura, Mappa, Missioni, Menu |
+| tasti del pad A, B, X, Y, LB, RB, LT, RT | fanno quello che fanno sul pad (le azioni della scheda Comandi, scritte sotto la lettera): di serie X usa o colpisce (tenuto para), RB salta o calcia, LT estrae l'arma |
+| Indietro (in alto a sinistra, con menu, Opzioni o mappa aperti) | come Esc |
 
-Stick e colonna dei bottoni si spostano: dito tenuto fermo mezzo secondo al centro dello stick o su un bottone, poi si trascina. Il posto resta.
+Stick e colonna si spostano tenendo il dito fermo mezzo secondo al centro dello stick o su un bottone e trascinando; ogni tasto del pad si sposta da solo tenendolo fermo un secondo fuori dalla guardia. Il posto resta. Con l'app in secondo piano il gioco si salva al volo e tace. Un pad Bluetooth o USB funziona come sul PC.
 
 ## 3. Le opzioni
 
@@ -166,7 +168,8 @@ Molte opzioni vengono da PaganRebuild di scareglow23 (le "migliorie" di [docs/30
 | **Combattere a clic** (`combattere_a_clic`) | Sì | con i comandi moderni, un clic su un nemico estrae l'arma, va da lui e colpisce; tenere premuto continua a colpire; F attacca il nemico più vicino |
 | **Tasto A ... Tasto RT** | come 2.3 | l'azione di ogni tasto del pad. Le azioni sono: Clic, Chiudi, Usa o colpisci, Zaino, Paperdoll, Salta o calcia, Arma, Usa la cosa vicina, Cosa prima, Cosa dopo, Prendi, Pozione di salute, Diario delle missioni, Mappa con guida, Niente |
 | **Bottoni a tocco** (`bottoni_tocco`) | Sì | solo su Android: stick e bottoni sullo schermo; spenti per giocare con un pad o una tastiera |
-| **Trasparenza tocco** (`tocco_trasparenza`) | 40% | quanto si vede attraverso stick e bottoni, da 0% a 90%; i loro posti sono `tocco_stick` e `tocco_bottoni` |
+| **Trasparenza tocco** (`tocco_trasparenza`) | 40% | quanto si vede attraverso stick e bottoni, da 0% a 90%; i loro posti sono `tocco_stick`, `tocco_bottoni` e `tocco_a` ... `tocco_rt` |
+| **Bottoni in riga** (`bottoni_in_riga`) | No | solo su Android: Zaino, Figura, Mappa, Missioni e Menu in riga invece che in colonna |
 | **Tasti del pad di serie** | Sì | dice se lo schema è quello di serie; se no, premuta lo rimette |
 
 ### 3.4 Gioco

@@ -108,9 +108,13 @@ data class GameOptions(
     val touchButtons: Boolean = true,
     /** La trasparenza di stick e bottoni, da 0 (pieni) a 0,9 (quasi invisibili). */
     val touchClear: Float = 0.4f,
+    /** I bottoni del menu sullo schermo in riga invece che in colonna. */
+    val touchRow: Boolean = false,
     /** Dove stanno stick e colonna dei bottoni: frazioni (0-1) dello spazio libero da sinistra e dall'alto; si spostano col dito tenuto. */
     val stickAt: Pair<Float, Float> = 0.03f to 0.92f,
-    val buttonsAt: Pair<Float, Float> = 0.99f to 1f, // (in basso: in alto a destra c'è la minimappa)
+    val buttonsAt: Pair<Float, Float> = 0.01f to 0.02f, // (in alto a sinistra: a destra c'è la minimappa)
+    /** I tasti del pad sullo schermo (A, B, X, Y, LB, RB, LT, RT), ognuno al suo posto: chiave tocco_<tasto>; mancanti, di serie. */
+    val padButtonsAt: Map<String, Pair<Float, Float>> = emptyMap(),
     val touchSetup: Boolean = false,
     /** Chiavi quasi nascoste che si vedono e si prendono; la domanda del richiamo sopra l'Avatar (docs/34). */
     val hiddenKeys: Boolean = true,
@@ -144,7 +148,8 @@ data class GameOptions(
         append("suono_pulito = $betterSound\nmusica_soundfont = $betterMusic\nsuono_spazio = $spatialSound\nminimappa = $minimap\nombre = $shadows\n")
         append("salto_mirato = $aimedJump\narmatura = $showArmour\nelmo = $showHelm\nbagliore_magico = $magicGlow\nmovimento_morbido = $smoothMoves\n")
         append("comandi_moderni = $modernControls\nclic_cammina = $clickWalk\ntenere_segue = $holdWalk\nscorrere_cose = $pickThings\ncombattere_a_clic = $clickFight\n")
-        append("bottoni_tocco = $touchButtons\ntocco_trasparenza = ${fmt(touchClear, 1)}\ntocco_stick = ${place(stickAt)}\ntocco_bottoni = ${place(buttonsAt)}\ncomandi_tocco_di_serie = $touchSetup\n")
+        append("bottoni_tocco = $touchButtons\ntocco_trasparenza = ${fmt(touchClear, 1)}\nbottoni_in_riga = $touchRow\ntocco_stick = ${place(stickAt)}\ntocco_bottoni = ${place(buttonsAt)}\ncomandi_tocco_di_serie = $touchSetup\n")
+        for ((name, at) in padButtonsAt.toSortedMap()) append("tocco_$name = ${place(at)}\n")
     }
 
     /** I 256 valori di ogni canale con la luminosità scelta (null con gamma 1: niente da fare). */
@@ -225,8 +230,10 @@ data class GameOptions(
                     "scorrere_cose" -> o.copy(pickThings = on)
                     "combattere_a_clic" -> o.copy(clickFight = on)
                     "bottoni_tocco" -> o.copy(touchButtons = on)
+                    "bottoni_in_riga" -> o.copy(touchRow = on)
                     "tocco_stick" -> o.copy(stickAt = place(v) ?: o.stickAt)
                     "tocco_bottoni" -> o.copy(buttonsAt = place(v) ?: o.buttonsAt)
+                    in TOUCH_PAD_KEYS -> place(v)?.let { o.copy(padButtonsAt = o.padButtonsAt + (k.removePrefix("tocco_") to it)) } ?: o
                     "tocco_trasparenza" -> o.copy(touchClear = v.toFloatOrNull()?.coerceIn(0f, 0.9f) ?: o.touchClear)
                     "comandi_tocco_di_serie" -> o.copy(touchSetup = on)
                     "contorno_avatar" -> o.copy(avatarOutline = v.toIntOrNull()?.coerceIn(0, AvatarOutline.SHARES.size - 1) ?: o.avatarOutline)
@@ -247,6 +254,10 @@ data class GameOptions(
             if (text.lines().none { it.substringBefore('=').trim() == FULLSCREEN_DEFAULT_KEY }) o = o.copy(fullscreen = true)
             return o
         }
+
+        /** I tasti del pad sullo schermo (docs/60), coi nomi delle chiavi. */
+        val TOUCH_PAD_BUTTONS = listOf(Btn.A, Btn.B, Btn.X, Btn.Y, Btn.LB, Btn.RB, Btn.LT, Btn.RT).map { it.name.lowercase() }
+        private val TOUCH_PAD_KEYS = TOUCH_PAD_BUTTONS.map { "tocco_$it" }.toSet()
 
         /** Un posto sullo schermo come "x,y" (frazioni da 0 a 1). */
         private fun place(p: Pair<Float, Float>) = "${fmt(p.first, 3)},${fmt(p.second, 3)}"

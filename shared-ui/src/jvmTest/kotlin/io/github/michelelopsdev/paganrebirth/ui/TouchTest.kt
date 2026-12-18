@@ -66,4 +66,13 @@ class TouchTest {
         assertFalse(v.following, "su una cosa che si usa non segue")
         assertTrue(v.swallowClick, "ha guardato: lasciare non usa")
     }
+
+    @Test
+    fun `un tasto del pad sullo schermo fa come quello vero`() {
+        val v = view() ?: return
+        v.render(640, 400)
+        v.padInput.touch(Btn.RB, true, 1000L) // (RB di serie: salta o calcia)
+        v.padInput.touch(Btn.RB, false, 1100L)
+        assertTrue(v.controls.input().jump, "RB dallo schermo salta")
+    }
 }

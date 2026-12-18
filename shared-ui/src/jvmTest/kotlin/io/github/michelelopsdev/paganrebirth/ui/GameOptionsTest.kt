@@ -109,7 +109,7 @@ class GameOptionsTest {
 
     @Test
     fun `posti e trasparenza dei comandi a tocco si scrivono e si rileggono`() {
-        val o = GameOptions(touchClear = 0.7f, stickAt = 0.5f to 0.25f, buttonsAt = 0f to 1f)
+        val o = GameOptions(touchClear = 0.7f, stickAt = 0.5f to 0.25f, buttonsAt = 0f to 1f, padButtonsAt = mapOf("x" to (0.25f to 0.75f), "rb" to (1f to 0f)), touchRow = true)
         assertEquals(o, GameOptions.parse(o.toText()))
         val odd = GameOptions.parse("tocco_stick = 9,x\ntocco_bottoni = 2,-1\ntocco_trasparenza = 5\n")
         assertEquals(GameOptions().stickAt, odd.stickAt, "un posto sbagliato resta di serie")

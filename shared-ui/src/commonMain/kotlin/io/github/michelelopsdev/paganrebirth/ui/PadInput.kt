@@ -76,6 +76,9 @@ class PadInput(private val view: WorldView, private val reader: () -> PadReader?
         return handle(pad.input(passed, sticks.takeIf { pad.on }, focused, now), now, dt)
     }
 
+    /** Un tasto del pad disegnato sullo schermo (docs/60) premuto o lasciato al tempo [now]: come quello del pad vero. */
+    fun touch(b: Btn, down: Boolean, now: Long): Boolean = handle(listOf(if (down) PadEvent.Press(b) else PadEvent.Release(b)), now)
+
     /** Gli eventi del pad, con le regole del gioco, al tempo [now], [dt] secondi dopo l'ultima volta. */
     fun handle(events: List<PadEvent>, now: Long = 0L, dt: Float = 0f): Boolean {
         var changed = false
