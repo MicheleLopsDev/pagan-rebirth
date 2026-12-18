@@ -482,9 +482,22 @@ fun WorldScreen(view: WorldView, touch: Boolean = false, statusBar: Boolean = tr
                                 }
                                 PointerEventType.Scroll -> {
                                     val delta = pointer.scrollDelta.y
-                                    if (view.worldMap != null) view.worldMapWheel(pointer.position.x, pointer.position.y, delta)
-                                    else if (delta < 0) view.camera.zoomIn() else if (delta > 0) view.camera.zoomOut()
-                                    changed()
+                                    val panel = view.panel
+                                    if (panel != null) {
+                                        if (delta != 0f) {
+                                            panel.step(if (delta < 0f) -1 else 1)
+                                            changed()
+                                        }
+                                    } else if (view.worldMap != null) {
+                                        view.worldMapWheel(pointer.position.x, pointer.position.y, delta)
+                                        changed()
+                                    } else if (delta < 0f) {
+                                        view.camera.zoomIn()
+                                        changed()
+                                    } else if (delta > 0f) {
+                                        view.camera.zoomOut()
+                                        changed()
+                                    }
                                 }
                                 else -> Unit
                             }
