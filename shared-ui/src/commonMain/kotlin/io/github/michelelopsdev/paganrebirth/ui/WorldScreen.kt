@@ -10,6 +10,12 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.text.BasicText
+import androidx.compose.foundation.text.BasicTextField
+import androidx.compose.foundation.text.KeyboardActions
+import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.ui.graphics.SolidColor
+import androidx.compose.ui.platform.LocalSoftwareKeyboardController
+import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
@@ -61,12 +67,14 @@ fun PaganApp(
     onFullscreen: (Boolean) -> Unit = {},
     /** Come si estrae il gioco, per il messaggio quando manca: la configurazione di Android Studio, o estrai.bat. */
     extractHint: String = "la configurazione \"estrai tutto\"",
+    /** Su telefoni e tablet (docs/57): per scrivere nomi e diario si apre la tastiera dello schermo. */
+    touchKeyboard: Boolean = false,
 ) {
     when (opening) {
         is Opening.Ready -> {
             val audio = remember(opening) { GameAudio(opening.game, platformAudio()) }
             DisposableEffect(audio) { onDispose { audio.close() } }
-            WorldScreen(remember(opening) { WorldView(opening.game, audio = audio, saves = saves, askName = true, optionsFolder = optionsFolder, pads = ::platformPads).also {
+            WorldScreen(touchKeyboard = touchKeyboard, view = remember(opening) { WorldView(opening.game, audio = audio, saves = saves, askName = true, optionsFolder = optionsFolder, pads = ::platformPads).also {
                     it.onQuit = onQuit
                     it.onFullscreen = onFullscreen
                 } })
@@ -96,7 +104,7 @@ private fun Message(text: String) {
  * e Invio salva. Si ridisegna solo quando qualcosa cambia.
  */
 @Composable
-fun WorldScreen(view: WorldView) {
+fun WorldScreen(view: WorldView, touchKeyboard: Boolean = false) {
     var version by remember { mutableIntStateOf(0) }
     var size by remember { mutableStateOf(IntSize.Zero) }
     val focus = remember { FocusRequester() }
@@ -448,6 +456,11 @@ fun WorldScreen(view: WorldView) {
                     drawImage(image, dstOffset = offset, dstSize = dst, filterQuality = FilterQuality.None)
                 }
             }
+            // (Sul telefono, mentre si scrive un nome o una riga del diario: la tastiera dello schermo, docs/57.)
+            if (touchKeyboard && view.menu.typing) {
+                TouchTyping(view) { changed() }
+                DisposableEffect(Unit) { onDispose { focus.requestFocus() } }
+            }
         }
     }
 }
@@ -472,3 +485,38 @@ private val MOVE_KEYS = mapOf(
 
 /** I tasti da 1 a 9 per le risposte. */
 private val NUMBER_KEYS = listOf(Key.One, Key.Two, Key.Three, Key.Four, Key.Five, Key.Six, Key.Seven, Key.Eight, Key.Nine)
+
+/**
+ * Un campo di testo in alto, che apre la tastiera dello schermo: quello che si scrive va al libro del menu lettera per
+ * lettera (come dalla tastiera del PC), Invio della tastiera conferma.
+ */
+@Composable
+private fun TouchTyping(view: WorldView, changed: () -> Unit) {
+    var text by remember { mutableStateOf("") }
+    val field = remember { FocusRequester() }
+    val keyboard = LocalSoftwareKeyboardController.current
+    LaunchedEffect(Unit) {
+        field.requestFocus()
+        keyboard?.show()
+    }
+    BasicTextField(
+        value = text,
+        onValueChange = { new ->
+            val common = text.commonPrefixWith(new).length
+            repeat(text.length - common) { view.menuBackspace() }
+            new.drop(common).forEach { view.menuType(it) }
+            text = new
+            changed()
+        },
+        singleLine = true,
+        keyboardOptions = KeyboardOptions(imeAction = ImeAction.Done),
+        keyboardActions = KeyboardActions(onDone = {
+            view.menuYes()
+            text = ""
+            changed()
+        }),
+        textStyle = TextStyle(color = Color.White, fontSize = 18.sp),
+        cursorBrush = SolidColor(Color.White),
+        modifier = Modifier.fillMaxWidth().background(Color(0xC0000000)).padding(12.dp).focusRequester(field),
+    )
+}
