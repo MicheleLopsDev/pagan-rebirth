@@ -34,7 +34,7 @@ actual fun platformAudio(): AudioOut = AndroidAudio()
 actual fun gamePointerIcon(sheet: SpriteSheet, frame: Int, scale: Int): PointerIcon? = null
 
 /** Il pad Android arriva nella sessione A4; i suoi tasti intanto arrivano come tasti. */
-actual fun platformPads(): PadReader? = null
+actual fun platformPads(): PadReader? = AndroidPads.state
 
 actual fun hiddenPointerIcon(): PointerIcon? = null
 

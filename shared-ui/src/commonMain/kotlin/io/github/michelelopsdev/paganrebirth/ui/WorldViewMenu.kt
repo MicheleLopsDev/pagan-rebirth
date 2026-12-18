@@ -172,6 +172,20 @@ fun WorldView.quickSave() {
     if (writeSave(SaveSlots.QUICK, "Quick save")) notice = "Salvato al volo (F8 per ricaricare)."
 }
 
+/**
+ * L'app va in secondo piano ([on]) o torna davanti (docs/60): andando via, se si sta giocando, salva al volo (F7) e
+ * fa tacere tutto; tornando, i suoni riprendono.
+ */
+fun WorldView.pause(on: Boolean) {
+    if (on) {
+        val live = liveSession()
+        if (guiding && worldShown && live != null && live.game?.inStasis() != true && !live.overlay.blocking &&
+            live.targeting == null && live.death == GameSession.Death.ALIVE
+        ) quickSave()
+    }
+    audio?.pause(on)
+}
+
 /** F8: ricarica il salvataggio rapido (anche dopo la morte); se non c'è, un avviso. */
 fun WorldView.quickLoad() {
     if (showing || panel != null) return

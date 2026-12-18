@@ -20,7 +20,7 @@ class AndroidAudio : AudioOut {
     private val tracks = HashMap<Int, Voice>()
     private val next = AtomicInteger(1)
 
-    private class Voice(val track: AudioTrack, val frames: Int, val looping: Boolean, var volume: Float, var pan: Float = 0f)
+    private class Voice(val track: AudioTrack, val frames: Int, val looping: Boolean, var volume: Float, var pan: Float = 0f, var set: Pair<Float, Float>? = null)
 
     /** Il formato e i campioni di un WAV PCM: canali, frequenza, bit, dove iniziano e quanti byte. */
     private class Pcm(val channels: Int, val rate: Int, val bits: Int, val start: Int, val size: Int)
@@ -87,9 +87,11 @@ class AndroidAudio : AudioOut {
     /** Volume e lato: il lato abbassa il canale opposto, come la versione per PC. */
     @Suppress("DEPRECATION")
     private fun apply(v: Voice) {
-        val left = v.volume * minOf(1f, 1f - v.pan)
-        val right = v.volume * minOf(1f, 1f + v.pan)
-        v.track.setStereoVolume(left.coerceIn(0f, 1f), right.coerceIn(0f, 1f))
+        val left = (v.volume * minOf(1f, 1f - v.pan)).coerceIn(0f, 1f)
+        val right = (v.volume * minOf(1f, 1f + v.pan)).coerceIn(0f, 1f)
+        if (v.set == left to right) return // (il gioco lo chiede a ogni immagine: solo quando cambia)
+        v.set = left to right
+        v.track.setStereoVolume(left, right)
     }
 
     override fun stop(voice: Int) {
@@ -107,6 +109,8 @@ class AndroidAudio : AudioOut {
     private var player: MediaPlayer? = null
     private var musicLevel = 1f
     private var song = 0
+    private var prepared = false
+    private var musicPaused = false
 
     override fun music(midi: ByteArray?, then: ByteArray?) = onWorker {
         song++
@@ -122,7 +126,14 @@ class AndroidAudio : AudioOut {
             p.setDataSource(BytesSource(midi))
             p.isLooping = then == null
             p.setVolume(musicLevel, musicLevel)
-            p.setOnPreparedListener { onWorker { if (player === p && song == number) p.start() } }
+            prepared = false
+            p.setOnPreparedListener {
+                onWorker {
+                    if (player !== p || song != number) return@onWorker
+                    prepared = true
+                    if (!musicPaused) p.start()
+                }
+            }
             if (then != null) p.setOnCompletionListener {
                 onWorker {
                     if (player !== p || song != number) return@onWorker
@@ -141,6 +152,14 @@ class AndroidAudio : AudioOut {
     private fun stopMusic() {
         player?.let { runCatching { it.stop() }; it.release() }
         player = null
+        prepared = false
+    }
+
+    /** In secondo piano tutto si ferma; tornando riprende da dov'era (docs/60). */
+    override fun pause(on: Boolean) = onWorker {
+        for (v in tracks.values) runCatching { if (on) v.track.pause() else v.track.play() }
+        musicPaused = on
+        player?.takeIf { prepared }?.let { p -> runCatching { if (on) { if (p.isPlaying) p.pause() } else p.start() } }
     }
 
     override fun musicVolume(volume: Float) = onWorker {

@@ -25,6 +25,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Modifier
@@ -74,12 +75,14 @@ fun PaganApp(
     touch: Boolean = false,
     /** La riga in alto con mappa, posizione e tasti: sul PC sì, su Android no (docs/57). */
     statusBar: Boolean = true,
+    /** L'app è in secondo piano (Android, docs/60): il gioco si ferma, salva al volo e tace. */
+    paused: Boolean = false,
 ) {
     when (opening) {
         is Opening.Ready -> {
             val audio = remember(opening) { GameAudio(opening.game, platformAudio()) }
             DisposableEffect(audio) { onDispose { audio.close() } }
-            WorldScreen(touch = touch, statusBar = statusBar, view = remember(opening) { WorldView(opening.game, audio = audio, saves = saves, askName = true, optionsFolder = optionsFolder, pads = ::platformPads, touch = touch).also {
+            WorldScreen(touch = touch, statusBar = statusBar, paused = paused, view = remember(opening) { WorldView(opening.game, audio = audio, saves = saves, askName = true, optionsFolder = optionsFolder, pads = ::platformPads, touch = touch).also {
                     it.onQuit = onQuit
                     it.onFullscreen = onFullscreen
                 } })
@@ -110,7 +113,7 @@ private fun Message(text: String) {
  */
 @OptIn(ExperimentalComposeUiApi::class) // (BackHandler)
 @Composable
-fun WorldScreen(view: WorldView, touch: Boolean = false, statusBar: Boolean = true) {
+fun WorldScreen(view: WorldView, touch: Boolean = false, statusBar: Boolean = true, paused: Boolean = false) {
     var version by remember { mutableIntStateOf(0) }
     var size by remember { mutableStateOf(IntSize.Zero) }
     val focus = remember { FocusRequester() }
@@ -131,11 +134,23 @@ fun WorldScreen(view: WorldView, touch: Boolean = false, statusBar: Boolean = tr
         view.escape()
         changed()
     }
+    // In secondo piano (docs/60): salva al volo e tace; il tempo non corre (vedi sotto).
+    val pausedNow by rememberUpdatedState(paused)
+    LaunchedEffect(view, paused) {
+        if (paused) view.pause(true) else view.pause(false)
+        changed()
+    }
+    val stats = remember { FrameStats() }
     LaunchedEffect(view) {
         // Il tempo del gioco: a ogni immagine dello schermo, i tick che servono (30 al secondo).
         var last = withFrameNanos { it }
         while (true) {
             val now = withFrameNanos { it }
+            if (pausedNow) {
+                last = now
+                continue
+            }
+            if (touch) stats.frame(now)
             // Il pad (docs/27): letto a ogni immagine, prima del tick.
             val padChanged = view.padInput.poll(now / 1_000_000, window.isWindowFocused, size.width, size.height)
             if (view.update((now - last) / 1e9f) || padChanged) changed()
@@ -472,7 +487,9 @@ fun WorldScreen(view: WorldView, touch: Boolean = false, statusBar: Boolean = tr
                     }
                 },
         ) {
-            val frame = remember(version, size) { if (size.width > 0 && size.height > 0) view.render(size.width, size.height) else null }
+            val frame = remember(version, size) {
+                if (size.width > 0 && size.height > 0) stats.timed { view.render(size.width, size.height) } else null
+            }
             val image = remember(frame) { frame?.picture?.toImageBitmap() }
             Canvas(Modifier.fillMaxSize()) {
                 if (frame == null || image == null) return@Canvas

@@ -40,6 +40,9 @@ interface AudioOut {
     /** La musica con gli strumenti di un SoundFont, se la piattaforma ne trova uno (docs/41). */
     fun betterMusic(on: Boolean) = Unit
 
+    /** L'app in secondo piano (Android, docs/60): tutto tace e poi riprende da dov'era. */
+    fun pause(on: Boolean) = Unit
+
     fun close()
 
     /** Nessun suono (i test, o un PC senza scheda audio). */
@@ -209,6 +212,9 @@ class GameAudio(private val game: ExtractedGame, private val out: AudioOut) {
         combat = false
         out.music(null)
     }
+
+    /** L'app in secondo piano o di nuovo davanti (docs/60). */
+    fun pause(on: Boolean) = out.pause(on)
 
     fun close() {
         stopAll()

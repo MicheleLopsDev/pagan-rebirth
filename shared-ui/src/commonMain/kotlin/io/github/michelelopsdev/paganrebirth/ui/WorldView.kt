@@ -96,7 +96,7 @@ class ViewFrame(
 class WorldView(
     internal val newGame: ExtractedGame,
     private val decode: (ByteArray) -> IntArray? = ::decodePng,
-    private val audio: GameAudio? = null,
+    internal val audio: GameAudio? = null,
     /** La cartella dei salvataggi del diario (games/u8/salvataggi sul PC); null: il diario non salva. */
     saves: SaveFolder? = null,
     /** Alla partita nuova prima il filmato iniziale e il nome dell'Avatar, come l'originale (la finestra sì, i test no). */

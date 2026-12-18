@@ -2,6 +2,7 @@ package io.github.michelelopsdev.paganrebirth.ui
 
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxScope
@@ -17,6 +18,8 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.foundation.gestures.awaitEachGesture
 import androidx.compose.foundation.gestures.awaitFirstDown
+import androidx.compose.foundation.gestures.detectTapGestures
+import androidx.compose.foundation.layout.padding
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
@@ -112,6 +115,20 @@ private const val STICK_CENTRE = 0.3f
  */
 @Composable
 fun BoxScope.TouchControls(view: WorldView, version: Int, changed: () -> Unit) {
+    // Con menu, Opzioni o mappa grande aperti: solo "Indietro" in alto a sinistra, come Esc (sul telefono non c'è).
+    if (version >= 0 && (view.menu.isOpen || view.panel != null || view.worldMap != null) && !view.menu.typing) {
+        val italian = view.options.language == GameOptions.ITALIAN
+        Box(
+            Modifier.align(Alignment.TopStart).padding(12.dp).size(width = BUTTON_W_DP.dp + 16.dp, height = BUTTON_H_DP.dp)
+                .background(Color(0xCC000000), RoundedCornerShape(8.dp))
+                .border(1.5.dp, Color.White, RoundedCornerShape(8.dp))
+                .pointerInput(view) { detectTapGestures { view.escape(); changed() } },
+            contentAlignment = Alignment.Center,
+        ) {
+            BasicText(if (italian) "Indietro" else "Back", style = TextStyle(color = Color.White, fontSize = 14.sp))
+        }
+        return
+    }
     // (Quando lo stick sparisce, il suo onDispose ferma l'Avatar.)
     if (version < 0 || !view.options.touchButtons || !view.worldShown || !view.guiding) return
     BoxWithConstraints(Modifier.matchParentSize()) {
@@ -155,7 +172,8 @@ fun BoxScope.TouchControls(view: WorldView, version: Int, changed: () -> Unit) {
         ) {
             for (b in BUTTONS) {
                 Box(
-                    Modifier.size(width = BUTTON_W_DP.dp, height = BUTTON_H_DP.dp).background(Color(0xAA000000), RoundedCornerShape(8.dp)),
+                    Modifier.size(width = BUTTON_W_DP.dp, height = BUTTON_H_DP.dp).background(Color(0xAA000000), RoundedCornerShape(8.dp))
+                        .border(1.5.dp, Color(0xCCFFFFFF), RoundedCornerShape(8.dp)), // (il bordo li stacca dal terreno)
                     contentAlignment = Alignment.Center,
                 ) {
                     BasicText(if (italian) b.it else b.en, style = TextStyle(color = Color.White, fontSize = 13.sp))

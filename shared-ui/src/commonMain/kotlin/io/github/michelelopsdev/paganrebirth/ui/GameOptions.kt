@@ -110,7 +110,7 @@ data class GameOptions(
     val touchClear: Float = 0.4f,
     /** Dove stanno stick e colonna dei bottoni: frazioni (0-1) dello spazio libero da sinistra e dall'alto; si spostano col dito tenuto. */
     val stickAt: Pair<Float, Float> = 0.03f to 0.92f,
-    val buttonsAt: Pair<Float, Float> = 0.98f to 0.5f,
+    val buttonsAt: Pair<Float, Float> = 0.99f to 1f, // (in basso: in alto a destra c'è la minimappa)
     val touchSetup: Boolean = false,
     /** Chiavi quasi nascoste che si vedono e si prendono; la domanda del richiamo sopra l'Avatar (docs/34). */
     val hiddenKeys: Boolean = true,
