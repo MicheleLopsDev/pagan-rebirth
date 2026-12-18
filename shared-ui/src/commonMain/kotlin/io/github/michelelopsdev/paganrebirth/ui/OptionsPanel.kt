@@ -324,7 +324,7 @@ class OptionsPanel(private val fonts: (Int) -> GameFont?) {
             "Doppio destro, G" to "calcia",
             "" to "Comandi moderni",
             "E" to "usa la cosa vicina",
-            "Y, X" to "scelgono la cosa prima o dopo",
+            "U, H" to "scelgono la cosa prima o dopo",
             "P" to "prende la cosa scelta",
             "F" to "attacca il nemico più vicino",
         )
