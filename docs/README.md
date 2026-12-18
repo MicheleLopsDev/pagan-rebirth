@@ -59,6 +59,7 @@ Ogni aspetto del progetto ha il suo documento. Leggere nell'ordine:
 53. [Sessione 40: il diario delle missioni](53-sessione-40-diario-delle-missioni.md): miglioria #31 di PaganRebuild.
 54. [Sessione 41: la mappa con guida](54-sessione-41-mappa-con-guida.md): miglioria #32 di PaganRebuild, l'ultima.
 55. [Manuale del gioco](55-manuale-del-gioco.md): i comandi e a cosa servono le opzioni.
+56. [Valutazione: cosa serve per Android](56-valutazione-android.md): parti da fare, scelte e stima.
 
 ## Flusso di lavoro
 
