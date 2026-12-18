@@ -106,7 +106,7 @@ class WorldView(
     /** La lettura dei pad (docs/27), aperta alla prima immagine dal thread della finestra; null: niente pad. */
     pads: () -> PadReader? = { null },
     /** Su telefoni e tablet (docs/58): la prima volta i comandi moderni si accendono da soli. */
-    touch: Boolean = false,
+    val touch: Boolean = false,
 ) {
     /** Le opzioni del giocatore (Opzioni nel libro), lette all'apertura da games/u8/opzioni.txt. */
     var options: GameOptions = (optionsFolder?.read(GameOptions.FILE)?.decodeToString()?.let(GameOptions::parse) ?: GameOptions())
@@ -1130,11 +1130,7 @@ class WorldView(
             // (Comandi moderni: il destro guarda quello che c'è sotto il puntatore.)
             val live = liveSession() ?: return
             val (bx, by) = controls.pointerAt ?: return
-            when (val w = live.windowHit(bx, by)) {
-                is GumpWindows.Hit.Item -> live.look(w.id)
-                null -> if (!minimap.contains(bx, by)) mapThingAt(bx, by)?.let { live.look(hiddenUnder(bx, by, it)) }
-                else -> Unit
-            }
+            lookAt(live, bx, by, onlyUsable = false)
             return
         }
         if (guiding && worldFree && controls.rightPress(now, fighting)) return

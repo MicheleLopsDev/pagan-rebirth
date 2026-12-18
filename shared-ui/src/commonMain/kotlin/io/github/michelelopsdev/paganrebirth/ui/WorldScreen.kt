@@ -42,6 +42,7 @@ import androidx.compose.ui.input.key.onKeyEvent
 import androidx.compose.ui.input.key.type
 import androidx.compose.ui.input.key.utf16CodePoint
 import androidx.compose.ui.input.pointer.PointerEventType
+import androidx.compose.ui.input.pointer.PointerType
 import androidx.compose.ui.input.pointer.PointerIcon
 import androidx.compose.ui.input.pointer.isPrimaryPressed
 import androidx.compose.ui.input.pointer.pointerHoverIcon
@@ -141,6 +142,7 @@ fun WorldScreen(view: WorldView, touch: Boolean = false, statusBar: Boolean = tr
             last = now
         }
     }
+    val touchInput = remember(view) { TouchInput(view) }
     Column(Modifier.fillMaxSize().background(Color.Black)) {
         if (statusBar) BasicText(
             remember(version, size) { view.status(size.width.coerceAtLeast(1), size.height.coerceAtLeast(1)) },
@@ -155,6 +157,7 @@ fun WorldScreen(view: WorldView, touch: Boolean = false, statusBar: Boolean = tr
         val hidden = remember { hiddenPointerIcon() }
         val icon = if (view.padInput.ownsPointer) hidden
         else frameNow?.let { f -> icons.getOrPut(f to scale) { view.pointers?.let { gamePointerIcon(it, f, scale) } } }
+        Box(Modifier.fillMaxSize()) {
         Box(
             Modifier.fillMaxSize()
                 .pointerHoverIcon(icon ?: PointerIcon.Default)
@@ -371,7 +374,7 @@ fun WorldScreen(view: WorldView, touch: Boolean = false, statusBar: Boolean = tr
                         onDragEnd = { view.release() },
                         onDragCancel = { view.release() },
                     ) { change, drag ->
-                        if (view.controls.moveButton) return@detectDragGestures // (il tasto destro guida l'Avatar)
+                        if (view.controls.moveButton || touchInput.pinching) return@detectDragGestures // (il tasto destro guida l'Avatar; due dita fanno lo zoom)
                         change.consume()
                         // (Sulla cornice di una finestra si sposta la finestra, altrove la vista.)
                         if (view.dragBy(drag.x, drag.y)) {
@@ -392,6 +395,18 @@ fun WorldScreen(view: WorldView, touch: Boolean = false, statusBar: Boolean = tr
                     awaitPointerEventScope {
                         while (true) {
                             val event = awaitPointerEvent()
+                            // Due dita (docs/58): il pizzico fa lo zoom, e non è un tocco.
+                            val fingers = event.changes.filter { it.pressed }
+                            if (fingers.size >= 2) {
+                                pressed = null
+                                if (touchInput.pinch(fingers[0].position, fingers[1].position)) changed()
+                                continue
+                            }
+                            if (touchInput.pinching) {
+                                if (fingers.isEmpty()) touchInput.end()
+                                pressed = null
+                                continue
+                            }
                             val pointer = event.changes.firstOrNull() ?: continue
                             // Mancini (Opzioni): i due tasti scambiati.
                             val swap = view.options.leftHanded
@@ -399,6 +414,8 @@ fun WorldScreen(view: WorldView, touch: Boolean = false, statusBar: Boolean = tr
                             val rightDown = if (swap) event.buttons.isPrimaryPressed else event.buttons.isSecondaryPressed
                             when (event.type) {
                                 PointerEventType.Press -> {
+                                    // (Un dito non passa sopra le cose prima di toccarle: il puntatore va lì adesso.)
+                                    if (pointer.type == PointerType.Touch && view.hover(pointer.position.x, pointer.position.y)) changed()
                                     if (leftDown && rightDown && view.guiding && !view.menu.isOpen) {
                                         // Tutti e due i tasti: salta (e non è un clic).
                                         pressed = null
@@ -471,6 +488,9 @@ fun WorldScreen(view: WorldView, touch: Boolean = false, statusBar: Boolean = tr
                 TouchTyping(view) { changed() }
                 DisposableEffect(Unit) { onDispose { focus.requestFocus() } }
             }
+        }
+            // (Sul telefono: stick virtuale e bottoni, docs/58; fratelli del mondo, così i loro tocchi restano loro.)
+            if (touch) TouchControls(view, version) { changed() }
         }
     }
 }

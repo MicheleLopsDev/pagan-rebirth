@@ -195,8 +195,34 @@ internal fun WorldView.keepPicked(live: GameSession) {
 
 /** Il sinistro è stato premuto sul mondo (non sulle finestre, non in guardia). */
 fun WorldView.leftPress() {
-    leftSince = if (modern && options.clickWalk && options.holdWalk && worldFree && !fighting) nowMs() else null
+    leftSince = if (modern && (touch || options.clickWalk && options.holdWalk) && worldFree && !fighting) nowMs() else null
 }
+
+/**
+ * Guarda la cosa sotto il punto ([bx], [by]) del buffer, in una finestra o sulla mappa; con [onlyUsable] sulla mappa
+ * solo una cosa che si usa (una persona, una porta, una cosa da prendere: il dito tenuto altrove fa seguire). True se ha guardato.
+ */
+internal fun WorldView.lookAt(live: GameSession, bx: Int, by: Int, onlyUsable: Boolean): Boolean {
+    when (val w = live.windowHit(bx, by)) {
+        is GumpWindows.Hit.Item -> live.look(w.id)
+        null -> {
+            if (minimap.contains(bx, by)) return false
+            val id = mapThingAt(bx, by) ?: return false
+            if (onlyUsable && live.game?.usable(id) != true) return false
+            live.look(hiddenUnder(bx, by, id))
+        }
+        else -> return false
+    }
+    return true
+}
+
+/** Lo stick virtuale (docs/58), [s] come uno stick del pad: l'Avatar cammina, o corre verso il bordo; fermo, si ferma. */
+fun WorldView.touchStick(s: Stick) {
+    controls.touchWalk = stickWalk(s.takeIf { it.tilt >= TOUCH_DEAD } ?: Stick.STILL)?.takeIf { guiding && worldFree }
+}
+
+/** Sotto questa inclinazione lo stick virtuale è fermo (il pollice trema). */
+private const val TOUCH_DEAD = 0.15f
 
 /** Tenuto abbastanza su un posto senza cose da usare: l'Avatar segue il puntatore finché si lascia. */
 internal fun WorldView.checkHold() {
@@ -204,6 +230,13 @@ internal fun WorldView.checkHold() {
     if (following || nowMs() - since < WorldView.HOLD_MS || carried != null || grabbed != null) return
     val live = liveSession() ?: return
     val (bx, by) = controls.pointerAt ?: return
+    if (touch && lookAt(live, bx, by, onlyUsable = true)) {
+        // (Sul telefono il dito tenuto su una cosa la guarda, docs/58; lasciarlo non è un tocco.)
+        leftSince = null
+        swallowClick = true
+        return
+    }
+    if (!options.clickWalk || !options.holdWalk) return
     if (live.windowHit(bx, by) != null || minimap.contains(bx, by)) return
     val id = mapThingAt(bx, by)
     if (id != null && live.game?.usable(id) == true) return

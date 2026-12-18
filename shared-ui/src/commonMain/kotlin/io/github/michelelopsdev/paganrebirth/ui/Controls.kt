@@ -27,6 +27,9 @@ class Controls {
     /** Dove fa camminare il pad (stick o croce, docs/27): dopo i tasti, prima del mouse. */
     var padWalk: PadWalk? = null
 
+    /** Dove fa camminare lo stick virtuale sullo schermo (docs/58): come [padWalk], che il pad vero riscrive a ogni immagine. */
+    var touchWalk: PadWalk? = null
+
     /** Tasti lungo le strade (docs/33): frecce e WASD girate di un ottavo in senso orario. */
     var roadKeys = false
 
@@ -176,6 +179,7 @@ class Controls {
         right = false
         shift = false
         padWalk = null
+        touchWalk = null
         moveButton = false
         jumpAsked = false
         combatAsked = false
@@ -227,7 +231,7 @@ class Controls {
     private fun walking(): AvatarInput {
         val keys = facingOf((if (right) 1 else 0) - (if (left) 1 else 0), (if (down) 1 else 0) - (if (up) 1 else 0))
         if (keys != null) return AvatarInput(dir = if (roadKeys) (keys + 1) % 8 else keys, run = shift)
-        padWalk?.let { return AvatarInput(dir = it.dir, run = it.run, careful = it.careful) }
+        (padWalk ?: touchWalk)?.let { return AvatarInput(dir = it.dir, run = it.run, careful = it.careful) }
         val p = pointer
         if (walkWait > 0) walkWait--
         if (moveButton && p != null && walkWait == 0) {
