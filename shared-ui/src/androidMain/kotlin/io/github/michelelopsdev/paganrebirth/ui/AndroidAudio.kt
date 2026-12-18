@@ -1,0 +1,119 @@
+package io.github.michelelopsdev.paganrebirth.ui
+
+import android.media.AudioAttributes
+import android.media.AudioFormat
+import android.media.AudioTrack
+import java.util.concurrent.ConcurrentHashMap
+import java.util.concurrent.Executors
+import java.util.concurrent.atomic.AtomicInteger
+
+/**
+ * Il suono su Android (docs/57): un `AudioTrack` statico per ogni effetto o voce (i WAV PCM del gioco), con volume,
+ * lato e ripetizione. La musica per ora non suona (la scelta 5.2 di docs/56 è della sessione A2). Il lavoro si fa su un
+ * filo a parte; se qualcosa non va resta in silenzio, senza errori.
+ */
+class AndroidAudio : AudioOut {
+    private val worker = Executors.newSingleThreadExecutor { r -> Thread(r, "pagan-audio").apply { isDaemon = true } }
+    private val live = ConcurrentHashMap.newKeySet<Int>()
+    private val tracks = HashMap<Int, Voice>()
+    private val next = AtomicInteger(1)
+
+    private class Voice(val track: AudioTrack, val frames: Int, val looping: Boolean, var volume: Float, var pan: Float = 0f)
+
+    /** Il formato e i campioni di un WAV PCM: canali, frequenza, bit, dove iniziano e quanti byte. */
+    private class Pcm(val channels: Int, val rate: Int, val bits: Int, val start: Int, val size: Int)
+
+    private fun parse(wav: ByteArray): Pcm? {
+        fun le(at: Int, n: Int): Int = (0 until n).sumOf { (wav[at + it].toInt() and 0xFF) shl (8 * it) }
+        if (wav.size < 12 || wav.decodeToString(0, 4) != "RIFF" || wav.decodeToString(8, 12) != "WAVE") return null
+        var at = 12
+        var fmt: Triple<Int, Int, Int>? = null
+        while (at + 8 <= wav.size) {
+            val id = wav.decodeToString(at, at + 4)
+            val len = le(at + 4, 4)
+            if (id == "fmt ") fmt = Triple(le(at + 10, 2), le(at + 12, 4), le(at + 22, 2))
+            if (id == "data") {
+                val (ch, rate, bits) = fmt ?: return null
+                return Pcm(ch, rate, bits, at + 8, minOf(len, wav.size - at - 8))
+            }
+            at += 8 + len + (len and 1)
+        }
+        return null
+    }
+
+    override fun play(wav: ByteArray, looping: Boolean, volume: Float): Int {
+        val id = next.getAndIncrement()
+        live += id
+        onWorker {
+            if (id !in live) return@onWorker
+            try {
+                val p = parse(wav) ?: error("WAV")
+                val bytes = p.size / (p.channels * p.bits / 8) * (p.channels * p.bits / 8)
+                val track = AudioTrack.Builder()
+                    .setAudioAttributes(AudioAttributes.Builder().setUsage(AudioAttributes.USAGE_GAME).setContentType(AudioAttributes.CONTENT_TYPE_SONIFICATION).build())
+                    .setAudioFormat(
+                        AudioFormat.Builder()
+                            .setEncoding(if (p.bits == 16) AudioFormat.ENCODING_PCM_16BIT else AudioFormat.ENCODING_PCM_8BIT)
+                            .setSampleRate(p.rate)
+                            .setChannelMask(if (p.channels == 2) AudioFormat.CHANNEL_OUT_STEREO else AudioFormat.CHANNEL_OUT_MONO)
+                            .build(),
+                    )
+                    .setTransferMode(AudioTrack.MODE_STATIC)
+                    .setBufferSizeInBytes(maxOf(bytes, 2))
+                    .build()
+                track.write(wav, p.start, bytes)
+                val frames = bytes / (p.channels * p.bits / 8)
+                if (looping && frames > 1) track.setLoopPoints(0, frames, -1)
+                val v = Voice(track, frames, looping, volume)
+                tracks[id] = v
+                apply(v)
+                if (!looping) {
+                    track.notificationMarkerPosition = maxOf(frames - 1, 1)
+                    track.setPlaybackPositionUpdateListener(object : AudioTrack.OnPlaybackPositionUpdateListener {
+                        override fun onMarkerReached(t: AudioTrack) = onWorker { finish(id) }
+                        override fun onPeriodicNotification(t: AudioTrack) = Unit
+                    })
+                }
+                track.play()
+            } catch (e: Exception) {
+                live -= id
+            }
+        }
+        return id
+    }
+
+    /** Volume e lato: il lato abbassa il canale opposto, come la versione per PC. */
+    @Suppress("DEPRECATION")
+    private fun apply(v: Voice) {
+        val left = v.volume * minOf(1f, 1f - v.pan)
+        val right = v.volume * minOf(1f, 1f + v.pan)
+        v.track.setStereoVolume(left.coerceIn(0f, 1f), right.coerceIn(0f, 1f))
+    }
+
+    override fun stop(voice: Int) {
+        live -= voice
+        onWorker { finish(voice) }
+    }
+
+    override fun volume(voice: Int, volume: Float) = onWorker { tracks[voice]?.let { it.volume = volume; apply(it) } }
+
+    override fun pan(voice: Int, pan: Float) = onWorker { tracks[voice]?.let { it.pan = pan.coerceIn(-1f, 1f); apply(it) } }
+
+    override fun playing(voice: Int): Boolean = voice in live
+
+    override fun music(midi: ByteArray?, then: ByteArray?) = Unit
+
+    override fun close() {
+        onWorker { for (id in tracks.keys.toList()) finish(id) }
+        worker.shutdown()
+    }
+
+    private fun finish(id: Int) {
+        live -= id
+        tracks.remove(id)?.track?.let { t -> runCatching { t.stop() }; t.release() }
+    }
+
+    private fun onWorker(job: () -> Unit) {
+        runCatching { worker.execute(job) }
+    }
+}

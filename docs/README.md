@@ -60,6 +60,7 @@ Ogni aspetto del progetto ha il suo documento. Leggere nell'ordine:
 54. [Sessione 41: la mappa con guida](54-sessione-41-mappa-con-guida.md): miglioria #32 di PaganRebuild, l'ultima.
 55. [Manuale del gioco](55-manuale-del-gioco.md): i comandi e a cosa servono le opzioni.
 56. [Valutazione: cosa serve per Android](56-valutazione-android.md): parti da fare, scelte e stima.
+57. [Sessione 42: il gioco su Android, l'APK](57-sessione-42-android-apk.md): prima sessione Android.
 
 ## Flusso di lavoro
 
