@@ -153,6 +153,26 @@ fun WorldView.takeThing(): Boolean {
     if (!options.modernControls) return false
     val live = liveSession()?.takeIf { guiding && worldFree } ?: return false
     val game = live.game ?: return false
+    if (thingPicker.picked == null) {
+        val (bx, by) = controls.pointerAt ?: return false
+        val hit = live.windowHit(bx, by)
+        when (hit) {
+            is GumpWindows.Hit.Item -> {
+                if (hit.id in windowThings(live)) {
+                    thingPicker.selectPointer(hit.id, inWindow = true)
+                }
+            }
+            null -> {
+                if (!minimap.contains(bx, by)) {
+                    val mapId = mapThingAt(bx, by)?.let { hiddenUnder(bx, by, it) }
+                    if (mapId != null && mapId in game.inReach(true)) {
+                        thingPicker.selectPointer(mapId, inWindow = false)
+                    }
+                }
+            }
+            else -> Unit
+        }
+    }
     val id = thingPicker.picked ?: return false
     val other = live.windows?.items().orEmpty().lastOrNull { it != AVATAR && live.world.root(it) != AVATAR }
     game.takeThing(id, other)?.let { notice = it }

@@ -532,7 +532,7 @@ class WorldView(
             val entry = marks.items.indexOfFirst { live.idOf(it.index) == chosen }
             if (entry >= 0) {
                 Hover.outline(target, marks, entry + 1)
-                hovering.change(chosen, { true }) { id -> live.game?.vm?.lookName(id) }
+                hovering.change(chosen, { true }, { id -> live.game?.vm?.lookName(id) })
                 showHover(live, chosen, false)
             }
         }
@@ -565,6 +565,17 @@ class WorldView(
         live?.takeIf { !peeking }?.let { s ->
             s.viewSize = view.width to view.height
             s.drawWindows(target, hovering.point)
+            // (Contorno in finestra per l'oggetto sotto il puntatore, sopra il gump così non viene coperto.)
+            if (options.hoverMode > 0 && carried == null && hovering.inWindow && hovering.id != null) {
+                s.windows?.itemDraw(s.world, hovering.id!!)?.let { d ->
+                    val sp = sheet(d.shape)
+                    if (!d.isGrid && sp != null) {
+                        Hover.outlineSprite(target, sp, d.frame, d.x, d.y, d.flipped)
+                    } else {
+                        frame(target, d.rect)
+                    }
+                }
+            }
             // (La cosa scelta in una finestra, docs/49: una cornice gialla.)
             thingPicker.picked?.takeIf { thingPicker.inWindow }?.let { id -> s.windows?.itemRect(s.world, id)?.let { r -> frame(target, r) } }
             s.overlay.draw(target) { id -> speakerRect(s, id, view) }
@@ -576,17 +587,36 @@ class WorldView(
         live?.let { FadePainter.invert(target, it.inverted()) }
     }
 
-    /** Il contorno e il nome di quello che c'è sotto il puntatore (docs/36), dai segni dell'immagine appena disegnata. */
+    /** Il contorno e il nome di quello che c'è sotto il puntatore (docs/36), su mappa o in una finestra aperta. */
     private fun pointed(target: FrameBuffer, s: GameSession, play: GameTick) {
-        val p = hovering.point?.takeIf { (bx, by) -> s.windowHit(bx, by) == null }
-        val entry = p?.let { Hover.entryAt(marks, target.width, it) } ?: 0
-        val id = marks.items.getOrNull(entry - 1)?.let { s.idOf(it.index) }
-        // (Un punto di un rompicapo, docs/40, si indica col suo nome.)
-        hovering.change(id, { play.noteworthy(it) || play.puzzleSpot(it) != null }) {
-            if (options.hoverMode < 2) null else play.puzzleSpot(it)?.let { p -> if (s.italian) p.italian else p.english } ?: play.vm.lookName(it)
+        val p = hovering.point ?: return showHover(s, null, false)
+        val winHit = s.windowHit(p.first, p.second)
+        if (winHit is GumpWindows.Hit.Window || winHit is GumpWindows.Hit.Gauge) {
+            return showHover(s, null, false)
         }
+        val inWindow = winHit is GumpWindows.Hit.Item
+        val entry = if (!inWindow) Hover.entryAt(marks, target.width, p) else 0
+        val id = if (inWindow) {
+            (winHit as GumpWindows.Hit.Item).id
+        } else {
+            marks.items.getOrNull(entry - 1)?.let { s.idOf(it.index) }
+        }
+        val rect = if (inWindow && id != null) s.windows?.itemRect(s.world, id) else null
+        // (Un punto di un rompicapo, docs/40, si indica col suo nome.)
+        hovering.change(
+            id = id,
+            worth = { play.noteworthy(it) || play.puzzleSpot(it) != null },
+            name = {
+                if (options.hoverMode < 2) null
+                else play.puzzleSpot(it)?.let { spot -> if (s.italian) spot.italian else spot.english } ?: play.vm.lookName(it)
+            },
+            inWindow = inWindow,
+            windowRect = rect,
+        )
         val shown = hovering.id ?: return showHover(s, null, false)
-        Hover.outline(target, marks, entry)
+        if (!hovering.inWindow) {
+            Hover.outline(target, marks, entry)
+        }
         // (In guardia niente nome su persone e creature: lampeggerebbe mentre si muovono; le barre bastano.)
         val actor = play.world.index(shown)?.let { play.world.entry(it).traits.actor } == true
         showHover(s, shown, fighting && actor)
@@ -594,7 +624,7 @@ class WorldView(
 
     /** Il nome sopra [id] (null: nessuno), nascosto con [hidden]; si rifà solo quando cambia. */
     private fun showHover(s: GameSession?, id: Int?, hidden: Boolean) {
-        if (id == null && hovering.id != null) hovering.change(null, { false }) { null }
+        if (id == null && hovering.id != null) hovering.change(null, { false }, { null })
         val now = id to hidden
         if (now == hoverShown) return
         hoverShown = now

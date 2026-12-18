@@ -54,6 +54,40 @@ class GumpWindows(
         data object Gauge : Hit
     }
 
+    data class ItemDraw(
+        val shape: Int,
+        val frame: Int,
+        val x: Int,
+        val y: Int,
+        val flipped: Boolean,
+        val isGrid: Boolean,
+        val rect: ScreenRect,
+    )
+
+    fun itemDraw(world: World, id: Int): ItemDraw? {
+        gridSpot(world, id)?.let { (w, pile) ->
+            val it = world.get(id) ?: return null
+            val (sx, sy) = BackpackGrid.slotCorner(pile.slot)
+            val rect = ScreenRect(w.x + sx, w.y + sy, BackpackGrid.SLOT, BackpackGrid.SLOT)
+            return ItemDraw(it.shape, it.frame, rect.x, rect.y, false, isGrid = true, rect = rect)
+        }
+        val it = world.get(id) ?: return null
+        val parent = world.container(id) ?: return null
+        val w = wins.lastOrNull { it.item == parent } ?: return null
+        val look = look(world, w, it)
+        if (!look.shown) return null
+        val rect = itemRect(world, id) ?: return null
+        return ItemDraw(
+            shape = it.shape,
+            frame = look.frame,
+            x = look.x,
+            y = look.y,
+            flipped = it.flags and ItemFlag.FLIPPED != 0,
+            isGrid = false,
+            rect = rect,
+        )
+    }
+
     /** Cosa fa una cosa portata dal mouse lasciata sopra una finestra. */
     sealed interface Drop {
         /** Dentro questo contenitore, a questa posizione della finestra. */

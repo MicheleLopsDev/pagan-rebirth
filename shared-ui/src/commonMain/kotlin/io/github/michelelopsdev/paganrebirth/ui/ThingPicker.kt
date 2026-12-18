@@ -43,6 +43,13 @@ class ThingPicker {
         return chosen
     }
 
+    /** Imposta la selezione da puntatore solo se l'oggetto è già stato validato come ammissibile. */
+    internal fun selectPointer(id: Int, inWindow: Boolean) {
+        picked = id
+        this.inWindow = inWindow
+    }
+
+
     /** Un passo fra le cose delle finestre aperte [items] (in ordine): dalla scelta di prima, o dalla prima. */
     fun pickInWindows(step: Int, items: List<Int>): Int? {
         if (items.isEmpty()) {
