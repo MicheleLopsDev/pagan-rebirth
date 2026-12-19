@@ -139,6 +139,8 @@ class WorldView(
     internal var guide: Guide? = null
     private var mapDragRest = 0f to 0f
 
+    private var panelDragRest = 0f
+
     /** Quanti pixel del sentiero invisibile ha colorato l'ultima immagine (docs/39; per le prove). */
     internal var shadedPath = 0
         private set
@@ -1023,7 +1025,11 @@ class WorldView(
         carried = null
         if (following) return false // (seguendo il puntatore non si prende niente)
         leftSince = null
-        if (slider != null || showing || panel != null) return true // (si trascina il cursore della barra, non la vista)
+        if (panel != null) {
+            panelDragRest = 0f
+            return true
+        }
+        if (slider != null || showing) return true // (si trascina il cursore della barra, non la vista)
         if (worldMap != null) {
             mapDragRest = 0f to 0f
             return true // (si trascina la mappa grande)
@@ -1048,6 +1054,16 @@ class WorldView(
     fun dragBy(dx: Float, dy: Float): Boolean {
         if (combatPressed) return true
         val zoom = lastFrame?.zoom ?: return grabbed != null || carried != null || slider != null || worldMap != null
+        panel?.let { p ->
+            panelDragRest -= dy / zoom
+            val steps = (panelDragRest / 15f).toInt()
+            if (steps != 0) {
+                panelDragRest -= steps * 15f
+                p.scrollBy(steps)
+                swallowClick = true
+            }
+            return true
+        }
         worldMap?.let { m ->
             val fx = mapDragRest.first + dx / zoom
             val fy = mapDragRest.second + dy / zoom

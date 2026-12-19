@@ -112,6 +112,7 @@ class OptionsPanel(private val fonts: (Int) -> GameFont?) {
     var row = 0
         private set
     private var scroll = 0
+    private var lastShown = 1
     private var hits: List<Pair<ScreenRect, Hit>> = emptyList()
 
     private val onKeys: Boolean get() = tab == KEYS_TAB || tab == PAD_TAB
@@ -138,6 +139,23 @@ class OptionsPanel(private val fonts: (Int) -> GameFont?) {
     fun step(d: Int) {
         val n = length()
         row = if (n == 0) 0 else (row + d).coerceIn(0, n - 1)
+    }
+
+    /** Scorre la scheda aperta di [deltaRows] righe (positivo = giù, negativo = su) e riallinea la selezione. */
+    fun scrollBy(deltaRows: Int) {
+        val total = length()
+        if (total == 0) {
+            scroll = 0
+            row = 0
+            return
+        }
+        val shown = lastShown.coerceAtLeast(1)
+        val maxScroll = (total - shown).coerceAtLeast(0)
+        scroll = (scroll + deltaRows).coerceIn(0, maxScroll)
+        if (!onKeys) {
+            val visibleEnd = (scroll + shown - 1).coerceAtMost(total - 1)
+            row = row.coerceIn(scroll, visibleEnd)
+        }
     }
 
     /** Cambia la riga illuminata di [d] passi. */
@@ -195,6 +213,7 @@ class OptionsPanel(private val fonts: (Int) -> GameFont?) {
         // Le righe, scorrendo perché quella illuminata si veda.
         val keys = onKeys
         val shown = maxOf((r.height - TOP - FOOT) / if (keys) KEY_ROW else ROW, 1)
+        lastShown = shown
         if (keys) {
             row = minOf(row, maxOf(keyRows.size - shown, 0))
             scroll = row
