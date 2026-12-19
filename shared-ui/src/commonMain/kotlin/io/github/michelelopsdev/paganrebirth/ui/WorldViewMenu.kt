@@ -6,11 +6,13 @@ package io.github.michelelopsdev.paganrebirth.ui
 import io.github.michelelopsdev.paganrebirth.engine.game.Extra
 import io.github.michelelopsdev.paganrebirth.engine.game.applyExtra
 import io.github.michelelopsdev.paganrebirth.engine.game.backpack
+import io.github.michelelopsdev.paganrebirth.engine.game.equip
 import io.github.michelelopsdev.paganrebirth.engine.game.extra
 import io.github.michelelopsdev.paganrebirth.engine.usecode.UiEvent
 import io.github.michelelopsdev.paganrebirth.engine.usecode.ReadKind
 import io.github.michelelopsdev.paganrebirth.engine.world.World.Companion.AVATAR
 import io.github.michelelopsdev.paganrebirth.engine.world.contents
+import io.github.michelelopsdev.paganrebirth.engine.world.slotOf
 
 /** Esc: apre il menu, o torna indietro di un livello. */
 fun WorldView.escape() {
@@ -157,6 +159,18 @@ fun WorldView.backpack(): Boolean {
 fun WorldView.paperdoll(): Boolean {
     val live = handsFree() ?: return false
     live.use(AVATAR)
+    return true
+}
+
+/** V (comandi moderni): equipaggia la cosa scelta, sostituendo l'eventuale slot occupato; se non va, resta dov'è. */
+fun WorldView.equipPicked(): Boolean {
+    if (!options.modernControls || carried != null) return false
+    val live = handsFree() ?: return false
+    val game = live.game ?: return false
+    val id = thingPicker.picked ?: hoveredThingId ?: return false
+    val item = live.world.get(id) ?: return false
+    if (live.world.slotOf(item.shape) == null) return false
+    game.equip(id)
     return true
 }
 

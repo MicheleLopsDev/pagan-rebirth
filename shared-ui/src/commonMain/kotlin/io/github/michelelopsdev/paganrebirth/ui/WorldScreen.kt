@@ -365,6 +365,7 @@ fun WorldScreen(view: WorldView, touch: Boolean = false, statusBar: Boolean = tr
                         Key.Enter, Key.NumPadEnter -> view.skipBarks()
                         // (Comandi moderni, docs/49: usa la cosa vicina, scorre le cose, prende.)
                         Key.E -> view.useThing()
+                        Key.V -> view.equipPicked()
                         Key.U -> view.pickThing(-1)
                         Key.H -> view.pickThing(1)
                         Key.P -> view.takeThing()

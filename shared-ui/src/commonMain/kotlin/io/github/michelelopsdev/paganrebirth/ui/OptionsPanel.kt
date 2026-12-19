@@ -326,6 +326,7 @@ class OptionsPanel(private val fonts: (Int) -> GameFont?) {
             "" to "Comandi moderni",
             "E" to "usa la cosa vicina",
             "U, H" to "scelgono la cosa prima o dopo",
+            "V" to "equipaggia la cosa scelta",
             "P" to "prende la cosa scelta",
             "F" to "attacca il nemico più vicino",
             "Tab" to "evidenzia oggetti e contenitori vicini",

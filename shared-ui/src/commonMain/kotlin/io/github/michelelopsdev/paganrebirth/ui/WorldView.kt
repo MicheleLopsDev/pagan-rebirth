@@ -114,6 +114,7 @@ class WorldView(
         .let { if (touch && !it.touchSetup) it.copy(modernControls = true, touchSetup = true) else it }
         private set
 
+    internal val hoveredThingId: Int? get() = hovering.id
     /** Il giro della vista (docs/32) e l'orologio in millisecondi che lo anima. */
     val turn = TurnView()
 
