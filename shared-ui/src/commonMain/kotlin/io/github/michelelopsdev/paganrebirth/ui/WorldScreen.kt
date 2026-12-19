@@ -121,6 +121,7 @@ private fun Message(text: String) {
 fun WorldScreen(view: WorldView, touch: Boolean = false, statusBar: Boolean = true, paused: Boolean = false) {
     var version by remember { mutableIntStateOf(0) }
     var size by remember { mutableStateOf(IntSize.Zero) }
+    var tabHeld by remember { mutableStateOf(false) }
     val focus = remember { FocusRequester() }
     val density = LocalDensity.current.density
     val window = LocalWindowInfo.current
@@ -316,6 +317,20 @@ fun WorldScreen(view: WorldView, touch: Boolean = false, statusBar: Boolean = tr
                                 event.key == Key.N -> view.menuNo()
                             }
                             changed()
+                        }
+                        return@onKeyEvent true
+                    }
+                    if (event.key == Key.Tab && view.panel == null) {
+                        when (event.type) {
+                            KeyEventType.KeyDown -> {
+                                if (!tabHeld) {
+                                    tabHeld = true
+                                    view.triggerScan()
+                                    changed()
+                                }
+                            }
+                            KeyEventType.KeyUp -> tabHeld = false
+                            else -> Unit
                         }
                         return@onKeyEvent true
                     }

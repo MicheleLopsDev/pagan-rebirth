@@ -68,6 +68,19 @@ class ScriptOverlay(
         named = text?.let { t -> item to (fonts(speechFont(item))?.let { f -> big(f.render(f.typeset(t, BARK_WIDTH / textScale, BARK_HEIGHT).first)) } ?: FrameBuffer(1, 1)) }
     }
 
+    /** Etichette temporanee della scansione con Tab (oggetto + immagine del nome). */
+    private var scanLabels: List<Pair<Int, FrameBuffer>> = emptyList()
+
+    /** Imposta le etichette di scansione da mostrare sopra gli oggetti indicati (lista vuota: nessuna). */
+    fun setScanLabels(labels: List<Pair<Int, String>>) {
+        scanLabels = labels.map { (item, text) ->
+            val img = fonts(speechFont(item))?.let { f ->
+                big(f.render(f.typeset(text, BARK_WIDTH / textScale, BARK_HEIGHT).first))
+            } ?: FrameBuffer(1, 1)
+            item to img
+        }
+    }
+
     /** La grandezza del testo (docs/36): 1 come l'originale, 2 il doppio. Vale per le frasi, i nomi, le risposte e gli avvisi da adesso. */
     var textScale = 1
 
@@ -301,6 +314,17 @@ class ScriptOverlay(
             val at = placeBark(r.x + r.width / 2, r.y, r, image.width, image.height, vw, vh, taken)
             if (shaded) TextPainter.shade(target, at.first - BARK_MARGIN, at.second - BARK_MARGIN / 2, image.width + 2 * BARK_MARGIN, image.height + BARK_MARGIN)
             TextPainter.draw(target, image, at.first, at.second)
+        }
+        // Etichette della scansione con Tab (evitano frasi e nome sotto il puntatore).
+        if (scanLabels.isNotEmpty()) {
+            for ((item, image) in scanLabels) {
+                if (panels.any { it is Bark && it.item == item } || named?.first == item) continue
+                val r = rectOf(item) ?: continue
+                val at = placeBark(r.x + r.width / 2, r.y, r, image.width, image.height, vw, vh, taken)
+                if (shaded) TextPainter.shade(target, at.first - BARK_MARGIN, at.second - BARK_MARGIN / 2, image.width + 2 * BARK_MARGIN, image.height + BARK_MARGIN)
+                TextPainter.draw(target, image, at.first, at.second)
+                taken += ScreenRect(at.first, at.second, image.width, image.height)
+            }
         }
         spoken.clear()
         for (p in panels) when (p) {

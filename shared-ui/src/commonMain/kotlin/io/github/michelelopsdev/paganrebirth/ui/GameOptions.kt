@@ -60,6 +60,7 @@ data class GameOptions(
     val barkPace: Int = 2,
     /** Sotto il puntatore (docs/36): 0 niente, 1 il contorno, 2 il contorno e il nome. */
     val hoverMode: Int = 2,
+    val tabScanMode: Int = 2,
     /** La grandezza del testo di frasi, nomi, risposte e avvisi (docs/36): 1 come l'originale, 2 il doppio. */
     val textSize: Int = 1,
     /** Quello che fanno gli otto tasti del pad che si cambiano (docs/37). */
@@ -139,7 +140,7 @@ data class GameOptions(
         append("filtro = ${filter.key}\nluci = $lights\nombre_lampade = $lampShadows\nvista_ruotabile = $turnView\n")
         append("tasti_strade = $roadKeys\nfanfara = $fanfare\ntempesta = $storm\nsalute_nemici = $enemyHealth\n")
         append("nemici_attenti = $noticeFar\ntregua = $talkTruce\ncorrezioni_mappe = $mapFixes\n")
-        append("sfondo_frasi = $barkShade\nfrasi = $barkPace\nsotto_puntatore = $hoverMode\ntesto = $textSize\n")
+        append("sfondo_frasi = $barkShade\nfrasi = $barkPace\nsotto_puntatore = $hoverMode\ntesto = $textSize\nscansione_tab=$tabScanMode\n")
         append("contorno_avatar = $avatarOutline\nallenamento = $practice\ndormire_fino = $sleepUntil\n")
         for (b in REMAPPABLE) append("pad_${b.name.lowercase()} = ${(padActions[b] ?: DEFAULT_ACTIONS.getValue(b)).key}\n")
         append("chiavi_nascoste = $hiddenKeys\nrichiamo_avatar = $recallAbove\ninventario_migliore = $betterInventory\ndiario_missioni = $questJournal\nmappa_guida = $mapGuide\n")
@@ -239,6 +240,7 @@ data class GameOptions(
                     "contorno_avatar" -> o.copy(avatarOutline = v.toIntOrNull()?.coerceIn(0, AvatarOutline.SHARES.size - 1) ?: o.avatarOutline)
                     "testo" -> o.copy(textSize = v.toIntOrNull()?.coerceIn(1, 2) ?: o.textSize)
                     "sotto_puntatore" -> o.copy(hoverMode = v.toIntOrNull()?.coerceIn(0, 2) ?: o.hoverMode)
+                    "scansione_tab" -> o.copy(tabScanMode = v.toIntOrNull()?.coerceIn(0, 2) ?: o.tabScanMode)
                     "frasi" -> o.copy(barkPace = v.toIntOrNull()?.coerceIn(0, 2) ?: o.barkPace)
                     "chiavi_nascoste" -> o.copy(hiddenKeys = on)
                     "inventario_migliore" -> o.copy(betterInventory = on)

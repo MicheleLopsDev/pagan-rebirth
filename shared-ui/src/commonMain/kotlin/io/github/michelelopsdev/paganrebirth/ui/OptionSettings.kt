@@ -13,6 +13,8 @@ val PACE_NAMES = listOf("A tasto", "Normali", "Lente")
 /** Quello che si vede sotto il puntatore, nell'ordine del valore di `sotto_puntatore`. */
 val HOVER_NAMES = listOf("Niente", "Contorno", "Contorno e nome")
 
+val TAB_SCAN_MODE = listOf("Niente", "Solo contorno", "Contorno + nomi")
+
 /** Il valore di una riga del pannello, come lo scrive il fork, con lo zoom di adesso [zoomStep] e la lingua di adesso ([italian]: il foglio tradotto è in uso). */
 fun settingValue(o: GameOptions, s: OptionsPanel.Setting, zoomStep: Int, italian: Boolean): String {
     fun on(b: Boolean) = if (b) "Sì" else "No"
@@ -54,8 +56,8 @@ fun settingValue(o: GameOptions, s: OptionsPanel.Setting, zoomStep: Int, italian
         OptionsPanel.Setting.TEXT_SIZE -> if (o.textSize == 2) "Grande" else "Originale"
         OptionsPanel.Setting.HIDDEN_KEYS -> on(o.hiddenKeys)
         OptionsPanel.Setting.BETTER_INVENTORY -> on(o.betterInventory)
-    OptionsPanel.Setting.QUEST_JOURNAL -> on(o.questJournal)
-    OptionsPanel.Setting.MAP_GUIDE -> on(o.mapGuide)
+        OptionsPanel.Setting.QUEST_JOURNAL -> on(o.questJournal)
+        OptionsPanel.Setting.MAP_GUIDE -> on(o.mapGuide)
         OptionsPanel.Setting.RECALL_ABOVE -> if (o.recallAbove) "Sull'Avatar" else "Sull'oggetto"
         OptionsPanel.Setting.FANFARE -> on(o.fanfare)
         OptionsPanel.Setting.ROAD_KEYS -> on(o.roadKeys)
@@ -65,6 +67,7 @@ fun settingValue(o: GameOptions, s: OptionsPanel.Setting, zoomStep: Int, italian
         OptionsPanel.Setting.HOLD_WALK -> on(o.holdWalk)
         OptionsPanel.Setting.PICK_THINGS -> on(o.pickThings)
         OptionsPanel.Setting.CLICK_FIGHT -> on(o.clickFight)
+        OptionsPanel.Setting.TAB_SCAN_MODE -> TAB_SCAN_MODE[o.tabScanMode.coerceIn(0, TAB_SCAN_MODE.lastIndex)]
         OptionsPanel.Setting.TOUCH_BUTTONS -> on(o.touchButtons)
         OptionsPanel.Setting.TOUCH_CLEAR -> percent(o.touchClear)
         OptionsPanel.Setting.TOUCH_ROW -> on(o.touchRow)
@@ -137,8 +140,8 @@ fun changedOptions(o: GameOptions, s: OptionsPanel.Setting, d: Int, wrap: Boolea
         OptionsPanel.Setting.BARK_PACE -> o.copy(barkPace = (o.barkPace + if (d < 0) -1 else 1).mod(PACE_NAMES.size))
         OptionsPanel.Setting.HIDDEN_KEYS -> o.copy(hiddenKeys = !o.hiddenKeys)
         OptionsPanel.Setting.BETTER_INVENTORY -> o.copy(betterInventory = !o.betterInventory)
-    OptionsPanel.Setting.QUEST_JOURNAL -> o.copy(questJournal = !o.questJournal)
-    OptionsPanel.Setting.MAP_GUIDE -> o.copy(mapGuide = !o.mapGuide)
+        OptionsPanel.Setting.QUEST_JOURNAL -> o.copy(questJournal = !o.questJournal)
+        OptionsPanel.Setting.MAP_GUIDE -> o.copy(mapGuide = !o.mapGuide)
         OptionsPanel.Setting.RECALL_ABOVE -> o.copy(recallAbove = !o.recallAbove)
         OptionsPanel.Setting.ROAD_KEYS -> o.copy(roadKeys = !o.roadKeys)
         OptionsPanel.Setting.AIMED_JUMP -> o.copy(aimedJump = !o.aimedJump)
@@ -158,6 +161,7 @@ fun changedOptions(o: GameOptions, s: OptionsPanel.Setting, d: Int, wrap: Boolea
         OptionsPanel.Setting.AMBIENCE -> o.copy(ambience = by(o.ambience, 0.1f, 0f, 1f))
         OptionsPanel.Setting.BUTTONS -> o.copy(leftHanded = !o.leftHanded)
         OptionsPanel.Setting.CLIMBING -> o.copy(classicClimbing = !o.classicClimbing)
+        OptionsPanel.Setting.TAB_SCAN_MODE -> o.copy(tabScanMode = (o.tabScanMode + if (d < 0) -1 else 1).mod(TAB_SCAN_MODE.size))
         // (Senza il foglio tradotto c'è solo l'inglese.)
         OptionsPanel.Setting.LANGUAGE -> if (!hasItalian) o else o.copy(language = if (o.language == GameOptions.ITALIAN) GameOptions.ENGLISH else GameOptions.ITALIAN)
         OptionsPanel.Setting.PAD -> o.copy(pad = !o.pad)

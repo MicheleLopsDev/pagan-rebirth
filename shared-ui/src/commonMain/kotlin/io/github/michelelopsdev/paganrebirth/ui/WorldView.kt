@@ -64,6 +64,7 @@ import io.github.michelelopsdev.paganrebirth.engine.world.holds
 import io.github.michelelopsdev.paganrebirth.engine.world.isVoid
 import io.github.michelelopsdev.paganrebirth.engine.world.root
 import io.github.michelelopsdev.paganrebirth.engine.data.ItemFlag
+import io.github.michelelopsdev.paganrebirth.engine.game.withinReach
 import io.github.michelelopsdev.paganrebirth.engine.render.SceneItem
 import io.github.michelelopsdev.paganrebirth.engine.world.facing
 import kotlin.math.PI
@@ -149,6 +150,10 @@ class WorldView(
     var outlinedPixels = 0
         private set
     private var hoverShown: Pair<Int?, Boolean>? = null
+
+    /** Scansione con Tab: 0 spento, 1 solo contorno, 2 contorno + nomi. */
+    private var scanMode = 0
+    private var scanLabelsShown: List<Int> = emptyList()
 
     /** La cosa sotto il puntatore con il contorno all'ultima immagine e il suo nome (per le prove). */
     val pointedThing: Pair<Int?, String?> get() = hovering.id to hovering.name
@@ -477,6 +482,33 @@ class WorldView(
         return Xform(2 * sx + 4 * s, 4 * s - 2 * sx, z, angle, view.width, view.height)
     }
 
+    /** Contorna di giallo (e opzionalmente etichetta) oggetti raccoglibili e contenitori a portata, fuori dai contenitori. */
+    private fun drawScan(target: FrameBuffer, live: GameSession, play: GameTick) {
+        val w = play.world
+        val seen = HashSet<Int>()
+        val labels = if (scanMode == 2) ArrayList<Pair<Int, String>>() else null
+        for (i in marks.items.indices.reversed()) {
+            val id = live.idOf(marks.items[i].index)
+            if (id == AVATAR || id == 0 || !seen.add(id)) continue
+            if (w.container(id) != null || w.root(id) != id) continue // esclude tutto ciò che è dentro un contenitore
+            val isPickable = play.canPickUp(id) == null
+            val isContainer = w.holds(id) && play.withinReach(id)
+            if (!isPickable && !isContainer) continue
+            Hover.outline(target, marks, i + 1)
+            if (labels != null && labels.size < SCAN_MAX_LABELS) {
+                val isActor = w.index(id)?.let { w.entry(it).traits.actor } == true
+                if (!(fighting && isActor)) {
+                    play.vm.lookName(id)?.takeIf { it.isNotBlank() }?.let { labels += id to it }
+                }
+            }
+        }
+        val ids = labels?.map { it.first } ?: emptyList()
+        if (ids != scanLabelsShown) {
+            scanLabelsShown = ids
+            live.overlay.setScanLabels(labels ?: emptyList())
+        }
+    }
+
     /** Il fotogramma di una persona vista dal lato girato di [quarter] (null: quello di sempre). */
     private fun personFrame(e: SceneItem, quarter: Int): Pair<Int, Boolean>? {
         val w = session.world
@@ -512,7 +544,9 @@ class WorldView(
         val spotGame = live?.game?.takeIf { g -> options.puzzleSpots && xf == null && !peeking && g.glowingSpots().isNotEmpty() }
         // (Le ombre delle figure, docs/44: non girata, dove si gioca, sotto il cielo.)
         val shadowGame = live?.game?.takeIf { g -> options.shadows && xf == null && !peeking && g.world.get(AVATAR)?.let { a -> skyWatch.skyHere(g.world, a.x, a.y) } == true }
-        val marked = lit || foes.isNotEmpty() || pointing != null || keysGame != null || outlineGame != null || pathGame != null || spotGame != null || shadowGame != null || thingPicker.picked != null
+        if (scanMode > 0 && (xf != null || peeking || !worldShown)) clearScan()
+        val scanGame = live?.game?.takeIf { scanMode > 0 && xf == null && !peeking && worldShown }
+        val marked = lit || scanGame != null || foes.isNotEmpty() || pointing != null || keysGame != null || outlineGame != null || pathGame != null || spotGame != null || shadowGame != null || thingPicker.picked != null
         if (xf == null) painter.paint(view, target, cutaway, if (marked) marks else null)
         else turnRenderer.render(target, xf, scene, cutaway, ::personFrame, marks)
         shadedPath = pathGame?.let { PathShade.draw(target, view, marks, it) } ?: 0
@@ -536,6 +570,7 @@ class WorldView(
                 showHover(live, chosen, false)
             }
         }
+        if (live != null && scanGame != null) drawScan(target, live, scanGame)
         if (keysGame != null) {
             hiddenKeys.find(marks, target.width, target.height, ::sheet, keysGame.world::id) { id -> keysGame.canPickUp(id) == null }
             hiddenKeys.draw(target)
@@ -1350,7 +1385,7 @@ class WorldView(
             liveSession()?.targeting != null -> " · scegli con il mirino: clic sceglie, Esc o tasto destro rinuncia"
             peeking -> " · guardi la mappa com'è adesso, gioco fermo (Avatar nella mappa ${session.playMap}) · PagSu e PagGiù: altre mappe · Home o Esc: torna all'Avatar"
             fighting -> " · in guardia: doppio clic o F colpisce, sinistro o Ctrl para, doppio destro o G calcia · C o doppio destro sull'Avatar: riponi l'arma"
-            guiding -> " · C: arma · tasto destro o frecce: cammina (Maiuscolo: corre) · Spazio o due tasti: salta · clic: guarda, doppio clic: usa · I: zaino · Z: paperdoll · Esc: menu · J: diario · F7, F8: salva e carica al volo"
+            guiding -> " · C: arma · tasto destro o frecce: cammina (Maiuscolo: corre) · Spazio o due tasti: salta · clic: guarda, doppio clic: usa · I: zaino · Z: paperdoll · Esc: menu · J: diario · F7, F8: salva e carica al volo· Tab: oggetti e contenitori vicini"
             liveSession() != null -> " · clic: guarda, doppio clic: usa · Esc: menu"
             else -> ""
         }
@@ -1393,6 +1428,7 @@ class WorldView(
 
     /** Rifà disegno e limiti per il mondo che la sessione mostra adesso, con la vista sull'Avatar se c'è. */
     private fun refreshView() {
+        clearScan()
         gameFocus = null
         turn.reset() // (cambiando mappa o caricando la vista torna al lato originale)
         scene = session.scene
@@ -1429,6 +1465,31 @@ class WorldView(
 
     /** L'atlante dell'Avatar vestito adesso, o null (per i test). */
     internal val dressedAvatar: SpriteSheet? get() = avatarDress.dressed
+    /**
+     * Tasto Tab: accende o spegne l'evidenziazione temporanea/fissa secondo la configurazione attuale
+     * (`options.tabScanMode`), senza scadenza automatica a tempo.
+     */
+    fun triggerScan() {
+        val pref = options.tabScanMode.coerceIn(0, 2)
+        if (pref == 0 || !worldShown || peeking || turned != null || liveSession()?.game == null) {
+            clearScan()
+            return
+        }
+        if (scanMode > 0) {
+            clearScan()
+            return
+        }
+        scanMode = pref
+    }
+
+    /** Spegne subito l'evidenziazione di Tab. */
+    fun clearScan() {
+        scanMode = 0
+        if (scanLabelsShown.isNotEmpty()) {
+            scanLabelsShown = emptyList()
+            liveSession()?.overlay?.setScanLabels(emptyList())
+        }
+    }
 
     companion object {
         /** I colori dell'anello del salto mirato (docs/45). */
@@ -1437,6 +1498,9 @@ class WorldView(
 
         private const val LEAP_YELLOW = 0xFFFFD83A.toInt()
         private const val LEAP_EDGE = 0xFF3A2A00.toInt()
+
+        /** Numero massimo di etichette mostrate contemporaneamente con Tab. */
+        const val SCAN_MAX_LABELS = 14
 
         /** Oltre questa distanza dall'Avatar un effetto non si sente col suono nello spazio (docs/42). */
         const val SOUND_REACH = 1600f
