@@ -89,13 +89,45 @@ class MainActivity : ComponentActivity() {
      * in inglese e si riprova al prossimo avvio. Va chiamato fuori dal filo dell'interfaccia.
      */
     private fun fetchItalian() {
-        val english = File(data.home, ENGLISH_SHEET).takeIf(File::isFile)?.readText(Charsets.UTF_8)?.let(TranslationSheet::parse) ?: return
-        val usecode = data.readExtracted("original/EUSECODE.FLX") ?: return
-        val index = downloadFile(loadTranslationSource().indexUrl)?.let { parseTranslationIndex(it.decodeToString()) } ?: return
-        val pack = index.packFor(sha256Hex(usecode), "it") ?: return
-        val bytes = downloadFile(pack.url)?.takeIf(pack::matches) ?: return
-        val rows = TranslationPack.merge(english, bytes.decodeToString()) ?: return
-        File(data.home, SHEET).writeText(Csv.write(listOf(TranslationSheet.HEADER) + rows.map { it.cells() }), Charsets.UTF_8)
+        val target = File(data.home, SHEET)
+        if (target.isFile && target.length() > 0L) return
+
+        val zipBytes = runCatching {
+            val conn = (java.net.URL(ITALIAN_ZIP_URL).openConnection() as java.net.HttpURLConnection).apply {
+                connectTimeout = 15_000
+                readTimeout = 30_000
+                instanceFollowRedirects = true
+            }
+            try {
+                if (conn.responseCode !in 200..299) null else conn.inputStream.use { it.readBytes() }
+            } finally {
+                conn.disconnect()
+            }
+        }.getOrNull() ?: return
+
+        if (!sha256Hex(zipBytes).equals(ITALIAN_ZIP_SHA256, ignoreCase = true)) return
+
+        var extractedCsv: ByteArray? = null
+        java.util.zip.ZipInputStream(java.io.ByteArrayInputStream(zipBytes)).use { zip ->
+            while (true) {
+                val entry = zip.nextEntry ?: break
+                val name = entry.name.replace('\\', '/').substringAfterLast('/')
+                if (!entry.isDirectory && name == SHEET) {
+                    extractedCsv = zip.readBytes().takeIf { it.isNotEmpty() }
+                    break
+                }
+                zip.closeEntry()
+            }
+        }
+        val csv = extractedCsv ?: return
+
+        val tmp = File(data.home, "$SHEET.tmp")
+        tmp.writeBytes(csv)
+        if (target.exists()) target.delete()
+        if (!tmp.renameTo(target)) {
+            target.writeBytes(csv)
+            tmp.delete()
+        }
     }
 
     private fun refusal(v: Verification): String = when (v) {
@@ -173,3 +205,8 @@ private const val ENGLISH_SHEET = "inglese.csv"
 
 /** I passi dell'estrazione, per l'avanzamento (GameExtraction.run). */
 private val STEP_NAMES = listOf("grafica", "mondo", "script e testi", "audio", "filmati", "armi", "file originali", "catalogo")
+
+private const val ITALIAN_ZIP_URL =
+    "https://github.com/MicheleLopsDev/pagan-rebirth-translations/releases/download/pagan-it-1/pagan-it.zip"
+private const val ITALIAN_ZIP_SHA256 =
+    "CCF66CC0536E19279DF1FA836F4E7C232A6C9916E949BF6999865C55764E5CC0"
