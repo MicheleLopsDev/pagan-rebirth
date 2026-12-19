@@ -27,6 +27,29 @@ object Extra {
 
     /** L'impronta come la scrive il fork: 16 cifre esadecimali. */
     fun hex(print: Long): String = print.toULong().toString(16).padStart(16, '0')
+
+    private const val ROOFS_KEY = "roofs"
+
+    /** Aggiunge `roofs <mode>` al testo `.ou8` se [roofs] è valorizzato e non già presente. */
+    fun withRoofs(text: String, roofs: Int?): String {
+        if (roofs == null) return text
+        val hasRoofs = text.lineSequence().any { it.trim().startsWith("$ROOFS_KEY ") }
+        if (hasRoofs) return text
+        val sep = if (text.isEmpty() || text.endsWith('\n')) "" else "\n"
+        return "$text$sep$ROOFS_KEY $roofs\n"
+    }
+
+    /** Legge `roofs` dal testo `.ou8` solo se header e impronta [print] corrispondono; null altrimenti. */
+    fun parseRoofs(text: String, print: Long): Int? {
+        val lines = text.lines()
+        if (lines.firstOrNull()?.trim() != HEADER) return null
+        if (lines.getOrNull(1)?.trim() != "save ${hex(print)}") return null
+        return lines.drop(2)
+            .map { it.trim().split(Regex("\\s+")) }
+            .firstOrNull { it.size == 2 && it[0] == ROOFS_KEY }
+            ?.getOrNull(1)
+            ?.toIntOrNull()
+    }
 }
 
 /** Il testo del file accanto a un salvataggio con impronta [print]. */

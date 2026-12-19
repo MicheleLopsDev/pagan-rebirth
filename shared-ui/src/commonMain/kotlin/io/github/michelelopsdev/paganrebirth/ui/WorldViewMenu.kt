@@ -3,76 +3,14 @@
 // da WorldView.kt (docs/52) come funzioni di estensione: chi le chiama scrive come prima, lo stato resta in WorldView.
 package io.github.michelelopsdev.paganrebirth.ui
 
-import io.github.michelelopsdev.paganrebirth.content.ExtractedGame
-import io.github.michelelopsdev.paganrebirth.content.text.Translation
-import io.github.michelelopsdev.paganrebirth.engine.game.Aim
 import io.github.michelelopsdev.paganrebirth.engine.game.Extra
-import io.github.michelelopsdev.paganrebirth.engine.game.mayOrder
-import io.github.michelelopsdev.paganrebirth.engine.game.takeThing
-import io.github.michelelopsdev.paganrebirth.engine.game.useThing
-import io.github.michelelopsdev.paganrebirth.engine.game.inReach
-import io.github.michelelopsdev.paganrebirth.engine.game.cancelOrder
-import io.github.michelelopsdev.paganrebirth.engine.game.usable
-import io.github.michelelopsdev.paganrebirth.engine.game.orderWalk
-import io.github.michelelopsdev.paganrebirth.engine.game.orderUse
-import io.github.michelelopsdev.paganrebirth.engine.game.orderFight
-import io.github.michelelopsdev.paganrebirth.engine.game.fightRelease
-import io.github.michelelopsdev.paganrebirth.engine.game.attackable
-import io.github.michelelopsdev.paganrebirth.engine.game.nearestFoe
-import io.github.michelelopsdev.paganrebirth.engine.world.Point
-import io.github.michelelopsdev.paganrebirth.engine.game.WorldAt
 import io.github.michelelopsdev.paganrebirth.engine.game.applyExtra
 import io.github.michelelopsdev.paganrebirth.engine.game.backpack
 import io.github.michelelopsdev.paganrebirth.engine.game.extra
-import io.github.michelelopsdev.paganrebirth.engine.game.GameTick
-import io.github.michelelopsdev.paganrebirth.engine.game.fadeIn
-import io.github.michelelopsdev.paganrebirth.engine.game.foesOfAvatar
-import io.github.michelelopsdev.paganrebirth.engine.game.glowingSpots
-import io.github.michelelopsdev.paganrebirth.engine.game.noteworthy
-import io.github.michelelopsdev.paganrebirth.engine.game.puzzleSpot
-import io.github.michelelopsdev.paganrebirth.engine.usecode.lookName
 import io.github.michelelopsdev.paganrebirth.engine.usecode.UiEvent
 import io.github.michelelopsdev.paganrebirth.engine.usecode.ReadKind
-import io.github.michelelopsdev.paganrebirth.engine.game.canPickUp
-import io.github.michelelopsdev.paganrebirth.engine.world.Monsters
-import io.github.michelelopsdev.paganrebirth.engine.light.Sun
-import io.github.michelelopsdev.paganrebirth.engine.light.FigureShadows
-import io.github.michelelopsdev.paganrebirth.engine.light.LightFinder
-import io.github.michelelopsdev.paganrebirth.engine.light.Lighting
-import io.github.michelelopsdev.paganrebirth.engine.light.Look
-import io.github.michelelopsdev.paganrebirth.engine.render.PaintMarks
-import io.github.michelelopsdev.paganrebirth.engine.light.Sky
-import io.github.michelelopsdev.paganrebirth.engine.light.SkyWatch
-import io.github.michelelopsdev.paganrebirth.engine.light.Walls
-import io.github.michelelopsdev.paganrebirth.engine.render.Camera
-import io.github.michelelopsdev.paganrebirth.engine.render.FadePainter
-import io.github.michelelopsdev.paganrebirth.engine.render.FrameBuffer
-import io.github.michelelopsdev.paganrebirth.engine.render.GameFont
-import io.github.michelelopsdev.paganrebirth.engine.render.MapScene
-import io.github.michelelopsdev.paganrebirth.engine.render.Outfit
-import io.github.michelelopsdev.paganrebirth.engine.render.Picker
-import io.github.michelelopsdev.paganrebirth.engine.render.Projection
-import io.github.michelelopsdev.paganrebirth.engine.render.ScreenRect
-import io.github.michelelopsdev.paganrebirth.engine.render.SpriteSheet
-import io.github.michelelopsdev.paganrebirth.engine.render.WorldPainter
-import io.github.michelelopsdev.paganrebirth.engine.render.turn.TurnPeople
-import io.github.michelelopsdev.paganrebirth.engine.render.turn.TurnRenderer
-import io.github.michelelopsdev.paganrebirth.engine.render.turn.TurnView
-import io.github.michelelopsdev.paganrebirth.engine.render.turn.Xform
 import io.github.michelelopsdev.paganrebirth.engine.world.World.Companion.AVATAR
-import io.github.michelelopsdev.paganrebirth.engine.world.inCombat
-import io.github.michelelopsdev.paganrebirth.engine.world.overlay
-import io.github.michelelopsdev.paganrebirth.engine.world.container
 import io.github.michelelopsdev.paganrebirth.engine.world.contents
-import io.github.michelelopsdev.paganrebirth.engine.world.holds
-import io.github.michelelopsdev.paganrebirth.engine.world.isVoid
-import io.github.michelelopsdev.paganrebirth.engine.world.root
-import io.github.michelelopsdev.paganrebirth.engine.data.ItemFlag
-import io.github.michelelopsdev.paganrebirth.engine.render.SceneItem
-import io.github.michelelopsdev.paganrebirth.engine.world.facing
-import kotlin.math.abs
-import kotlin.math.floor
-import kotlin.time.TimeSource
 
 /** Esc: apre il menu, o torna indietro di un livello. */
 fun WorldView.escape() {
@@ -149,11 +87,18 @@ internal fun WorldView.save(slot: Int, description: String) {
 internal fun WorldView.writeSave(slot: Int, description: String): Boolean {
     val save = session.snapshot()
     val folder = slots
+    val currentRoofs = cutaway
     notice = when {
         folder == null -> "Il diario non ha una cartella dove salvare."
         save == null -> "Si salva solo in una partita con l'Avatar."
-        else -> runCatching { folder.write(slot, description, save, session.game?.let { g -> { print: Long -> g.extra(print) } }) }
-            .exceptionOrNull()?.let { "Salvataggio non riuscito: ${it.message}" }
+        else -> runCatching {
+            folder.write(
+                slot,
+                description,
+                save,
+                session.game?.let { g -> { print: Long -> Extra.withRoofs(g.extra(print), currentRoofs) } },
+            )
+        }.exceptionOrNull()?.let { "Salvataggio non riuscito: ${it.message}" }
     }
     return notice == null
 }
@@ -284,5 +229,9 @@ internal fun WorldView.load(slot: Int) {
     // Quello che il salvataggio dell'originale non tiene, dal file accanto (se va con questo salvataggio).
     val bytes = if (slot == 0) null else slots?.read(slot)
     val text = if (slot == 0) null else slots?.readExtra(slot)
-    if (bytes != null && text != null) session.game?.applyExtra(text, Extra.fingerprint(bytes))
+    if (bytes != null && text != null) {
+        val print = Extra.fingerprint(bytes)
+        session.game?.applyExtra(text, print)
+        restoreCutaway(Extra.parseRoofs(text, print))
+    }
 }

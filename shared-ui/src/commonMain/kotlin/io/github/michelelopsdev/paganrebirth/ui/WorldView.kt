@@ -225,6 +225,12 @@ class WorldView(
     var cutaway: Int? = null
         private set
 
+    /** Ripristina il livello dei tetti salvato in `.ou8` solo se valido; null lascia invariato (fallback conservativo). */
+    internal fun restoreCutaway(value: Int?) {
+        if (value == null || value !in CUTAWAYS) return
+        cutaway = value
+    }
+
     /** La partita: il mondo vivo con i suoi script. Si rifà solo caricando una partita dal diario. */
     lateinit var session: GameSession
 
