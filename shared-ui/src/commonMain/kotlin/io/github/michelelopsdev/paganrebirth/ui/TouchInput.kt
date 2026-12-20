@@ -3,11 +3,17 @@ package io.github.michelelopsdev.paganrebirth.ui
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
+import androidx.compose.foundation.gestures.awaitEachGesture
+import androidx.compose.foundation.gestures.awaitFirstDown
+import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxScope
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.offset
+import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -18,27 +24,21 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
-import androidx.compose.foundation.gestures.awaitEachGesture
-import androidx.compose.foundation.gestures.awaitFirstDown
-import androidx.compose.foundation.gestures.detectTapGestures
-import androidx.compose.foundation.layout.padding
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.drawscope.Stroke
-import androidx.compose.ui.input.pointer.pointerInput
-import androidx.compose.ui.text.TextStyle
-import androidx.compose.ui.text.style.TextAlign
-import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
-import androidx.compose.foundation.layout.BoxWithConstraints
-import androidx.compose.foundation.layout.offset
 import androidx.compose.ui.input.pointer.AwaitPointerEventScope
 import androidx.compose.ui.input.pointer.PointerInputChange
+import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.IntOffset
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import kotlin.math.roundToInt
 
 /**
@@ -102,20 +102,28 @@ private const val STICK_DP = 150
 private const val BUTTON_W_DP = 76
 private const val BUTTON_H_DP = 38
 private const val GAP_DP = 6
-
-/** Il dito tenuto fermo così a lungo (al centro dello stick o su un bottone) sposta il gruppo. */
-private const val MOVE_HOLD_MS = 500L
-
-/** Al centro dello stick: dentro questa parte del raggio il dito tenuto sposta lo stick invece di camminare. */
-private const val STICK_CENTRE = 0.3f
+private const val LOCK_TOP_DP = 132
 
 /**
  * Stick virtuale e colonna di bottoni (docs/58), sopra il mondo, solo mentre il mondo si vede e si guida l'Avatar.
- * Ognuno dei due si sposta tenendo il dito fermo mezzo secondo (al centro dello stick, su un bottone) e trascinando;
- * il posto si scrive nelle opzioni. [version] fa ridisegnare quando il gioco cambia; [changed] dice che è cambiato qualcosa.
+ * Lo spostamento avviene solo con il lucchetto sbloccato (niente long-press); il posto si scrive nelle opzioni.
+ * [version] fa ridisegnare quando il gioco cambia; [changed] dice che è cambiato qualcosa.
  */
 @Composable
 fun BoxScope.TouchControls(view: WorldView, version: Int, changed: () -> Unit) {
+    var unlocked by remember { mutableStateOf(false) }
+
+    fun setUnlocked(next: Boolean) {
+        unlocked = next
+        if (next) {
+            view.touchStick(Stick.STILL)
+            for (name in GameOptions.TOUCH_PAD_BUTTONS) {
+                view.padInput.touch(Btn.valueOf(name.uppercase()), false, 0L)
+            }
+            changed()
+        }
+    }
+
     // Con menu, Opzioni o mappa grande aperti: solo "Indietro" in alto a sinistra, come Esc (sul telefono non c'è).
     if (version >= 0 && (view.menu.isOpen || view.panel != null || view.worldMap != null) && !view.menu.typing) {
         val italian = view.options.language == GameOptions.ITALIAN
@@ -131,7 +139,10 @@ fun BoxScope.TouchControls(view: WorldView, version: Int, changed: () -> Unit) {
         return
     }
     // (Quando lo stick sparisce, il suo onDispose ferma l'Avatar.)
-    if (version < 0 || !view.options.touchButtons || !view.worldShown || !view.guiding) return
+    if (version < 0 || !view.options.touchButtons || !view.worldShown || !view.guiding) {
+        if (unlocked) unlocked = false
+        return
+    }
     BoxWithConstraints(Modifier.matchParentSize()) {
         val density = LocalDensity.current.density
         val w = constraints.maxWidth.toFloat()
@@ -142,52 +153,102 @@ fun BoxScope.TouchControls(view: WorldView, version: Int, changed: () -> Unit) {
             view.changeOptions(o)
             changed()
         }
+
+        // Lucchetto sotto la minimappa per non coprirla in gioco.
+        Box(
+            Modifier.align(Alignment.TopEnd).padding(top = LOCK_TOP_DP.dp, end = 12.dp)
+                .background(if (unlocked) Color(0xCC563E22) else Color(0xAA000000), RoundedCornerShape(8.dp))
+                .border(1.5.dp, if (unlocked) Color(0xFFECC478) else Color.White, RoundedCornerShape(8.dp))
+                .pointerInput(view, unlocked) { detectTapGestures { setUnlocked(!unlocked) } }
+                .padding(horizontal = 12.dp, vertical = 8.dp),
+            contentAlignment = Alignment.Center,
+        ) {
+            BasicText(
+                if (unlocked) "🔓" else "🔒",
+                style = TextStyle(color = Color.White, fontSize = 14.sp),
+            )
+        }
+
         TouchStick(
-            view, changed,
-            Modifier.placed(view.options.stickAt, w - stickPx, h - stickPx).alpha(alpha),
+            view = view,
+            unlocked = unlocked,
+            changed = changed,
+            modifier = Modifier.placed(view.options.stickAt, w - stickPx, h - stickPx).alpha(alpha),
             moveBy = { dx, dy -> view.options.stickAt.moved(dx, dy, w - stickPx, h - stickPx) },
             moved = { save(view.options.copy(stickAt = it)) },
         )
+
         val italian = view.options.language == GameOptions.ITALIAN
-        // I tasti del pad (docs/60): ognuno al suo posto, ognuno si sposta da solo; fanno quello che fanno sul pad.
+        // I tasti del pad (docs/60): ognuno al suo posto, si spostano solo con il lucchetto aperto.
         val padPx = PAD_DP * density
         for (name in GameOptions.TOUCH_PAD_BUTTONS) {
             val btn = Btn.valueOf(name.uppercase())
             val place = view.options.padButtonsAt[name] ?: PAD_PLACES.getValue(btn)
             PadButton(
-                view, btn, padLabel(view, btn), changed,
-                Modifier.placed(place, w - padPx, h - padPx).alpha(alpha),
+                view = view,
+                btn = btn,
+                label = padLabel(view, btn),
+                unlocked = unlocked,
+                changed = changed,
+                modifier = Modifier.placed(place, w - padPx, h - padPx).alpha(alpha),
                 moveBy = { dx, dy -> place.moved(dx, dy, w - padPx, h - padPx) },
-                moved = { save(view.options.copy(padButtonsAt = view.options.padButtonsAt + (name to it))) },
+                moved = { pos ->
+                    val updated = view.options.padButtonsAt + (name to pos)
+                    save(view.options.copy(padButtonsAt = updated))
+                },
             )
         }
+
         // La colonna dei bottoni del menu, in verticale o in riga (opzione "Bottoni in riga").
         val across = view.options.touchRow
         val n = BUTTONS.size
         val groupW = (if (across) n * BUTTON_W_DP + (n - 1) * GAP_DP else BUTTON_W_DP) * density
         val groupH = (if (across) BUTTON_H_DP else n * BUTTON_H_DP + (n - 1) * GAP_DP) * density
         var at by remember(view.options.buttonsAt) { mutableStateOf(view.options.buttonsAt) }
-        val group = Modifier.placed(at, w - groupW, h - groupH).alpha(alpha)
-            .pointerInput(view, across) {
+        var groupShift by remember(unlocked) { mutableStateOf(Offset.Zero) }
+        val group = Modifier.placed(at, w - groupW, h - groupH)
+            .offset { IntOffset(groupShift.x.roundToInt(), groupShift.y.roundToInt()) }
+            .alpha(alpha)
+            .pointerInput(view, across, unlocked) {
                 val step = ((if (across) BUTTON_W_DP else BUTTON_H_DP) + GAP_DP) * density
                 awaitEachGesture {
                     val down = awaitFirstDown()
                     down.consume()
-                    val held = holdStill(down)
-                    if (held == Hold.TAPPED) {
-                        BUTTONS.getOrNull(((if (across) down.position.x else down.position.y) / step).toInt())?.act?.invoke(view)
-                        changed()
-                    } else if (held == Hold.HELD) {
-                        dragFrom(down) { dx, dy -> at = at.moved(dx, dy, w - groupW, h - groupH) }
-                        save(view.options.copy(buttonsAt = at))
+                    if (unlocked) {
+                        var total = Offset.Zero
+                        dragFrom(down) { dx, dy ->
+                            total += Offset(dx, dy)
+                            groupShift = total
+                        }
+                        val nextAt = at.moved(total.x, total.y, w - groupW, h - groupH)
+                        groupShift = Offset.Zero
+                        at = nextAt
+                        save(view.options.copy(buttonsAt = nextAt))
+                    } else {
+                        val idx = ((if (across) down.position.x else down.position.y) / step).toInt()
+                        while (true) {
+                            val c = awaitPointerEvent().changes.firstOrNull { it.id == down.id } ?: break
+                            if (!c.pressed) {
+                                c.consume()
+                                BUTTONS.getOrNull(idx)?.act?.invoke(view)
+                                changed()
+                                break
+                            }
+                            c.consume()
+                        }
                     }
                 }
             }
         val buttons: @Composable () -> Unit = {
             for (b in BUTTONS) {
                 Box(
-                    Modifier.size(width = BUTTON_W_DP.dp, height = BUTTON_H_DP.dp).background(Color(0xAA000000), RoundedCornerShape(8.dp))
-                        .border(1.5.dp, Color(0xCCFFFFFF), RoundedCornerShape(8.dp)), // (il bordo li stacca dal terreno)
+                    Modifier.size(width = BUTTON_W_DP.dp, height = BUTTON_H_DP.dp)
+                        .background(Color(0xAA000000), RoundedCornerShape(8.dp))
+                        .border(
+                            1.5.dp,
+                            if (unlocked) Color(0xFFECC478) else Color(0xCCFFFFFF),
+                            RoundedCornerShape(8.dp),
+                        ),
                     contentAlignment = Alignment.Center,
                 ) {
                     BasicText(if (italian) b.it else b.en, style = TextStyle(color = Color.White, fontSize = 13.sp))
@@ -206,27 +267,6 @@ private fun Modifier.placed(at: Pair<Float, Float>, freeW: Float, freeH: Float) 
 /** Il posto spostato di ([dx], [dy]) pixel, dentro lo spazio libero. */
 private fun Pair<Float, Float>.moved(dx: Float, dy: Float, freeW: Float, freeH: Float): Pair<Float, Float> =
     (if (freeW > 0f) (first + dx / freeW).coerceIn(0f, 1f) else first) to (if (freeH > 0f) (second + dy / freeH).coerceIn(0f, 1f) else second)
-
-private enum class Hold { TAPPED, HELD, SLID }
-
-/**
- * Il dito [down] è appena arrivato: aspetta che si lasci (un tocco), che resti fermo [MOVE_HOLD_MS] (si sposta il
- * gruppo) o che scivoli via (niente). [still] dice se il dito è ancora "fermo" in un punto.
- */
-private suspend fun AwaitPointerEventScope.holdStill(
-    down: PointerInputChange,
-    still: (Offset) -> Boolean = { (it - down.position).getDistance() <= viewConfiguration.touchSlop },
-    each: (Offset) -> Unit = {},
-): Hold = withTimeoutOrNull(MOVE_HOLD_MS) {
-    while (true) {
-        val c = awaitPointerEvent().changes.firstOrNull { it.id == down.id } ?: return@withTimeoutOrNull Hold.TAPPED
-        if (!c.pressed) return@withTimeoutOrNull Hold.TAPPED
-        c.consume()
-        each(c.position)
-        if (!still(c.position)) return@withTimeoutOrNull Hold.SLID
-    }
-    @Suppress("UNREACHABLE_CODE") Hold.SLID // (il ciclo esce solo con i return qui sopra)
-} ?: Hold.HELD
 
 /** Segue il dito [down] finché si lascia, dicendo ogni spostamento. */
 private suspend fun AwaitPointerEventScope.dragFrom(down: PointerInputChange, by: (Float, Float) -> Unit) {
@@ -249,47 +289,35 @@ private val PAD_PLACES = mapOf(
 /** Il tasto e, sotto, quello che fa adesso (le azioni scelte nelle Opzioni, docs/37). */
 private fun padLabel(view: WorldView, b: Btn): String {
     val action = view.options.padActions[b] ?: DEFAULT_ACTIONS[b]
-    return if (action == null) b.name else "${b.name}\n${action.label}"
+    return if (action == null) b.name else "${b.name} / ${action.label}"
 }
 
 /**
- * Un tasto del pad sullo schermo (docs/60): premuto e lasciato come quello vero. Fuori dalla guardia il dito tenuto
- * fermo un secondo, dopo il suo effetto, sposta il tasto.
+ * Un tasto del pad sullo schermo (docs/60): premuto e lasciato come quello vero quando [unlocked] è false;
+ * quando [unlocked] è true si sposta trascinandolo e non invia input al gioco.
  */
 @Composable
 private fun PadButton(
     view: WorldView,
     btn: Btn,
     label: String,
+    unlocked: Boolean,
     changed: () -> Unit,
     modifier: Modifier,
     moveBy: (Float, Float) -> Pair<Float, Float>,
     moved: (Pair<Float, Float>) -> Unit,
 ) {
-    var shift by remember { mutableStateOf(Offset.Zero) }
+    var shift by remember(unlocked) { mutableStateOf(Offset.Zero) }
     DisposableEffect(view, btn) { onDispose { view.padInput.touch(btn, false, 0L) } }
     Box(
         modifier.offset { IntOffset(shift.x.roundToInt(), shift.y.roundToInt()) }.size(PAD_DP.dp)
             .background(Color(0xAA000000), CircleShape)
-            .border(2.dp, Color(0xCCFFFFFF), CircleShape)
-            .pointerInput(view, btn) {
+            .border(2.dp, if (unlocked) Color(0xFFECC478) else Color(0xCCFFFFFF), CircleShape)
+            .pointerInput(view, btn, unlocked) {
                 awaitEachGesture {
                     val down = awaitFirstDown()
                     down.consume()
-                    view.padInput.touch(btn, true, down.uptimeMillis)
-                    changed()
-                    val movable = !view.fighting
-                    val held = withTimeoutOrNull(PAD_MOVE_HOLD_MS) {
-                        while (true) {
-                            val c = awaitPointerEvent().changes.firstOrNull { it.id == down.id } ?: return@withTimeoutOrNull false
-                            c.consume()
-                            if (!c.pressed) return@withTimeoutOrNull false
-                            if ((c.position - down.position).getDistance() > viewConfiguration.touchSlop) return@withTimeoutOrNull false
-                        }
-                        @Suppress("UNREACHABLE_CODE") false
-                    } ?: true
-                    if (held && movable) {
-                        view.padInput.touch(btn, false, down.uptimeMillis + PAD_MOVE_HOLD_MS)
+                    if (unlocked) {
                         var total = Offset.Zero
                         dragFrom(down) { dx, dy ->
                             total += Offset(dx, dy)
@@ -300,6 +328,8 @@ private fun PadButton(
                         moved(at)
                         return@awaitEachGesture
                     }
+                    view.padInput.touch(btn, true, down.uptimeMillis)
+                    changed()
                     dragFrom(down) { _, _ -> } // (tenuto: il tasto resta giù, come X che para)
                     view.padInput.touch(btn, false, currentEvent.changes.firstOrNull()?.uptimeMillis ?: down.uptimeMillis)
                     changed()
@@ -311,25 +341,35 @@ private fun PadButton(
     }
 }
 
-/** Il dito tenuto fermo così a lungo su un tasto del pad (fuori dalla guardia) lo sposta. */
-private const val PAD_MOVE_HOLD_MS = 1000L
-
-/** Lo stick: il dito rispetto al centro del cerchio, diviso per il raggio, è uno stick del pad. */
+/** Lo stick: il dito rispetto al centro del cerchio, diviso per il raggio, è uno stick del pad; con [unlocked] si sposta. */
 @Composable
 private fun TouchStick(
     view: WorldView,
+    unlocked: Boolean,
     changed: () -> Unit,
     modifier: Modifier,
     moveBy: (Float, Float) -> Pair<Float, Float>,
     moved: (Pair<Float, Float>) -> Unit,
 ) {
     var knob by remember { mutableStateOf(Offset.Zero) }
-    var shift by remember { mutableStateOf(Offset.Zero) }
+    var shift by remember(unlocked) { mutableStateOf(Offset.Zero) }
     DisposableEffect(view) { onDispose { view.touchStick(Stick.STILL) } }
     Canvas(
-        modifier.offset { IntOffset(shift.x.roundToInt(), shift.y.roundToInt()) }.size(STICK_DP.dp).pointerInput(view) {
+        modifier.offset { IntOffset(shift.x.roundToInt(), shift.y.roundToInt()) }.size(STICK_DP.dp).pointerInput(view, unlocked) {
             awaitEachGesture {
                 val down = awaitFirstDown()
+                down.consume()
+                if (unlocked) {
+                    var total = Offset.Zero
+                    dragFrom(down) { dx, dy ->
+                        total += Offset(dx, dy)
+                        shift = total
+                    }
+                    val at = moveBy(total.x, total.y)
+                    shift = Offset.Zero
+                    moved(at)
+                    return@awaitEachGesture
+                }
                 val r = size.width / 2f
                 val centre = Offset(r, size.height / 2f)
                 fun tilt(at: Offset) = (at - centre) / r
@@ -347,25 +387,6 @@ private fun TouchStick(
                     changed()
                 }
                 follow(down.position)
-                down.consume()
-                // Il dito tenuto fermo al centro sposta lo stick (docs/58).
-                if (tilt(down.position).getDistance() < STICK_CENTRE) {
-                    when (holdStill(down, still = { tilt(it).getDistance() < STICK_CENTRE }, each = ::follow)) {
-                        Hold.TAPPED -> return@awaitEachGesture stop()
-                        Hold.HELD -> {
-                            stop()
-                            var total = Offset.Zero
-                            dragFrom(down) { dx, dy ->
-                                total += Offset(dx, dy)
-                                shift = total
-                            }
-                            val at = moveBy(total.x, total.y)
-                            shift = Offset.Zero
-                            return@awaitEachGesture moved(at)
-                        }
-                        Hold.SLID -> Unit
-                    }
-                }
                 while (true) {
                     val c = awaitPointerEvent().changes.firstOrNull { it.id == down.id } ?: break
                     if (!c.pressed) break
@@ -378,7 +399,7 @@ private fun TouchStick(
     ) {
         val r = size.minDimension / 2f
         drawCircle(Color(0x88000000), r)
-        drawCircle(Color(0xCCFFFFFF), r - 2f, style = Stroke(3f))
+        drawCircle(if (unlocked) Color(0xFFECC478) else Color(0xCCFFFFFF), r - 2f, style = Stroke(3f))
         drawCircle(Color(0xEEFFFFFF), r * 0.35f, center + knob * (r * 0.65f))
     }
 }
