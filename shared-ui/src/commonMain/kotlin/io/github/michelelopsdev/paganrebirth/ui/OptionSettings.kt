@@ -62,7 +62,7 @@ fun settingValue(o: GameOptions, s: OptionsPanel.Setting, zoomStep: Int, italian
         OptionsPanel.Setting.FANFARE -> on(o.fanfare)
         OptionsPanel.Setting.ROAD_KEYS -> on(o.roadKeys)
         OptionsPanel.Setting.AIMED_JUMP -> on(o.aimedJump)
-        OptionsPanel.Setting.MODERN_CONTROLS -> on(o.modernControls)
+        OptionsPanel.Setting.MODERN_CONTROLS -> if (o.pad) "Sì (pad)" else on(o.modernControls)
         OptionsPanel.Setting.CLICK_WALK -> on(o.clickWalk)
         OptionsPanel.Setting.HOLD_WALK -> on(o.holdWalk)
         OptionsPanel.Setting.PICK_THINGS -> on(o.pickThings)
@@ -86,7 +86,9 @@ fun settingValue(o: GameOptions, s: OptionsPanel.Setting, zoomStep: Int, italian
         OptionsPanel.Setting.PAD_SWAP -> if (o.padSwap) "Stick destro" else "Stick sinistro"
         OptionsPanel.Setting.PAD_RESET -> if (o.padActions == DEFAULT_ACTIONS) "Sì" else "Rimetti"
         OptionsPanel.Setting.PAD_A, OptionsPanel.Setting.PAD_B, OptionsPanel.Setting.PAD_X, OptionsPanel.Setting.PAD_Y,
-        OptionsPanel.Setting.PAD_LB, OptionsPanel.Setting.PAD_RB, OptionsPanel.Setting.PAD_LT, OptionsPanel.Setting.PAD_RT -> OptionsPanel.PAD_BUTTONS.getValue(s).let { b -> (o.padActions[b] ?: DEFAULT_ACTIONS.getValue(b)).label }
+        OptionsPanel.Setting.PAD_LB, OptionsPanel.Setting.PAD_RB, OptionsPanel.Setting.PAD_LT, OptionsPanel.Setting.PAD_RT ->
+            OptionsPanel.PAD_BUTTONS.getValue(s).let { b -> (o.padActions[b] ?: DEFAULT_ACTIONS.getValue(b)).label }
+        OptionsPanel.Setting.TOUCH_RESET -> "Ripristina"
     }
 }
 
@@ -169,11 +171,13 @@ fun changedOptions(o: GameOptions, s: OptionsPanel.Setting, d: Int, wrap: Boolea
         OptionsPanel.Setting.PAD_DEADZONE -> o.copy(padDeadzone = by(o.padDeadzone, 0.05f, 0.05f, 0.5f))
         OptionsPanel.Setting.PAD_SWAP -> o.copy(padSwap = !o.padSwap)
         OptionsPanel.Setting.PAD_RESET -> o.copy(padActions = DEFAULT_ACTIONS)
+        OptionsPanel.Setting.TOUCH_RESET -> o.resetTouchLayout()
         OptionsPanel.Setting.PAD_A, OptionsPanel.Setting.PAD_B, OptionsPanel.Setting.PAD_X, OptionsPanel.Setting.PAD_Y,
-        OptionsPanel.Setting.PAD_LB, OptionsPanel.Setting.PAD_RB, OptionsPanel.Setting.PAD_LT, OptionsPanel.Setting.PAD_RT -> OptionsPanel.PAD_BUTTONS.getValue(s).let { b ->
-            val now = o.padActions[b] ?: DEFAULT_ACTIONS.getValue(b)
-            val next = PadAction.entries[(now.ordinal + if (d < 0) -1 else 1).mod(PadAction.entries.size)]
-            o.copy(padActions = o.padActions + (b to next))
-        }
+        OptionsPanel.Setting.PAD_LB, OptionsPanel.Setting.PAD_RB, OptionsPanel.Setting.PAD_LT, OptionsPanel.Setting.PAD_RT ->
+            OptionsPanel.PAD_BUTTONS.getValue(s).let { b ->
+                val now = o.padActions[b] ?: DEFAULT_ACTIONS.getValue(b)
+                val next = PadAction.entries[(now.ordinal + if (d < 0) -1 else 1).mod(PadAction.entries.size)]
+                o.copy(padActions = o.padActions + (b to next))
+            }
     }
 }

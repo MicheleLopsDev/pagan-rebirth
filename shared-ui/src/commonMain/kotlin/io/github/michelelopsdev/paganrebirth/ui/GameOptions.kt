@@ -4,130 +4,83 @@ package io.github.michelelopsdev.paganrebirth.ui
 import kotlin.math.pow
 import kotlin.math.roundToInt
 
-/**
- * Le opzioni del giocatore (docs/23, scelta 3.3.1 B: come il fork), tenute tra una partita e l'altra in
- * `games/u8/opzioni.txt` come righe `chiave = valore` con le chiavi del fork; le chiavi sconosciute si ignorano e quelle
- * mancanti prendono il valore normale. Ci sono le voci che fanno già qualcosa; le altre del fork arrivano con le parti
- * che toccano.
- */
 data class GameOptions(
-    /** Lo zoom del mondo; 0: scelto per lo schermo (due pixel della finestra per pixel del gioco). */
     val zoom: Float = 0f,
     val fullscreen: Boolean = true,
-    /** La luminosità (gamma), da 0,3 a 3. */
     val gamma: Float = 1f,
     val music: Boolean = true,
     val effects: Boolean = true,
-    /** I passi si sentono. */
     val footsteps: Boolean = true,
-    /** Le frasi registrate delle persone si sentono. */
     val voices: Boolean = true,
-    /** Il volume, da 0 a 1 (a passi del 5%). */
     val volume: Float = 1f,
-    /** I suoni di sottofondo (fuochi, gocce, fontane), da 0 a 1. */
     val ambience: Float = 0.5f,
-    /** Tasti del mouse scambiati (mancini). */
     val leftHanded: Boolean = false,
-    /** Arrampicarsi classico, come il DOS (solo quello che è solido e terra regge l'Avatar); se no migliorato. */
     val classicClimbing: Boolean = true,
-    /** La lingua del gioco: "it" (con il foglio tradotto) o "en"; dove manca la traduzione si legge l'inglese. */
     val language: String = ITALIAN,
-    /** Il pad (docs/27): in uso, velocità del puntatore (0,1-1), zona morta degli stick (0,05-0,5), cammina lo stick destro. */
     val pad: Boolean = true,
     val padSpeed: Float = 0.5f,
     val padDeadzone: Float = 0.2f,
     val padSwap: Boolean = false,
-    /** Il filtro grafico (docs/29): pixel, xBR o CRT. */
     val filter: GameFilter = GameFilter.PIXEL,
-    /** L'illuminazione (docs/31): luce del giorno e della notte, lampade, fuochi, lava; le pareti fanno ombra. */
     val lights: Boolean = true,
     val lampShadows: Boolean = true,
-    /** La vista ruotabile (docs/32): Virgola e Punto girano il mondo di un quarto; spenta come nel riferimento. */
     val turnView: Boolean = false,
-    /** Migliorie piccole (docs/33): frecce girate di un ottavo per le strade, fanfara della vittoria, tempesta 0-2. */
     val roadKeys: Boolean = false,
     val fanfare: Boolean = true,
     val storm: Int = 1,
-    /** La barra della salute sopra chi combatte contro l'Avatar (docs/33). */
     val enemyHealth: Boolean = true,
-    /** Nemici attenti (cercano una volta e mezza più lontano) e tregua mentre l'Avatar parla (docs/33). */
     val noticeFar: Boolean = true,
     val talkTruce: Boolean = true,
-    /** Gli errori dei dati delle mappe dell'originale corretti al caricamento (docs/34). */
     val mapFixes: Boolean = true,
-    /** Le frasi (docs/35): riquadro scuro dietro e ritmo (0 a tasto, 1 i tempi dell'originale, 2 il doppio). */
     val barkShade: Boolean = true,
     val barkPace: Int = 2,
-    /** Sotto il puntatore (docs/36): 0 niente, 1 il contorno, 2 il contorno e il nome. */
     val hoverMode: Int = 2,
     val tabScanMode: Int = 2,
-    /** La grandezza del testo di frasi, nomi, risposte e avvisi (docs/36): 1 come l'originale, 2 il doppio. */
     val textSize: Int = 1,
-    /** Quello che fanno gli otto tasti del pad che si cambiano (docs/37). */
     val padActions: Map<Btn, PadAction> = DEFAULT_ACTIONS,
-    /** Il contorno dell'Avatar coperto (docs/38): posto in [AvatarOutline.SHARES] (0 mai; di serie 3, l'80%). */
     val avatarOutline: Int = 3,
-    /** L'allenamento nella paperdoll (docs/38). */
     val practice: Boolean = true,
-    /** Dormire fino a un'ora (docs/38). */
     val sleepUntil: Boolean = true,
-    /** Le creature che compaiono piano, le fiamme evitate, il sentiero invisibile (docs/39). */
     val monsterFade: Boolean = true,
     val avoidFlames: Boolean = true,
     val pathReveal: Boolean = true,
-    /** I punti dei rompicapi, il pentacolo a portata e al posto (docs/40). */
     val puzzleSpots: Boolean = true,
     val pentacleReach: Boolean = true,
     val pentacleSnap: Boolean = true,
-    /** Effetti e voci rifatti a 44,1 kHz e 16 bit (docs/41). */
     val betterSound: Boolean = true,
-    /** La musica con un SoundFont della cartella games/u8/soundfonts, se c'è (docs/41). */
     val betterMusic: Boolean = true,
-    /** Gli effetti delle cose dal loro lato, più bassi lontano (docs/42). */
     val spatialSound: Boolean = true,
-    /** La minimappa in alto a destra (docs/43). */
     val minimap: Boolean = true,
-    /** Le ombre delle figure sotto il cielo, come vuole l'ora (docs/44). */
     val shadows: Boolean = true,
-    /** Il salto da fermo col mouse (due tasti) o col pad atterra sul punto sotto il puntatore (docs/45). */
     val aimedJump: Boolean = true,
-    /** La tunica e l'elmo dell'Avatar come quello che indossa; i pezzi magici brillano (docs/46). */
     val showArmour: Boolean = true,
     val showHelm: Boolean = true,
     val magicGlow: Boolean = true,
-    /** Le figure scivolano da un passo all'altro e la vista le segue (docs/47). */
     val smoothMoves: Boolean = true,
-    /** I comandi moderni (docs/48): un clic usa, il destro guarda; con [clickWalk] un clic a terra cammina, con [holdWalk] il sinistro tenuto segue. */
     val modernControls: Boolean = false,
     val clickWalk: Boolean = true,
     val holdWalk: Boolean = true,
-    /** Con i comandi moderni: tasti per scorrere le cose a portata e quelle delle finestre (docs/49). */
     val pickThings: Boolean = true,
-    /** Con i comandi moderni: un clic su un nemico lo attacca, F attacca il più vicino (docs/50). */
     val clickFight: Boolean = true,
-    /** Su telefoni e tablet (docs/58): i bottoni sullo schermo; e se i comandi moderni sono già stati accesi da soli una volta. */
     val touchButtons: Boolean = true,
-    /** La trasparenza di stick e bottoni, da 0 (pieni) a 0,9 (quasi invisibili). */
     val touchClear: Float = 0.4f,
-    /** I bottoni del menu sullo schermo in riga invece che in colonna. */
     val touchRow: Boolean = false,
-    /** Dove stanno stick e colonna dei bottoni: frazioni (0-1) dello spazio libero da sinistra e dall'alto; si spostano col dito tenuto. */
-    val stickAt: Pair<Float, Float> = 0.03f to 0.92f,
-    val buttonsAt: Pair<Float, Float> = 0.01f to 0.02f, // (in alto a sinistra: a destra c'è la minimappa)
-    /** I tasti del pad sullo schermo (A, B, X, Y, LB, RB, LT, RT), ognuno al suo posto: chiave tocco_<tasto>; mancanti, di serie. */
+    val stickAt: Pair<Float, Float> = DEFAULT_STICK_AT,
+    val buttonsAt: Pair<Float, Float> = DEFAULT_BUTTONS_AT,
     val padButtonsAt: Map<String, Pair<Float, Float>> = emptyMap(),
     val touchSetup: Boolean = false,
-    /** Chiavi quasi nascoste che si vedono e si prendono; la domanda del richiamo sopra l'Avatar (docs/34). */
     val hiddenKeys: Boolean = true,
-    /** Lo zaino dell'Avatar a caselle e pagine, con le pile a vista e i tasti delle pozioni (docs/51). */
     val betterInventory: Boolean = true,
-    /** Il diario delle missioni (tasto Q) e l'annuncio delle voci nuove (docs/53). */
     val questJournal: Boolean = true,
-    /** La mappa grande (tasto O) e la guida a terra verso il posto scelto (docs/54). */
     val mapGuide: Boolean = true,
     val recallAbove: Boolean = true,
 ) {
-    /** Le righe del file, nell'ordine del fork. */
+    fun resetTouchLayout(): GameOptions = copy(
+        stickAt = DEFAULT_STICK_AT,
+        buttonsAt = DEFAULT_BUTTONS_AT,
+        padButtonsAt = emptyMap(),
+    )
+
     fun toText(): String = buildString {
         append("# Opzioni di Pagan Rebirth (scritte dal gioco; si possono cambiare a gioco chiuso)\n")
         append("zoom = ${fmt(zoom, 2)}\n")
@@ -153,24 +106,18 @@ data class GameOptions(
         for ((name, at) in padButtonsAt.toSortedMap()) append("tocco_$name = ${place(at)}\n")
     }
 
-    /** I 256 valori di ogni canale con la luminosità scelta (null con gamma 1: niente da fare). */
     fun gammaTable(): IntArray? {
         if (gamma == 1f) return null
         return IntArray(256) { (255.0 * (it / 255.0).pow(1.0 / gamma)).roundToInt().coerceIn(0, 255) }
     }
 
     companion object {
-        /** Il file delle opzioni, accanto alla cartella estratta (games/u8/opzioni.txt). */
+        val DEFAULT_STICK_AT: Pair<Float, Float> = 0.066f to 1.000f
+        val DEFAULT_BUTTONS_AT: Pair<Float, Float> = 0.049f to 0.060f
         const val FILE = "opzioni.txt"
-
-        /** Scritta nel file da quando lo schermo intero è di serie (18 dicembre 2026). */
         private const val FULLSCREEN_DEFAULT_KEY = "schermo_intero_di_serie"
-
-        /** Le lingue: italiano (il foglio di traduzione) e inglese (il gioco com'è). */
         const val ITALIAN = "it"
         const val ENGLISH = "en"
-
-        /** Le chiavi dei tasti del pad che si cambiano: pad_a, pad_b, ... */
         private val PAD_KEYS: Map<String, Btn> = REMAPPABLE.associateBy { "pad_${it.name.lowercase()}" }
 
         fun parse(text: String): GameOptions {
@@ -251,17 +198,13 @@ data class GameOptions(
                     else -> o
                 }
             }
-            // (Un file scritto prima che lo schermo intero fosse di serie, docs/44: aveva sempre fullscreen = false,
-            // anche senza che il giocatore l'avesse scelto. Letto la prima volta, lo schermo intero si accende.)
             if (text.lines().none { it.substringBefore('=').trim() == FULLSCREEN_DEFAULT_KEY }) o = o.copy(fullscreen = true)
             return o
         }
 
-        /** I tasti del pad sullo schermo (docs/60), coi nomi delle chiavi. */
         val TOUCH_PAD_BUTTONS = listOf(Btn.A, Btn.B, Btn.X, Btn.Y, Btn.LB, Btn.RB, Btn.LT, Btn.RT).map { it.name.lowercase() }
         private val TOUCH_PAD_KEYS = TOUCH_PAD_BUTTONS.map { "tocco_$it" }.toSet()
 
-        /** Un posto sullo schermo come "x,y" (frazioni da 0 a 1). */
         private fun place(p: Pair<Float, Float>) = "${fmt(p.first, 3)},${fmt(p.second, 3)}"
 
         private fun place(v: String): Pair<Float, Float>? {
@@ -269,7 +212,6 @@ data class GameOptions(
             return x.coerceIn(0f, 1f) to y.coerceIn(0f, 1f)
         }
 
-        /** [v] con [decimals] cifre dopo il punto (sempre il punto, come il file del fork). */
         private fun fmt(v: Float, decimals: Int): String {
             var k = 1
             repeat(decimals) { k *= 10 }

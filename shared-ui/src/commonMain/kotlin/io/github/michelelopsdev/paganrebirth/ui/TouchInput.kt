@@ -282,8 +282,14 @@ private suspend fun AwaitPointerEventScope.dragFrom(down: PointerInputChange, by
 /** Il diametro dei tasti del pad, in dp, e dove stanno di serie (frazioni dello spazio libero): A B X Y a rombo in basso a destra, i dorsali sopra. */
 private const val PAD_DP = 64
 private val PAD_PLACES = mapOf(
-    Btn.A to (0.90f to 0.99f), Btn.B to (0.98f to 0.80f), Btn.X to (0.82f to 0.80f), Btn.Y to (0.90f to 0.61f),
-    Btn.LT to (0.70f to 0.38f), Btn.LB to (0.78f to 0.38f), Btn.RB to (0.88f to 0.38f), Btn.RT to (0.96f to 0.38f),
+    Btn.A to (0.857f to 1.000f),
+    Btn.B to (0.968f to 0.921f),
+    Btn.LB to (0.664f to 0.373f),
+    Btn.LT to (0.654f to 0.105f),
+    Btn.RB to (0.790f to 0.611f),
+    Btn.RT to (0.966f to 0.613f),
+    Btn.X to (0.773f to 0.871f),
+    Btn.Y to (0.877f to 0.734f),
 )
 
 /** Il tasto e, sotto, quello che fa adesso (le azioni scelte nelle Opzioni, docs/37). */
